@@ -16,7 +16,9 @@ import {
 	AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { normalizeWords } from '@/lib/kitchen';
+import { Input } from '@/components/ui/input';
+import { Search, Plus, FileSpreadsheet } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRecipeStore } from '@/store/useRecipeStore';
 import type { ArticleGetDto } from '@/types/article';
@@ -24,6 +26,8 @@ import type { RecipeCardDto, RecipeDetailDto } from '@/types/recipe';
 
 export default function RecipesAdminPage() {
 	const { toast } = useToast();
+	const [query, setQuery] = useState('');
+	const [unlinked, setUnlinked] = useState(false);
 	const {
 		recipes,
 		isLoading,
@@ -35,7 +39,9 @@ export default function RecipesAdminPage() {
 		setSelectedRecipe,
 	} = useRecipeStore();
 	const [articles, setArticles] = useState<ArticleGetDto[]>([]);
-	const [editingRecipe, setEditingRecipe] = useState<RecipeDetailDto | null>(null);
+	const [editingRecipe, setEditingRecipe] = useState<RecipeDetailDto | null>(
+		null,
+	);
 	const [isPreparingForm, setIsPreparingForm] = useState(false);
 
 	useEffect(() => {
@@ -87,34 +93,101 @@ export default function RecipesAdminPage() {
 		return <Loading />;
 	}
 
+	const words = normalizeWords(query).split(' ').filter(Boolean);
+	const unlinkedCount = recipes.filter(r => !r.availableProductCount).length;
+	const visible = recipes.filter(r => {
+		if (unlinked && r.availableProductCount) return false;
+		const label = normalizeWords(
+			[
+				r.title,
+				r.cuisine ?? '',
+				r.category,
+				...r.tags,
+				...(r.ingredientNames ?? []),
+			].join(' '),
+		);
+		return words.every(w => label.includes(w));
+	});
 	return (
-		<div className="p-6">
-			<Card>
-				<CardHeader className="flex flex-row items-center justify-between gap-4">
-					<CardTitle>Gestion des recettes</CardTitle>
-					<div className="flex flex-wrap items-center justify-end gap-2">
+		<div className="mx-auto w-full max-w-7xl min-w-0 p-4 sm:p-8 text-stone-900">
+			<div className="flex flex-wrap gap-4 items-center justify-between">
+				<h1 className="text-3xl font-bold tracking-tight">Recettes</h1>
+				<Button className="min-h-11" onClick={handleCreate}>
+					<Plus aria-hidden />
+					Ajouter une recette
+				</Button>
+			</div>
+			<div className="flex items-center gap-3 flex-wrap my-6">
+				<div className="relative w-full sm:max-w-sm">
+					<Search
+						className="absolute top-3 left-3 text-stone-500 size-5"
+						aria-hidden
+					/>
+					<Input
+						type="search"
+						aria-label="Rechercher une recette"
+						maxLength={100}
+						value={query}
+						onChange={event => setQuery(event.target.value)}
+						className="h-11 bg-white pl-10"
+						placeholder="Nom, ingrédient, type de cuisine…"
+					/>
+				</div>
+				<Button
+					variant={unlinked ? 'default' : 'outline'}
+					aria-pressed={unlinked}
+					className="min-h-11 whitespace-normal"
+					onClick={() => setUnlinked(!unlinked)}>
+					Sans produit lié ({unlinkedCount})
+				</Button>
+				<details className="group relative sm:ml-auto">
+					<summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium underline underline-offset-4">
+						<FileSpreadsheet className="size-4" aria-hidden />
+						Fichiers CSV
+					</summary>
+					<div className="mt-1 p-3 rounded-lg bg-white border shadow-sm sm:absolute sm:right-0 sm:z-10 sm:w-max">
 						<CsvImportExportPanel
 							title="Import CSV des recettes"
-							description="Le fichier utilise des colonnes JSON pour préserver les ingrédients et étapes sans ambiguïté."
+							description="Les ingrédients et les étapes sont regroupés par recette dans les colonnes JSON."
 							endpoint="/api/admin/csv/recipes"
 							onImported={() => fetchRecipes()}
 						/>
-						<Button onClick={handleCreate}>Ajouter une recette</Button>
 					</div>
-				</CardHeader>
-				<CardContent>
-					{isPreparingForm && (
-						<p className="mb-4 text-sm text-muted-foreground">
-							Chargement de la recette...
-						</p>
+				</details>
+			</div>
+			<p className="mb-3 text-sm text-stone-600" role="status">
+				{isPreparingForm
+					? 'Chargement de la recette…'
+					: visible.length +
+						(visible.length > 1 ? ' recettes' : ' recette') +
+						' sur ' +
+						recipes.length}
+			</p>
+			{visible.length ? (
+				<RecipeTable
+					data={visible}
+					onEdit={handleEdit}
+					onDelete={recipe => setSelectedRecipe(recipe, 'delete')}
+				/>
+			) : (
+				<div className="py-10 border-t text-center space-y-4">
+					<p>
+						{recipes.length
+							? 'Aucune recette ne correspond.'
+							: 'Aucune recette enregistrée.'}
+					</p>
+					{(query || unlinked) && (
+						<Button
+							variant="outline"
+							onClick={() => {
+								setQuery('');
+								setUnlinked(false);
+							}}>
+							Réinitialiser la recherche
+						</Button>
 					)}
-					<RecipeTable
-						data={recipes}
-						onEdit={handleEdit}
-						onDelete={recipe => setSelectedRecipe(recipe, 'delete')}
-					/>
-				</CardContent>
-			</Card>
+				</div>
+			)}
 
 			{(mode === 'new' || mode === 'edit') && (
 				<RecipeForm
@@ -130,8 +203,8 @@ export default function RecipesAdminPage() {
 					<AlertDialogHeader>
 						<AlertDialogTitle>Supprimer cette recette ?</AlertDialogTitle>
 						<AlertDialogDescription>
-							Cette action supprimera définitivement la recette, ses ingrédients
-							et ses étapes. Elle ne peut pas être annulée.
+							Cette action supprimera définitivement la recette, ses
+							ingrédients et ses étapes. Elle ne peut pas être annulée.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>

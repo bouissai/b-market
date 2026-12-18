@@ -1,6 +1,7 @@
 import { recipeQuerySchema, recipePostSchema } from '@/lib/validations/recipe';
 import { requireAdmin } from '@/lib/auth-guards';
 import {
+	RecipeSelectionError,
 	createRecipe,
 	getRecipes,
 } from '@/services/recipeService';
@@ -72,8 +73,11 @@ export async function POST(req: NextRequest) {
 		console.error('[POST /api/recipes] Erreur:', error);
 
 		if (error instanceof Error) {
-			if (error.message.includes('introuvables')) {
-				return NextResponse.json({ message: error.message }, { status: 400 });
+			if (error instanceof RecipeSelectionError) {
+				return NextResponse.json(
+					{ message: error.message },
+					{ status: 400 },
+				);
 			}
 		}
 

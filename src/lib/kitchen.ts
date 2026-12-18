@@ -55,6 +55,7 @@ export function matchesRecipe(
 		[
 			r.title,
 			r.description,
+			r.cuisine ?? '',
 			meat ?? '',
 			...r.tags,
 			...(r.ingredientNames ?? []),
@@ -125,6 +126,23 @@ function gramsSimple(unit: string) {
 			(match[2].toLowerCase() === 'kg' ? 1000 : 1)
 		);
 }
+function weightInPacks(label: string, unit: string) {
+	const pack = gramsSimple(unit);
+	const need = grams(label);
+	return pack && need ? need / pack : undefined;
+}
+
+function roundForBasket(quantity: number, unit: string) {
+	const step = unitStep(unit);
+	return Math.max(1, Math.ceil(quantity / step - 1e-8)) * step;
+}
+
+/** Un poids lisible dans la recette est prioritaire sur le nombre de lots saisi. */
+export function suggestedQuantity(label: string, unit?: string) {
+	if (!unit) return;
+	const packs = weightInPacks(label, unit);
+	if (packs) return roundForBasket(packs, unit);
+}
 export function scaleIngredient(label: string, ratio: number) {
 	if (ratio === 1 || !Number.isFinite(ratio) || ratio <= 0) return label;
 	const need = parseAmount(label);
@@ -164,15 +182,14 @@ export function shoppingList(
 		const a = line.article;
 		if (!a || !line.cartQuantity || !line.available) continue;
 		const unit = gramsSimple(a.unit);
-		const need = grams(line.displayQuantity);
+		const packs = weightInPacks(line.displayQuantity, a.unit);
 		// Les quantités de recette sont indicatives. Additionner les besoins avant
 		// d’arrondir au quart de kilo ou à l’unité supérieure pour les sachets et pièces.
-		const quantity =
-			unit && need
-				? (need * ratio) / unit
-				: unit && unit <= 100
-					? line.cartQuantity
-					: line.cartQuantity * ratio;
+		const quantity = packs
+			? packs * ratio
+			: unit && unit <= 100
+				? line.cartQuantity
+				: line.cartQuantity * ratio;
 		const pack = found.get(a.id) ?? {
 			article: { ...a, categoryId: '', description: '' },
 			quantity: 0,
@@ -185,10 +202,9 @@ export function shoppingList(
 		found.set(a.id, pack);
 	}
 	return Array.from(found.values(), p => {
-		const step = unitStep(p.article.unit);
 		return {
 			...p,
-			quantity: Math.max(1, Math.ceil(p.quantity / step - 1e-8)) * step,
+			quantity: roundForBasket(p.quantity, p.article.unit),
 		};
 	});
 }

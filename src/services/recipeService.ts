@@ -1,3 +1,4 @@
+import { recipeUnitError } from '@/lib/validations/recipe';
 import { prisma } from '@/lib/prisma';
 import type {
 	RecipeCardDto,
@@ -81,6 +82,7 @@ function mapRecipeCard(recipe: CardRow): RecipeCardDto {
 		description: recipe.description,
 		image: recipe.image,
 		category: recipe.category,
+		cuisine: recipe.cuisine,
 		prepTime: recipe.prepTime,
 		cookTime: recipe.cookTime,
 		servings: recipe.servings,
@@ -101,6 +103,7 @@ function mapRecipeDetail(recipe: RecipeWithRelations): RecipeDetailDto {
 		steps: recipe.steps.map(
 			(step): RecipeStepDto => ({
 				id: step.id,
+				heading: step.heading || null,
 				description: step.description,
 				position: step.position,
 			}),
@@ -234,6 +237,8 @@ export async function getRelatedRecipes(
 	return candidates.slice(0, limit).map(mapRecipeCard);
 }
 
+export class RecipeSelectionError extends Error {}
+
 async function validateArticleIds(
 	ingredients: RecipeIngredientInput[],
 ): Promise<string | null> {
@@ -246,14 +251,12 @@ async function validateArticleIds(
 	const uniqueIds = [...new Set(articleIds)];
 	const articles = await prisma.article.findMany({
 		where: { id: { in: uniqueIds } },
-		select: { id: true },
+		select: { id: true, unit: true },
 	});
-
-	if (articles.length !== uniqueIds.length) {
-		return 'Un ou plusieurs articles liés sont introuvables';
-	}
-
-	return null;
+	return recipeUnitError(
+		ingredients,
+		new Map(articles.map(a => [a.id, a.unit])),
+	);
 }
 
 function normalizePositions<T extends { position: number }>(items: T[]): T[] {
@@ -265,7 +268,7 @@ export async function createRecipe(
 ): Promise<RecipeDetailDto> {
 	const articleError = await validateArticleIds(data.ingredients);
 	if (articleError) {
-		throw new Error(articleError);
+		throw new RecipeSelectionError(articleError);
 	}
 
 	const ingredients = normalizePositions(data.ingredients);
@@ -277,6 +280,7 @@ export async function createRecipe(
 			description: data.description,
 			image: data.image || '/images/no-img.png',
 			category: data.category,
+			cuisine: data.cuisine === undefined ? undefined : data.cuisine || null,
 			prepTime: data.prepTime,
 			cookTime: data.cookTime,
 			servings: data.servings,
@@ -300,6 +304,7 @@ export async function createRecipe(
 			},
 			steps: {
 				create: steps.map(step => ({
+					heading: step.heading || null,
 					description: step.description,
 					position: step.position,
 				})),
@@ -325,7 +330,7 @@ export async function updateRecipe(
 
 	const articleError = await validateArticleIds(data.ingredients);
 	if (articleError) {
-		throw new Error(articleError);
+		throw new RecipeSelectionError(articleError);
 	}
 
 	const ingredients = normalizePositions(data.ingredients);
@@ -342,6 +347,8 @@ export async function updateRecipe(
 				description: data.description,
 				image: data.image || '/images/no-img.png',
 				category: data.category,
+				cuisine:
+					data.cuisine === undefined ? undefined : data.cuisine || null,
 				prepTime: data.prepTime,
 				cookTime: data.cookTime,
 				servings: data.servings,
@@ -367,6 +374,7 @@ export async function updateRecipe(
 				},
 				steps: {
 					create: steps.map(step => ({
+						heading: step.heading || null,
 						description: step.description,
 						position: step.position,
 					})),

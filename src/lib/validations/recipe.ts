@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { cartLines } from '@/lib/reservation';
+import { cartLines, quantity } from '@/lib/reservation';
+import { validQuantity } from '@/lib/quantities';
+import type { RecipeIngredientInput } from '@/types/recipe';
 
 export const recipeDifficultySchema = z.enum(['facile', 'moyen', 'difficile']);
 
@@ -10,15 +12,15 @@ export const recipeIngredientInputSchema = z
 		displayQuantity: z.string().min(1, 'La quantité affichée est requise'),
 		position: z.number().int().positive('La position doit être positive'),
 		articleId: z.string().nullable().optional(),
-		cartQuantity: z.number().int().positive().nullable().optional(),
+		cartQuantity: quantity.nullable().optional(),
 	})
 	.superRefine((data, ctx) => {
 		if (data.articleId) {
-			if (!data.cartQuantity || data.cartQuantity < 1) {
+			if (data.cartQuantity == null) {
 				ctx.addIssue({
 					code: z.ZodIssueCode.custom,
 					message:
-						"La quantité panier doit être un entier strictement positif lorsqu'un article est lié",
+						'Précisez la quantité à proposer au panier pour ce produit.',
 					path: ['cartQuantity'],
 				});
 			}
@@ -32,14 +34,34 @@ export const recipeIngredientInputSchema = z
 		}
 	});
 
+export function recipeUnitError(
+	ingredients: RecipeIngredientInput[],
+	units: ReadonlyMap<string, string>,
+) {
+	for (const i of ingredients) {
+		if (!i.articleId) continue;
+		const unit = units.get(i.articleId);
+		if (!unit) return 'Un ou plusieurs articles liés sont introuvables.';
+		if (!validQuantity(i.cartQuantity ?? 0, unit))
+			return (
+				'Quantité incorrecte pour « ' +
+				i.name +
+				' ». Les pièces et les sachets doivent être entiers.'
+			);
+	}
+	return null;
+}
+
 export const recipeStepInputSchema = z.object({
 	id: z.string().optional(),
+	heading: z.string().trim().max(85).nullable().optional(),
 	description: z.string().min(1, "Le texte de l'étape est requis"),
 	position: z.number().int().positive('La position doit être positive'),
 });
 
 export const recipePostSchema = z.object({
 	title: z.string().min(1, 'Le titre est requis'),
+	cuisine: z.string().trim().max(60).nullable().optional(),
 	description: z.string().min(1, 'La description est requise'),
 	image: z.string().min(1, "L'image est requise"),
 	category: z.string().min(1, 'La catégorie est requise'),

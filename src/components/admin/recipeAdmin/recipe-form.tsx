@@ -33,6 +33,8 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { extractPublicId } from '@/lib/helpers/extractPublicId';
 import { z } from 'zod';
+import { suggestedQuantity } from '@/lib/kitchen';
+import { isByWeight } from '@/lib/quantities';
 import { recipePostSchema } from '@/lib/validations/recipe';
 import { useImageStore } from '@/store/useImageStore';
 import { useRecipeStore } from '@/store/useRecipeStore';
@@ -54,6 +56,7 @@ const NONE_VALUE = '__none__';
 function toFormValues(recipe: RecipeDetailDto | null): RecipeFormValues {
 	return {
 		title: recipe?.title ?? '',
+		cuisine: recipe?.cuisine ?? '',
 		description: recipe?.description ?? '',
 		image: recipe?.image ?? '/images/no-img.png',
 		category: recipe?.category ?? 'plat-principal',
@@ -87,6 +90,7 @@ function toFormValues(recipe: RecipeDetailDto | null): RecipeFormValues {
 		],
 		steps: recipe?.steps.map(step => ({
 			id: step.id,
+			heading: step.heading ?? '',
 			description: step.description,
 			position: step.position,
 		})) ?? [{ description: '', position: 1 }],
@@ -156,6 +160,10 @@ export function RecipeForm({ recipe, articles }: RecipeFormProps) {
 		});
 	}, [form, ingredientFields.length, stepFields.length]);
 
+	const units = useMemo(
+		() => new Map(articles.map(a => [a.id, a.unit])),
+		[articles],
+	);
 	const categories = useMemo(
 		() => [
 			...new Set([
@@ -228,7 +236,7 @@ export function RecipeForm({ recipe, articles }: RecipeFormProps) {
 			description: '',
 			position: nextIndex + 1,
 		});
-		pendingFocusRef.current = `steps.${nextIndex}.description`;
+		pendingFocusRef.current = `steps.${nextIndex}.heading`;
 	};
 
 	const handleSubmit = async (values: RecipeFormValues) => {
@@ -241,7 +249,12 @@ export function RecipeForm({ recipe, articles }: RecipeFormProps) {
 				position: index + 1,
 				articleId: ingredient.articleId || null,
 				cartQuantity: ingredient.articleId
-					? (ingredient.cartQuantity ?? 1)
+					? (suggestedQuantity(
+							ingredient.displayQuantity,
+							units.get(ingredient.articleId),
+						) ??
+						ingredient.cartQuantity ??
+						1)
 					: null,
 			})),
 			steps: values.steps.map((step, index) => ({
@@ -280,7 +293,7 @@ export function RecipeForm({ recipe, articles }: RecipeFormProps) {
 					<form
 						onSubmit={form.handleSubmit(handleSubmit)}
 						className="flex min-h-0 flex-1 flex-col">
-						<div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
+						<div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 sm:px-6 py-5">
 							<div className="grid gap-4 md:grid-cols-2">
 								<FormField
 									control={form.control}
@@ -339,6 +352,26 @@ export function RecipeForm({ recipe, articles }: RecipeFormProps) {
 								)}
 							/>
 
+							<FormField
+								control={form.control}
+								name="cuisine"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>
+											Style de cuisine (facultatif)
+										</FormLabel>
+										<FormControl>
+											<Input
+												placeholder="Par exemple, marocaine"
+												maxLength={60}
+												{...field}
+												value={field.value ?? ''}
+											/>
+										</FormControl>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
 							<RecipeImage
 								imageUrl={imageUrl}
 								setImageUrl={setImageUrl}
@@ -579,12 +612,15 @@ export function RecipeForm({ recipe, articles }: RecipeFormProps) {
 							</div>
 
 							<section className="space-y-3">
-								<div className="flex items-center justify-between gap-4">
+								<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 									<div>
 										<h3 className="font-medium">Ingrédients</h3>
 										<p className="text-sm text-muted-foreground">
-											Ajoutez les produits liés seulement quand ils
-											doivent pouvoir être envoyés au panier.
+											Un poids comme « 600 g » propose
+											automatiquement 750 g au panier. Pour un nombre
+											de morceaux, indiquez le poids à réserver par
+											pas de 250 g. Les pièces et les sachets restent
+											entiers.
 										</p>
 									</div>
 									<Button
@@ -603,11 +639,20 @@ export function RecipeForm({ recipe, articles }: RecipeFormProps) {
 									const articleId = form.watch(
 										`ingredients.${index}.articleId`,
 									);
+									const unit = articleId
+										? units.get(articleId)
+										: undefined;
+									const byWeight = isByWeight(unit);
+									const label = form.watch(
+										`ingredients.${index}.displayQuantity`,
+									);
+									const suggested = suggestedQuantity(label, unit);
+									const factor = byWeight ? 1000 : 1;
 									return (
 										<div
 											key={field.id}
-											className="grid gap-3 rounded-md border p-3 md:grid-cols-[auto_1fr_140px_1fr_120px_auto]">
-											<div className="flex items-start gap-1 pt-7">
+											className="grid gap-3 rounded-md border p-3 md:grid-cols-[auto_minmax(0,1fr)_112px_minmax(0,1fr)_122px_auto]">
+											<div className="flex items-start gap-1 md:pt-7">
 												<Button
 													type="button"
 													variant="ghost"
@@ -657,9 +702,29 @@ export function RecipeForm({ recipe, articles }: RecipeFormProps) {
 												name={`ingredients.${index}.displayQuantity`}
 												render={({ field }) => (
 													<FormItem>
-														<FormLabel>Quantité</FormLabel>
+														<FormLabel>Recette</FormLabel>
 														<FormControl>
-															<Input {...field} />
+															<Input
+																{...field}
+																placeholder="600 g"
+																onChange={event => {
+																	field.onChange(event);
+																	const value =
+																		suggestedQuantity(
+																			event.target.value,
+																			unit,
+																		);
+																	if (value != null)
+																		form.setValue(
+																			`ingredients.${index}.cartQuantity`,
+																			value,
+																			{
+																				shouldValidate:
+																					true,
+																			},
+																		);
+																}}
+															/>
 														</FormControl>
 														<FormMessage />
 													</FormItem>
@@ -681,7 +746,14 @@ export function RecipeForm({ recipe, articles }: RecipeFormProps) {
 																field.onChange(nextValue);
 																form.setValue(
 																	`ingredients.${index}.cartQuantity`,
-																	nextValue ? 1 : null,
+																	nextValue
+																		? (suggestedQuantity(
+																				label,
+																				units.get(
+																					nextValue,
+																				),
+																			) ?? 1)
+																		: null,
 																);
 															}}>
 															<FormControl>
@@ -711,25 +783,55 @@ export function RecipeForm({ recipe, articles }: RecipeFormProps) {
 												name={`ingredients.${index}.cartQuantity`}
 												render={({ field }) => (
 													<FormItem>
-														<FormLabel>Qté panier</FormLabel>
+														<FormLabel>
+															{byWeight
+																? 'Panier (g)'
+																: 'Qté panier'}
+														</FormLabel>
 														<FormControl>
 															<Input
 																type="number"
-																min={1}
+																inputMode="numeric"
+																min={byWeight ? 250 : 1}
+																step={byWeight ? 250 : 1}
+																max={99 * factor}
 																disabled={!articleId}
-																value={field.value ?? ''}
+																readOnly={suggested != null}
+																className={
+																	suggested != null
+																		? 'bg-muted'
+																		: undefined
+																}
+																ref={field.ref}
+																name={field.name}
+																onBlur={field.onBlur}
+																value={
+																	suggested != null
+																		? suggested * factor
+																		: field.value == null
+																			? ''
+																			: Math.round(
+																					field.value *
+																						factor,
+																				)
+																}
 																onChange={event =>
 																	field.onChange(
 																		event.target.value
 																			? Number(
 																					event.target
 																						.value,
-																				)
+																				) / factor
 																			: null,
 																	)
 																}
 															/>
 														</FormControl>
+														{suggested != null && (
+															<p className="text-xs text-stone-600">
+																Calculé selon la recette
+															</p>
+														)}
 														<FormMessage />
 													</FormItem>
 												)}
@@ -761,7 +863,7 @@ export function RecipeForm({ recipe, articles }: RecipeFormProps) {
 							</section>
 
 							<section className="space-y-3">
-								<div className="flex items-center justify-between gap-4">
+								<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 									<div>
 										<h3 className="font-medium">Étapes</h3>
 										<p className="text-sm text-muted-foreground">
@@ -785,7 +887,7 @@ export function RecipeForm({ recipe, articles }: RecipeFormProps) {
 									<div
 										key={field.id}
 										className="grid gap-3 rounded-md border p-3 md:grid-cols-[auto_1fr_auto]">
-										<div className="flex items-start gap-1 pt-7">
+										<div className="flex items-start gap-1 md:pt-7">
 											<Button
 												type="button"
 												variant="ghost"
@@ -811,19 +913,44 @@ export function RecipeForm({ recipe, articles }: RecipeFormProps) {
 												/>
 											</Button>
 										</div>
-										<FormField
-											control={form.control}
-											name={`steps.${index}.description`}
-											render={({ field }) => (
-												<FormItem>
-													<FormLabel>Étape {index + 1}</FormLabel>
-													<FormControl>
-														<Textarea rows={2} {...field} />
-													</FormControl>
-													<FormMessage />
-												</FormItem>
-											)}
-										/>
+										<div className="space-y-3 min-w-0">
+											<FormField
+												control={form.control}
+												name={`steps.${index}.heading`}
+												render={({ field }) => (
+													<FormItem>
+														<FormLabel>
+															Titre de l’étape {index + 1}{' '}
+															(facultatif)
+														</FormLabel>
+														<FormControl>
+															<Input
+																maxLength={85}
+																placeholder="Par exemple, préparer la marinade"
+																{...field}
+																value={field.value ?? ''}
+															/>
+														</FormControl>
+														<FormMessage />
+													</FormItem>
+												)}
+											/>
+											<FormField
+												control={form.control}
+												name={`steps.${index}.description`}
+												render={({ field }) => (
+													<FormItem>
+														<FormLabel>
+															Étape {index + 1}
+														</FormLabel>
+														<FormControl>
+															<Textarea rows={2} {...field} />
+														</FormControl>
+														<FormMessage />
+													</FormItem>
+												)}
+											/>
+										</div>
 										<Button
 											type="button"
 											variant="ghost"
@@ -850,7 +977,7 @@ export function RecipeForm({ recipe, articles }: RecipeFormProps) {
 							</section>
 						</div>
 
-						<DialogFooter className="border-t bg-background px-6 py-4">
+						<DialogFooter className="border-t bg-background px-6 py-4 gap-2">
 							<Button
 								type="button"
 								variant="outline"

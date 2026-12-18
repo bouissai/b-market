@@ -20,6 +20,7 @@ export type RecipeIngredientDto = {
 
 export type RecipeStepDto = {
 	id: string;
+	heading?: string | null;
 	description: string;
 	position: number;
 };
@@ -33,6 +34,7 @@ export type RecipeNutritionDto = {
 
 export type RecipeCardDto = {
 	id: string;
+	cuisine?: string | null;
 	title: string;
 	description: string;
 	image: string;
@@ -69,12 +71,14 @@ export type RecipeIngredientInput = {
 
 export type RecipeStepInput = {
 	id?: string;
+	heading?: string | null;
 	description: string;
 	position: number;
 };
 
 export type RecipePostDto = {
 	title: string;
+	cuisine?: string | null;
 	description: string;
 	image: string;
 	category: string;

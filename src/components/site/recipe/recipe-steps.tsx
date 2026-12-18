@@ -71,6 +71,11 @@ export default function RecipeSteps({
 						<p
 							className="text-xl sm:text-2xl leading-relaxed sm:leading-relaxed min-h-32"
 							aria-live="polite">
+							{current.heading && (
+								<strong className="block leading-tight mb-3 text-accent break-words">
+									{current.heading}
+								</strong>
+							)}
 							{current.description}
 						</p>
 						<div className="flex justify-between items-center gap-2">
@@ -127,6 +132,9 @@ export default function RecipeSteps({
 							)}
 						</button>
 						<p className="pt-1.5 leading-7 text-base md:text-lg md:leading-8 break-words min-w-0">
+							{s.heading && (
+								<strong className="block mb-1">{s.heading}</strong>
+							)}
 							{s.description}
 						</p>
 					</li>

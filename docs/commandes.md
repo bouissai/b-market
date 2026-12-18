@@ -16,4 +16,14 @@ Le tableau de bord comptabilise seulement les commandes marquées comme retirée
 
 ## Recettes
 
-Associez un ingrédient au produit correspondant uniquement si la coupe et l’unité conviennent. Le client voit les quantités proposées avant l’ajout au panier. Pour un besoin de 600 g, le site propose 750 g et conserve les 600 g dans les instructions de cuisine. Pour publier les valeurs nutritionnelles, vérifiez leur base et confirmez dans la fiche qu’elles correspondent à une portion.
+Dans [Recettes](https://bmarket.fr/admin/recipes), recherchez un plat, un ingrédient ou un style de cuisine. Le filtre **Sans produit lié** isole les fiches à compléter après une évolution du catalogue. Le titre du plat ouvre la fiche publique. **Modifier** ouvre la saisie.
+
+Associez un ingrédient au produit correspondant uniquement si la coupe et l’unité conviennent.
+
+- Pour un besoin de 600 g, écrivez « 600 g » dans **Recette**. Le panier propose automatiquement 750 g et conserve les 600 g dans les instructions de cuisine.
+- Pour un besoin exprimé en morceaux, par exemple quatre escalopes vendues au kilo, saisissez dans **Panier (g)** le poids estimé pour toutes les portions. Vérifiez le poids proposé avant d’enregistrer. Le client peut ensuite le modifier.
+- Pour un sachet ou un produit vendu à la pièce, indiquez un nombre entier dans **Qté panier**.
+
+Le titre court d’une étape est repris dans le mode cuisine. Le style de cuisine est facultatif. Pour publier les valeurs nutritionnelles, vérifiez leur base et confirmez dans la fiche qu’elles correspondent à une portion.
+
+Pour un import, ouvrez **Fichiers CSV** et exportez les données existantes avant de les modifier. La colonne `cuisine` et le champ `heading` dans `steps_json` sont facultatifs. Dans `ingredients_json`, une quantité `cartQuantity` de 0.75 représente 750 g pour un produit au kilo. Le séparateur décimal JSON est le point.

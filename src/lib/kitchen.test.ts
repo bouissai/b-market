@@ -7,6 +7,7 @@ import {
 	normalizeWords,
 	meatOf,
 	cookingTime,
+	suggestedQuantity,
 } from './kitchen';
 import {
 	unitStep,
@@ -16,7 +17,12 @@ import {
 	unitChanged,
 } from './quantities';
 import { cartLine, totals } from './reservation';
-import { bulkCartItemsSchema } from './validations/recipe';
+import {
+	bulkCartItemsSchema,
+	recipeIngredientInputSchema,
+	recipeStepInputSchema,
+	recipeUnitError,
+} from './validations/recipe';
 import type { RecipeIngredientDto, RecipeCardDto } from '@/types/recipe';
 
 function item(
@@ -175,4 +181,52 @@ test('Un changement d’unité sémantique exige un choix de la part du client',
 	assert.equal(unitChanged('kg', 'pièce'), true);
 	assert.equal(unitChanged('kg', 'Kg'), false);
 	assert.equal(unitChanged('100g', '100 g'), false);
+});
+
+test('La prévisualisation de la recette et le panier utilisent les mêmes poids', () => {
+	for (const [label, unit, expected] of [
+		['600 g', 'kg', 0.75],
+		['1,25 kg', 'Kg', 1.25],
+		['2 pièces de 300 g', 'kg', 0.75],
+		['101 g', '100g', 2],
+		['100 g', 'kg', 0.25],
+	] as const) {
+		assert.equal(suggestedQuantity(label, unit), expected);
+		assert.equal(shoppingList([item(label, unit)], 1)[0].quantity, expected);
+	}
+	assert.equal(suggestedQuantity('4 côtelettes', 'kg'), undefined);
+	assert.equal(suggestedQuantity('1 poulet de 1,5 kg', 'pièce'), undefined);
+});
+
+test('Un produit lié par la boutique accepte les quarts seulement au kilo', () => {
+	const ing = { ...item('4 côtelettes'), cartQuantity: 0.75 };
+	assert.equal(recipeIngredientInputSchema.safeParse(ing).success, true);
+	assert.equal(
+		recipeIngredientInputSchema.safeParse({ ...ing, cartQuantity: 0.45 })
+			.success,
+		false,
+	);
+	assert.equal(recipeUnitError([ing], new Map([['boeuf', 'kg']])), null);
+	assert.ok(recipeUnitError([ing], new Map([['boeuf', 'pièce']])));
+	assert.ok(recipeUnitError([ing], new Map([['boeuf', '100g']])));
+	assert.ok(recipeUnitError([ing], new Map()));
+	assert.equal(shoppingList([ing], 1)[0].quantity, 0.75);
+	assert.equal(shoppingList([ing], 0.5)[0].quantity, 0.5);
+});
+
+test('Les anciens exports sans titre restent valides et les titres sont bornés', () => {
+	const step = {
+		description: 'Mélanger la viande et les épices.',
+		position: 1,
+	};
+	assert.ok(recipeStepInputSchema.safeParse(step).success);
+	assert.equal(
+		recipeStepInputSchema.parse({ ...step, heading: '  La farce  ' }).heading,
+		'La farce',
+	);
+	assert.equal(
+		recipeStepInputSchema.safeParse({ ...step, heading: 'a'.repeat(86) })
+			.success,
+		false,
+	);
 });

@@ -2,6 +2,7 @@ import { requireAdmin } from '@/lib/auth-guards';
 import { extractPublicId } from '@/lib/helpers/extractPublicId';
 import { recipePutSchema } from '@/lib/validations/recipe';
 import {
+	RecipeSelectionError,
 	deleteRecipe,
 	getRecipeById,
 	updateRecipe,
@@ -124,8 +125,11 @@ export async function PATCH(
 					{ status: 404 },
 				);
 			}
-			if (error.message.includes('introuvables')) {
-				return NextResponse.json({ message: error.message }, { status: 400 });
+			if (error instanceof RecipeSelectionError) {
+				return NextResponse.json(
+					{ message: error.message },
+					{ status: 400 },
+				);
 			}
 		}
 

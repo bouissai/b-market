@@ -60,6 +60,7 @@ model Recipe {
   description         String
   image               String             @default("/images/no-img.png")
   category            String
+  cuisine             String?
   prepTime            Int                @default(0)
   cookTime            Int                @default(0)
   servings            Int
@@ -92,7 +93,7 @@ model RecipeIngredient {
   position        Int
   articleId       String?
   article         Article? @relation(fields: [articleId], references: [id], onDelete: SetNull)
-  cartQuantity    Int?
+  cartQuantity    Float?
 
   @@unique([recipeId, position])
   @@index([recipeId])
@@ -103,6 +104,7 @@ model RecipeStep {
   id          String @id @default(cuid())
   recipeId    String
   recipe      Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  heading     String?
   description String
   position    Int
 

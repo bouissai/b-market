@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { parseCsv, toCsv } from '@/lib/csv';
 import {
 	recipePostSchema,
+	recipeUnitError,
 	type RecipePostInput,
 } from '@/lib/validations/recipe';
 import { z } from 'zod';
@@ -23,6 +24,7 @@ const RECIPE_HEADERS = [
 	'description',
 	'image',
 	'category',
+	'cuisine',
 	'prepTime',
 	'cookTime',
 	'servings',
@@ -336,6 +338,7 @@ export async function exportRecipesCsv() {
 			description: recipe.description,
 			image: recipe.image,
 			category: recipe.category,
+			cuisine: recipe.cuisine ?? '',
 			prepTime: recipe.prepTime,
 			cookTime: recipe.cookTime,
 			servings: recipe.servings,
@@ -359,6 +362,7 @@ export async function exportRecipesCsv() {
 			),
 			steps_json: JSON.stringify(
 				recipe.steps.map(step => ({
+					heading: step.heading ?? null,
 					description: step.description,
 					position: step.position,
 				})),
@@ -376,6 +380,7 @@ export function recipeCsvTemplate() {
 				'Recette simple pour valoriser une belle pièce de viande.',
 			image: '/images/no-img.png',
 			category: 'plat-principal',
+			cuisine: 'française',
 			prepTime: '15',
 			cookTime: '10',
 			servings: '4',
@@ -391,7 +396,7 @@ export function recipeCsvTemplate() {
 			ingredients_json:
 				'[{"name":"Bavette","displayQuantity":"800 g","position":1,"articleId":null,"cartQuantity":null}]',
 			steps_json:
-				'[{"description":"Saisir la viande dans une poêle chaude.","position":1}]',
+				'[{"heading":"Cuisson de la bavette","description":"Saisir la viande dans une poêle chaude.","position":1}]',
 		},
 	]);
 }
@@ -425,12 +430,25 @@ export async function importRecipesCsv(
 	// Les exports antérieurs à la vérification des portions restent importables.
 	assertHeaders(
 		parsed.headers,
-		RECIPE_HEADERS.filter(h => h !== 'nutritionPerServing'),
+		RECIPE_HEADERS.filter(
+			h => !['nutritionPerServing', 'cuisine'].includes(h),
+		),
 		errors,
 	);
 
+	const articleUnits = new Map(
+		(await prisma.article.findMany({ select: { id: true, unit: true } })).map(
+			a => [a.id, a.unit],
+		),
+	);
 	const existingRecipes = await prisma.recipe.findMany({
-		select: { id: true, title: true },
+		select: {
+			id: true,
+			title: true,
+			steps: {
+				select: { heading: true, description: true, position: true },
+			},
+		},
 	});
 	const existingById = new Map(
 		existingRecipes.map(recipe => [recipe.id, recipe]),
@@ -518,6 +536,8 @@ export async function importRecipesCsv(
 			description: row.description ?? '',
 			image: row.image || '/images/no-img.png',
 			category: row.category || 'plat-principal',
+			cuisine:
+				row.cuisine === undefined ? undefined : row.cuisine.trim() || null,
 			prepTime: Number(row.prepTime),
 			cookTime: Number(row.cookTime),
 			servings: Number(row.servings),
@@ -573,6 +593,29 @@ export async function importRecipesCsv(
 			return;
 		}
 
+		const unitError = recipeUnitError(payload.data.ingredients, articleUnits);
+		if (unitError) {
+			errors.push({ row: rowNumber, message: unitError });
+			rows.push({
+				row: rowNumber,
+				action: 'skip',
+				id: id ?? '',
+				title,
+				ingredientCount: 0,
+				stepCount: 0,
+			});
+			return;
+		}
+		// Un ancien CSV qui ne change pas le texte conserve les titres ajoutés depuis.
+		for (const [index, step] of payload.data.steps.entries()) {
+			if (step.heading === undefined)
+				step.heading =
+					existing?.steps.find(
+						old =>
+							old.position === index + 1 &&
+							old.description === step.description,
+					)?.heading ?? null;
+		}
 		const action = existing ? 'update' : 'create';
 		operations.push({ action, id, data: payload.data });
 		rows.push({
@@ -593,6 +636,7 @@ export async function importRecipesCsv(
 					description: operation.data.description,
 					image: operation.data.image,
 					category: operation.data.category,
+					cuisine: operation.data.cuisine,
 					prepTime: operation.data.prepTime,
 					cookTime: operation.data.cookTime,
 					servings: operation.data.servings,
@@ -620,6 +664,7 @@ export async function importRecipesCsv(
 					},
 					steps: {
 						create: operation.data.steps.map((step, position) => ({
+							heading: step.heading ?? null,
 							description: step.description,
 							position: position + 1,
 						})),

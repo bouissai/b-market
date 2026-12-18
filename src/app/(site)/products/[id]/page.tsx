@@ -93,6 +93,7 @@ export default async function ProductDetail({ params }: Props) {
 						url,
 						price: a.price,
 						priceCurrency: 'EUR',
+						availability: 'https://schema.org/InStoreOnly',
 						seller: { '@id': SITE_URL + '/#boutique' },
 						priceSpecification: {
 							'@type': 'UnitPriceSpecification',
@@ -133,7 +134,8 @@ export default async function ProductDetail({ params }: Props) {
 					</p>
 					<AddToCart article={a} />
 					<p className="text-sm text-muted-foreground">
-						Réservation sans engagement.{' '}
+						Réservation sans engagement. Achat et retrait en boutique
+						uniquement.{' '}
 						<Link href="/cgv" className="underline">
 							Conditions de retrait
 						</Link>

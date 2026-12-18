@@ -73,6 +73,7 @@ export default async function RecipeDetailPage({ params }: Props) {
 				? undefined
 				: new URL(photo, SITE_URL).href,
 		recipeCategory: recipe.category.replace(/-/g, ' '),
+		recipeCuisine: recipe.cuisine || undefined,
 		prepTime: 'PT' + recipe.prepTime + 'M',
 		cookTime: 'PT' + recipe.cookTime + 'M',
 		totalTime: 'PT' + (recipe.prepTime + recipe.cookTime) + 'M',
@@ -88,7 +89,8 @@ export default async function RecipeDetailPage({ params }: Props) {
 		recipeIngredient: recipe.ingredients.map(i =>
 			[i.displayQuantity, i.name].join(' '),
 		),
-		recipeInstructions: recipe.steps.map(({ description }, i) => ({
+		recipeInstructions: recipe.steps.map(({ heading, description }, i) => ({
+			name: heading || undefined,
 			position: i + 1,
 			url: url + '#etape-' + (i + 1),
 			'@type': 'HowToStep',
@@ -125,7 +127,9 @@ export default async function RecipeDetailPage({ params }: Props) {
 				</div>
 				<div className="space-y-5 self-center min-w-0">
 					<p className="cook-type">
-						{meat ? meats[meat] + ' · ' : ''}Niveau {recipe.difficulty}
+						{meat ? meats[meat] + ' · ' : ''}
+						{recipe.cuisine && 'Cuisine ' + recipe.cuisine + ' · '}
+						Niveau {recipe.difficulty}
 					</p>
 					<h1 className="shop-heading break-words">{recipe.title}</h1>
 					<p className="text-stone-300 leading-relaxed md:text-lg">

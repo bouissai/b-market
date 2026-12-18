@@ -1,10 +1,12 @@
 'use client';
-
 import Image from 'next/image';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { cookingTime, servingsLabel } from '@/lib/kitchen';
+import { imageUrl } from '@/lib/catalogue';
 import type { RecipeCardDto, RecipeDeleteDto } from '@/types/recipe';
-import { Pencil, Trash } from 'lucide-react';
+import { Pencil, Trash, ArrowUpRight } from 'lucide-react';
 
 type RecipeTableProps = {
 	data: RecipeCardDto[];
@@ -12,98 +14,87 @@ type RecipeTableProps = {
 	onDelete: (recipe: RecipeDeleteDto) => void;
 };
 
-function formatTime(minutes: number) {
-	if (minutes < 60) return `${minutes} min`;
-	const hours = Math.floor(minutes / 60);
-	const mins = minutes % 60;
-	return mins > 0 ? `${hours}h ${mins}min` : `${hours}h`;
-}
-
 export function RecipeTable({ data, onEdit, onDelete }: RecipeTableProps) {
-	if (data.length === 0) {
-		return (
-			<div className="py-10 text-center text-sm text-muted-foreground">
-				Aucune recette enregistrée.
-			</div>
-		);
-	}
-
 	return (
-		<div className="overflow-x-auto">
-			<table className="w-full min-w-[900px] text-sm">
-				<thead>
-					<tr className="border-b text-left">
-						<th className="py-3 pr-4 font-medium">Image</th>
-						<th className="py-3 pr-4 font-medium">Titre</th>
-						<th className="py-3 pr-4 font-medium">Catégorie</th>
-						<th className="py-3 pr-4 font-medium">Difficulté</th>
-						<th className="py-3 pr-4 font-medium">Portions</th>
-						<th className="py-3 pr-4 font-medium">Temps</th>
-						<th className="py-3 pr-4 font-medium">Statuts</th>
-						<th className="py-3 pr-4 text-right font-medium">Actions</th>
-					</tr>
-				</thead>
-				<tbody>
-					{data.map(recipe => (
-						<tr key={recipe.id} className="border-b last:border-0">
-							<td className="py-3 pr-4">
-								<div className="relative h-14 w-20 overflow-hidden rounded-md bg-muted">
-									<Image
-										src={recipe.image || '/images/no-img.png'}
-										alt={recipe.title}
-										fill
-										sizes="80px"
-										className="object-cover"
+		<ul className="divide-y border-y" aria-label="Fiches recettes">
+			{data.map(r => (
+				<li
+					key={r.id}
+					className="grid gap-3 items-center py-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] xl:gap-6">
+					<div className="flex items-center gap-4 min-w-0">
+						<div className="relative h-16 w-16 sm:w-24 rounded-md bg-muted overflow-hidden shrink-0">
+							<Image
+								src={imageUrl(r.image)}
+								alt=""
+								fill
+								sizes="96px"
+								className="object-cover"
+							/>
+						</div>
+						<div className="space-y-1.5 min-w-0">
+							<h2 className="text-base leading-snug font-bold break-words">
+								<Link
+									href={'/recipes/' + encodeURIComponent(r.id)}
+									className="hover:underline">
+									{r.title}{' '}
+									<ArrowUpRight
+										size={16}
+										aria-hidden
+										className="inline"
 									/>
-								</div>
-							</td>
-							<td className="py-3 pr-4">
-								<div className="font-medium">{recipe.title}</div>
-								<div className="text-xs text-muted-foreground">
-									{recipe.availableProductCount}/{recipe.ingredientCount} produits
-								</div>
-							</td>
-							<td className="py-3 pr-4">{recipe.category}</td>
-							<td className="py-3 pr-4 capitalize">{recipe.difficulty}</td>
-							<td className="py-3 pr-4">{recipe.servings}</td>
-							<td className="py-3 pr-4">
-								{formatTime(recipe.prepTime + recipe.cookTime)}
-							</td>
-							<td className="py-3 pr-4">
-								<div className="flex flex-wrap gap-1">
-									{recipe.featured && <Badge>En avant</Badge>}
-									{recipe.forEvents && <Badge variant="outline">Événement</Badge>}
-									{!recipe.featured && !recipe.forEvents && (
-										<span className="text-muted-foreground">Standard</span>
-									)}
-								</div>
-							</td>
-							<td className="py-3 pr-0 text-right">
-								<Button
-									variant="ghost"
-									size="icon"
-									onClick={() => onEdit(recipe)}
-									aria-label={`Modifier ${recipe.title}`}>
-									<Pencil className="h-4 w-4" aria-hidden="true" />
-								</Button>
-								<Button
-									variant="ghost"
-									size="icon"
-									onClick={() =>
-										onDelete({
-											id: recipe.id,
-											title: recipe.title,
-											image: recipe.image,
-										})
-									}
-									aria-label={`Supprimer ${recipe.title}`}>
-									<Trash className="h-4 w-4 text-red-500" aria-hidden="true" />
-								</Button>
-							</td>
-						</tr>
-					))}
-				</tbody>
-			</table>
-		</div>
+								</Link>
+							</h2>
+							<p className="text-sm text-stone-600 break-words">
+								{cookingTime(r.prepTime + r.cookTime)} ·{' '}
+								{servingsLabel(r.servings)} · {r.difficulty}
+							</p>
+						</div>
+					</div>
+					<div className="text-sm leading-6 min-w-0">
+						<p
+							className={
+								r.availableProductCount
+									? 'text-stone-800'
+									: 'text-amber-900 font-bold'
+							}>
+							{r.availableProductCount
+								? r.availableProductCount +
+									' sur ' +
+									r.ingredientCount +
+									' ingrédients liés'
+								: 'Aucun produit lié'}
+						</p>
+						<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-stone-600 break-words">
+							<span className="min-w-0 break-words">
+								{r.category.replace(/-/g, ' ')}
+								{r.cuisine && ' · ' + r.cuisine}
+							</span>
+							{r.featured && <Badge>En avant</Badge>}
+							{r.forEvents && <Badge variant="outline">Événement</Badge>}
+						</div>
+					</div>
+					<div className="flex gap-2 justify-between items-center">
+						<Button
+							variant="outline"
+							onClick={() => onEdit(r)}
+							aria-label={'Modifier ' + r.title}
+							className="min-h-11">
+							<Pencil size={16} aria-hidden />
+							Modifier
+						</Button>
+						<Button
+							variant="ghost"
+							size="icon"
+							className="h-11 w-11 text-red-800"
+							onClick={() =>
+								onDelete({ id: r.id, title: r.title, image: r.image })
+							}
+							aria-label={'Supprimer ' + r.title}>
+							<Trash className="size-4" aria-hidden />
+						</Button>
+					</div>
+				</li>
+			))}
+		</ul>
 	);
 }
