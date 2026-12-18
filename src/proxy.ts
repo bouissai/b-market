@@ -56,6 +56,14 @@ export function proxy(req: NextRequest) {
 		return res;
 	}
 
+	// Aucune Server Action sur les pages. Les formulaires passent par /api/.
+	if (req.method !== 'GET' && req.method !== 'HEAD') {
+		return new NextResponse(null, {
+			status: req.method === 'OPTIONS' ? 204 : 405,
+			headers: { Allow: 'GET, HEAD, OPTIONS', 'Cache-Control': 'no-store' },
+		});
+	}
+
 	const nonce = randomBytes(18).toString('base64');
 	const csp = [
 		"default-src 'self'",

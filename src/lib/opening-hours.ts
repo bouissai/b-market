@@ -48,6 +48,19 @@ export function calendarDay(day: string, offset: number) {
 		index: dt.getUTCDay(),
 	};
 }
+export function nextSevenDays(day: string) {
+	return Array.from({ length: 7 }, (_, i) => calendarDay(day, i));
+}
+export function openingWeek(day: string, calendar?: Calendar) {
+	const days = nextSevenDays(day);
+	// À minuit, le calendrier précédent contient encore six des sept dates.
+	// Un tableau vide signifie « fermé », une date absente rend la semaine incomplète.
+	const live =
+		calendar && days.every(d => Array.isArray(calendar[d.date]))
+			? calendar
+			: undefined;
+	return { days, live };
+}
 export function regularHours(day: number) {
 	return day === 1 ? [] : HOURS;
 }

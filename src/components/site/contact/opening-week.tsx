@@ -1,12 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
 import {
+	openingWeek,
 	parisClock,
 	periodLabel,
 	regularHours,
 	type Calendar,
 } from '@/lib/opening-hours';
-import { calendarDay } from '@/lib/opening-hours';
 import { MAP_LINK } from '@/lib/site-seo';
 import { OpeningStatus } from '../opening-status';
 import { ExternalLink } from 'lucide-react';
@@ -20,11 +20,13 @@ export function OpeningWeek({ initial }: { initial: string }) {
 	const [day, setDay] = useState(() => parisClock(new Date(initial)).day);
 	const [calendar, setCalendar] = useState<Calendar>();
 	useEffect(() => {
-		const timer = setInterval(
-			() => setDay(parisClock(new Date()).day),
-			30000,
-		);
-		return () => clearInterval(timer);
+		const refreshDate = () => setDay(parisClock(new Date()).day);
+		const timer = setInterval(refreshDate, 30000);
+		document.addEventListener('visibilitychange', refreshDate);
+		return () => {
+			clearInterval(timer);
+			document.removeEventListener('visibilitychange', refreshDate);
+		};
 	}, []);
 	useEffect(() => {
 		const abort = new AbortController();
@@ -38,7 +40,7 @@ export function OpeningWeek({ initial }: { initial: string }) {
 			});
 		return () => abort.abort();
 	}, [day]);
-	const live = calendar?.[day] ? calendar : undefined;
+	const { days, live } = openingWeek(day, calendar);
 	return (
 		<section id="horaires" className="space-y-4 scroll-mt-24">
 			<h2 className="text-xl font-bold">Horaires de la semaine</h2>
@@ -46,8 +48,7 @@ export function OpeningWeek({ initial }: { initial: string }) {
 				<OpeningStatus initial={initial} calendar={live} />
 			</div>
 			<dl className="divide-y divide-white/15 text-sm">
-				{Array.from({ length: 7 }, (_, i) => {
-					const d = calendarDay(day, i);
+				{days.map((d, i) => {
 					const usual = periodLabel(regularHours(d.index));
 					const label = live ? periodLabel(live[d.date]) : usual;
 					return (

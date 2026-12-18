@@ -7,6 +7,8 @@ import {
 	parisClock,
 	regularHours,
 	calendarDay,
+	openingWeek,
+	type Calendar,
 } from './opening-hours';
 import { localBusiness } from './site-seo';
 
@@ -76,4 +78,28 @@ test('Les exceptions datées de la fiche Bouissa priment sur les horaires habitu
 		assert.equal(mapsHours(data, '2026-12-18'), null);
 	}
 	assert.equal(mapsHours(raw, '2026-12-25'), null);
+});
+
+test('À minuit, une semaine incomplète est remplacée sans perdre les jours fermés', () => {
+	const yesterday = '2026-12-18';
+	const today = '2026-12-19';
+	const closedWeek = mapsHours(
+		{
+			googleMapsUri: 'https://maps.google.com/?cid=16162639084201931500',
+			currentOpeningHours: { periods: [] },
+		},
+		yesterday,
+	);
+	assert.ok(closedWeek);
+	assert.equal(openingWeek(yesterday, closedWeek).live, closedWeek);
+	const { days, live } = openingWeek(today, closedWeek);
+	assert.equal(live, undefined);
+	assert.equal(days.length, 7);
+	assert.equal(days[0].date, today);
+	assert.equal(days[6].date, '2026-12-25');
+	assert.equal(openingWeek(today).live, undefined);
+	const newWeek: Calendar = { ...closedWeek, '2026-12-25': HOURS };
+	assert.equal(openingWeek(today, newWeek).live, newWeek);
+	delete newWeek['2026-12-22'];
+	assert.equal(openingWeek(today, newWeek).live, undefined);
 });

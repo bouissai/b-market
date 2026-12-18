@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type Calendar, calendarDay } from './opening-hours';
+import { type Calendar, nextSevenDays } from './opening-hours';
 
 const point = z.object({
 	date: z.object({
@@ -26,10 +26,6 @@ function parsePoint(p: z.infer<typeof point>) {
 		day: [year, digits(month), digits(day)].join('-'),
 		time: digits(p.hour) + ':' + digits(p.minute),
 	};
-}
-
-export function nextSevenDays(day: string) {
-	return Array.from({ length: 7 }, (_, i) => calendarDay(day, i));
 }
 
 // Uniquement les plages datées de la fiche du magasin. En cas de réponse
