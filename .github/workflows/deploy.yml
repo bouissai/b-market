@@ -12,63 +12,51 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-push:
+  deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
 
       - name: Construire et tester
-        run: docker build -t "ghcr.io/bouissai/bmarket:$GITHUB_SHA" -t ghcr.io/bouissai/bmarket:latest .
+        run: docker build -t "bmarket-production:$GITHUB_SHA" .
 
-      - name: Publier sur GHCR
-        env:
-          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
-          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
-        run: |
-          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
-          docker push "ghcr.io/bouissai/bmarket:$GITHUB_SHA"
-          docker push ghcr.io/bouissai/bmarket:latest
-
-  deploy:
-    needs: build-and-push
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Vérifier l’identité du VPS et déployer
+      - name: Vérifier l’hôte, transférer l’image et déployer
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
           SERVER_IP: ${{ secrets.SERVER_IP }}
           VPS_USER: ${{ secrets.VPS_USER }}
-          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
-          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
         run: |
           set -euo pipefail
           umask 077
           mkdir -p ~/.ssh
           test -n "$VPS_KNOWN_HOSTS"
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          unset SSH_PRIVATE_KEY
           target="$VPS_USER@$SERVER_IP"
-          opts=(-o StrictHostKeyChecking=yes -o BatchMode=yes)
-          [[ "$GHCR_USERNAME" =~ ^[a-zA-Z0-9_-]+$ ]]
+          opts=(-i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=20)
           [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
           stage="/home/deploy/bmarket"
-          sed "s|ghcr.io/bouissai/bmarket:latest|ghcr.io/bouissai/bmarket:$GITHUB_SHA|" docker-compose.yml > compose-release.yml
+          image="bmarket-production:$GITHUB_SHA"
+          ssh "${opts[@]}" "$target" "test -d '$stage' && docker compose version"
+          archive="bmarket-$GITHUB_SHA.tar.gz"
+          docker save "$image" | gzip -1 > "$archive"
+          digest=$(sha256sum "$archive" | cut -d' ' -f1)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          scp "${opts[@]}" "$archive" "$target:$stage/$archive"
+          ssh "${opts[@]}" "$target" "
+            set -eu
+            cd '$stage'
+            trap 'rm -f -- $archive' EXIT
+            echo '$digest  $archive' | sha256sum --check
+            docker image load -i '$archive'
+          "
+          sed "s|ghcr.io/bouissai/bmarket:latest|$image|" docker-compose.yml > compose-release.yml
+          grep -Fq "image: $image" compose-release.yml
           scp "${opts[@]}" compose-release.yml "$target:$stage/compose-$GITHUB_SHA.yml"
           scp "${opts[@]}" scripts/deploy.sh "$target:$stage/deploy-$GITHUB_SHA.sh"
-          printf '%s\n' "$GHCR_TOKEN" | ssh "${opts[@]}" "$target" "
-            set -eu
-            umask 077
-            cd '$stage'
-            export DOCKER_CONFIG=\$(mktemp -d)
-            trap 'rm -rf -- \"\$DOCKER_CONFIG\"' EXIT
-            docker login ghcr.io -u '$GHCR_USERNAME' --password-stdin
-            bash 'deploy-$GITHUB_SHA.sh' '$GITHUB_SHA' </dev/null
-            rm -f -- 'deploy-$GITHUB_SHA.sh'
-          "
+          ssh "${opts[@]}" "$target" "cd '$stage' && bash 'deploy-$GITHUB_SHA.sh' '$GITHUB_SHA' && rm -f -- 'deploy-$GITHUB_SHA.sh'"

@@ -26,7 +26,8 @@ docker compose exec -T postgres sh -ec 'exec pg_dump -U "$POSTGRES_USER" -d "$PO
 docker compose exec -T postgres pg_restore -l <"$backup/database.dump" >/dev/null
 (cd "$backup" && sha256sum .env docker-compose.yml database.dump image.id >SHA256SUMS)
 candidate() { docker compose -f "$staged" "$@"; }
-candidate pull bmarket
+test "$(candidate config --images | grep -Fx "bmarket-production:$release")" = "bmarket-production:$release"
+docker image inspect "bmarket-production:$release" >/dev/null
 candidate run -T --rm --no-deps bmarket ./node_modules/.bin/prisma migrate deploy
 echo "Vérification de la nouvelle version sans port publié"
 probe=$(candidate run -d --rm --no-deps bmarket)
@@ -60,7 +61,7 @@ if ! docker compose up -d --no-deps --wait --wait-timeout 120 bmarket ||
    ! curl --max-time 20 -fsS -H 'Host: bmarket.fr' http://127.0.0.1:3000/sitemap.xml -o /dev/null ||
    ! curl --max-time 20 -fsS https://bmarket.fr/ -o /dev/null; then
     echo "Échec de la bascule, restauration du précédent conteneur"
-    sed -E "s|^([[:space:]]*image: )ghcr.io/bouissai/bmarket:.*|\\1bmarket-rollback:$release|" "$backup/docker-compose.yml" > docker-compose.yml
+    sed -E "s#^([[:space:]]*image: )(ghcr.io/bouissai/bmarket|bmarket-production|bmarket-rollback):.*#\\1bmarket-rollback:$release#" "$backup/docker-compose.yml" > docker-compose.yml
     docker compose up -d --no-deps --pull never --wait --wait-timeout 120 bmarket
     exit 1
 fi

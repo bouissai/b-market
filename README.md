@@ -4,7 +4,7 @@ Boucherie, catalogue, recettes, devis et réservations. Le parcours client enreg
 
 ## Développement
 
-Utiliser Node.js 22, pnpm 10.34.5 et une base dédiée sous PostgreSQL 16. Le fichier Compose du dépôt utilise l’image de production. Pour travailler en local, utiliser une base distincte et un serveur de messagerie de test avec TLS.
+Utiliser Node.js 22, pnpm 10.34.5 et une base dédiée sous PostgreSQL 16. Le workflow remplace la référence historique du fichier Compose par l’image du commit à livrer. Pour travailler en local, utiliser une base distincte et un serveur de messagerie de test avec TLS.
 
 ```sh
 corepack enable
@@ -48,6 +48,6 @@ Tester sur une base de recette l’inscription, la vérification d’adresse, le
 
 ## Livraison
 
-Un push sur `master` déclenche le workflow GitHub Actions. Renseigner les secrets `GHCR_TOKEN`, `GHCR_USERNAME`, `SSH_PRIVATE_KEY`, `SERVER_IP`, `VPS_USER` et **`VPS_KNOWN_HOSTS`**. Ce dernier contient une ligne OpenSSH correspondant à `SERVER_IP`, vérifiée via une console de confiance. La vérification stricte de l’hôte est obligatoire dans le workflow.
+Un push sur `master` déclenche le workflow GitHub Actions. Renseigner les secrets `SSH_PRIVATE_KEY`, `SERVER_IP`, `VPS_USER` et **`VPS_KNOWN_HOSTS`**. Ce dernier contient une ligne OpenSSH correspondant à `SERVER_IP`, vérifiée via une console de confiance. La vérification stricte de l’hôte est obligatoire dans le workflow.
 
-Le Dockerfile génère Prisma, exécute les tests et construit la version autonome. Le workflow cible une installation existante avec PostgreSQL déjà opérationnel. Il vérifie Compose, sauvegarde les données, applique les migrations, teste la version candidate sans port public puis remplace uniquement le conteneur applicatif. Contrôler ensuite les journaux, le HTTPS, le catalogue, les formulaires et l’accès administrateur. En cas d’incident, revenir à l’image sauvegardée après avoir vérifié sa compatibilité avec le schéma.
+Le Dockerfile génère Prisma, exécute les tests et construit la version autonome. GitHub Actions transfère l’image sur le VPS par SSH et vérifie son identifiant SHA-256. La livraison ne nécessite plus de jeton du registre de conteneurs. Le workflow cible une installation existante avec PostgreSQL déjà opérationnel. Il vérifie Compose, sauvegarde les données, applique les migrations, teste la version candidate sans port public puis remplace uniquement le conteneur applicatif. Contrôler ensuite les journaux, le HTTPS, le catalogue, les formulaires et l’accès administrateur. En cas d’incident, revenir à l’image sauvegardée après avoir vérifié sa compatibilité avec le schéma.
