@@ -1,235 +1,296 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { OrderDetailsDTO, orderDTO, OrderStatus } from '@/types/order';
+import {
+	sameCart,
+	totals,
+	validPromo,
+	type Reservation,
+	type AdminOrder,
+	type OrderChanges,
+} from '@/lib/reservation';
+import type { OrderDetailsDTO, orderDTO, OrderStatusKey } from '@/types/order';
 
-// Récupérer toutes les commandes et les formatter en `ordersDTO`
-export async function getAllOrders(): Promise<orderDTO[]> {
-	try {
-		const orders = await prisma.order.findMany({
-			include: {
-				items: true,
-				user: true,
-			},
-		});
-
-		return orders.map(order => {
-			return {
-				id: order.id,
-				customerName: order.user.firstname + ' ' + order.user.lastname,
-				total: order.total,
-				nbArticles: order.items.length,
-				status: order.status as keyof typeof OrderStatus,
-			};
-		});
-	} catch {
-		throw new Error('Impossible de récupérer les commandes.');
+export class OrderError extends Error {
+	constructor(
+		message: string,
+		readonly status = 409,
+	) {
+		super(message);
 	}
 }
 
-// Récupérer une commande par ID et retourner un `OrderDetailsDTO`
+const details = {
+	items: {
+		include: { article: { select: { name: true, image: true, unit: true } } },
+	},
+	promoCode: { select: { discount: true } },
+} satisfies Prisma.OrderInclude;
+
+function toDetails(
+	order: Prisma.OrderGetPayload<{ include: typeof details }>,
+): OrderDetailsDTO {
+	return {
+		id: order.id,
+		userId: order.userId,
+		customerName: [order.firstname, order.lastname].join(' '),
+		customerEmail: order.email,
+		customerPhone: order.phone,
+		date: order.createdAt,
+		total: order.total,
+		status: order.status as OrderStatusKey,
+		note: order.note,
+		promoDiscount: order.promoCode?.discount ?? null,
+		nbArticles: order.items.length,
+		items: order.items.map(({ id, articleId, article, quantity, price }) => ({
+			id,
+			articleId,
+			quantity,
+			price,
+			...article,
+		})),
+	};
+}
+
+export async function getAllOrders(): Promise<orderDTO[]> {
+	const orders = await prisma.order.findMany({
+		select: {
+			id: true,
+			firstname: true,
+			lastname: true,
+			total: true,
+			status: true,
+			_count: { select: { items: true } },
+		},
+		orderBy: { createdAt: 'desc' },
+	});
+	return orders.map(order => ({
+		id: order.id,
+		customerName: [order.firstname, order.lastname].join(' '),
+		total: order.total,
+		nbArticles: order._count.items,
+		status: order.status as OrderStatusKey,
+	}));
+}
+
 export async function getOrderById(
 	id: number,
+	owner: string | null,
 ): Promise<OrderDetailsDTO | null> {
-	try {
-		const order = await prisma.order.findUnique({
-			where: { id },
-			include: {
-				items: {
-					include: {
-						article: true,
-					},
-				},
-				user: true,
-				promoCode: true,
-			},
-		});
-
-		if (!order) {
-			return null;
-		}
-
-		return {
-			id: order.id,
-			userId: order.userId,
-			customerName: order.firstname + ' ' + order.lastname,
-			customerEmail: order.email,
-			customerPhone: order.phone ?? 'Non renseigné', // Utiliser le champ phone du modèle
-			date: order.createdAt,
-			total: order.total,
-			status: (order.status as keyof typeof OrderStatus) || '',
-			note: order.note,
-			promoDiscount: order.promoCode?.discount ?? null,
-			items: order.items.map(item => ({
-				id: item.id,
-				image: item.article?.image,
-				name: item.article?.name ?? 'Article inconnu',
-				quantity: item.quantity,
-				price: item.price,
-			})),
-		};
-	} catch (error) {
-		console.error(
-			`❌ [getOrderById] Erreur lors de la récupération de la commande avec ID ${id}:`,
-			error,
-		);
-		throw new Error('Impossible de récupérer la commande.');
-	}
-}
-
-// Mise à jour du statut d'une commande
-export async function updateOrderStatus(
-	orderId: number,
-	newStatus: 'pending' | 'awaiting_payment' | 'completed' | 'cancelled',
-) {
-	return prisma.order.update({
-		where: { id: orderId },
-		data: { status: newStatus },
+	const order = await prisma.order.findUnique({
+		where: owner === null ? { id } : { id, userId: owner },
+		include: details,
 	});
+	return order && toDetails(order);
 }
 
-interface OrderItemInput {
-	articleId: string;
-	quantity: number;
-	price: number;
-}
-
-// Création d'une commande avec formatage DTO
-export async function createOrder(
-	userId: string,
-	status: keyof typeof OrderStatus,
-	note: string,
-	orderItems: OrderItemInput[],
-	firstname: string,
-	lastname: string,
-	email: string,
-	phone: string,
-	total: number,
-	promoCodeId: string | null,
-): Promise<OrderDetailsDTO> {
-	return await prisma.$transaction(async tx => {
-		// 1. Créer la commande
-		const newOrder = await tx.order.create({
-			data: {
-				userId,
-				status,
-				note,
-				total,
-				firstname,
-				lastname,
-				email,
-				phone,
-				promoCodeId,
-				items: {
-					create: orderItems.map(item => ({
-						articleId: item.articleId,
-						quantity: item.quantity,
-						price: item.price,
-					})),
-				},
-			},
-			include: {
-				items: {
-					include: {
-						article: true,
-					},
-				},
-				user: true,
-				promoCode: true,
-			},
-		});
-
-		return {
-			id: newOrder.id,
-			userId: newOrder.userId,
-			customerName: newOrder.user.firstname + ' ' + newOrder.user.lastname,
-			customerEmail: newOrder.user.email,
-			customerPhone: newOrder.phone,
-			date: newOrder.createdAt,
-			total: newOrder.total,
-			status: newOrder.status as keyof typeof OrderStatus,
-			note: newOrder.note,
-			promoDiscount: newOrder.promoCode?.discount ?? null,
-			items: newOrder.items.map(item => ({
-				id: item.id,
-				name: item.article.name,
-				quantity: item.quantity,
-				price: item.price,
-			})),
-		};
-	});
-}
-
-// Suppression d'une commande
-export async function deleteOrder(id: number): Promise<void> {
-	await prisma.order.delete({ where: { id } });
-}
-
-// Récupération des commandes d'un utilisateur
-
-/**
- * 🔵 Récupérer toutes les commandes d'un utilisateur
- * @param userId - ID de l'utilisateur
- * @returns Liste des commandes de l'utilisateur ou une erreur
- */
 export async function getOrdersByUserId(
 	userId: string,
 ): Promise<OrderDetailsDTO[]> {
-	try {
-		if (!userId) {
-			throw new Error("L'ID de l'utilisateur est requis.");
-		}
+	const orders = await prisma.order.findMany({
+		where: { userId },
+		include: details,
+		orderBy: { createdAt: 'desc' },
+	});
+	return orders.map(toDetails);
+}
 
-		// Vérifier si l'utilisateur existe
-		const userExists = await prisma.user.findUnique({
-			where: { id: userId },
-		});
-
-		if (!userExists) {
-			throw new Error(`Aucun utilisateur trouvé avec l'ID: ${userId}`);
-		}
-
-		// Récupérer les commandes
-
-		const orders = await prisma.order.findMany({
-			where: { userId },
-			include: {
-				items: {
-					include: {
-						article: true,
-					},
-				},
-				promoCode: true,
-			},
-		});
-
-		return orders.map(order => {
-			return {
-				id: order.id,
-				userId: order.userId,
-				customerName: order.firstname + ' ' + order.lastname,
-				customerEmail: order.email,
-				date: order.createdAt,
-				note: order.note,
-				promoDiscount: order.promoCode?.discount ?? null,
-				total: order.total,
-				nbArticles: order.items.length,
-				status: order.status as keyof typeof OrderStatus,
-				items: order.items.map(item => ({
-					id: item.id,
-					name: item.article.name,
-					image: item.article.image ?? '/placeholder.svg',
-					quantity: item.quantity,
-					price: item.price,
-				})),
-			};
-		});
-	} catch (error) {
-		console.error(
-			`❌ [getOrdersByUserId] Erreur lors de la récupération des commandes pour l'utilisateur ${userId} :`,
-			error,
-		);
-
-		throw new Error(
-			"Impossible de récupérer les commandes. Vérifiez l'ID utilisateur et réessayez.",
-		);
+function checkedTotal(
+	items: { price: number; quantity: number }[],
+	discount?: number,
+) {
+	if (
+		!items.length ||
+		items.length > 100 ||
+		items.some(
+			item =>
+				!Number.isFinite(item.price) ||
+				item.price < 0 ||
+				item.quantity < 1 ||
+				item.quantity > 99,
+		)
+	) {
+		throw new OrderError('Articles ou quantités invalides.');
 	}
+	const { total } = totals(items, discount);
+	if (!Number.isFinite(total) || total < 0)
+		throw new OrderError('Total invalide.');
+	return total;
+}
+
+export async function createOrder(
+	userId: string,
+	request: Reservation | AdminOrder,
+): Promise<OrderDetailsDTO> {
+	return prisma.$transaction(
+		async tx => {
+			const customer = await tx.user.findUnique({
+				where: { id: userId },
+				select: {
+					firstname: true,
+					lastname: true,
+					email: true,
+					phone: true,
+				},
+			});
+			if (!customer) throw new OrderError('Compte introuvable.', 404);
+
+			// Une réservation consomme exactement le panier affiché. Une autre
+			// requête ne peut pas le réutiliser ni supprimer de nouveaux ajouts.
+			if ('termsRead' in request) {
+				const cart = await tx.cart.findUnique({
+					where: { userId },
+					select: {
+						id: true,
+						cartItems: { select: { articleId: true, quantity: true } },
+					},
+				});
+				if (!cart || !sameCart(request.orderItems, cart.cartItems))
+					throw new OrderError(
+						'Le panier a changé. Vérifiez vos articles et votre historique.',
+					);
+				const removed = await tx.cartItem.deleteMany({
+					where: { cartId: cart.id },
+				});
+				if (removed.count !== request.orderItems.length)
+					throw new OrderError('Panier déjà traité.');
+			}
+
+			const articles = await tx.article.findMany({
+				where: {
+					id: { in: request.orderItems.map(item => item.articleId) },
+				},
+				select: { id: true, price: true },
+			});
+			const prices = new Map(
+				articles.map(article => [article.id, article.price]),
+			);
+			const items = request.orderItems.map(({ articleId, quantity }) => {
+				const price = prices.get(articleId);
+				if (price === undefined)
+					throw new OrderError('Un article est indisponible.');
+				return { articleId, quantity, price };
+			});
+
+			const promoRef =
+				'promoCode' in request
+					? request.promoCode && { code: request.promoCode }
+					: request.promoCodeId && { id: request.promoCodeId };
+			let promoCodeId: string | null = null;
+			let discount = 0;
+			if (promoRef) {
+				const promo = await tx.promoCode.findUnique({ where: promoRef });
+				if (!promo || !validPromo(promo, new Date()))
+					throw new OrderError('Ce code promo n’est plus valable.');
+				const consumed = await tx.promoCode.updateMany({
+					where: { id: promo.id, useCount: promo.useCount, active: true },
+					data: { useCount: { increment: 1 } },
+				});
+				if (consumed.count !== 1)
+					throw new OrderError('Code promo indisponible. Réessayez.');
+				promoCodeId = promo.id;
+				discount = promo.discount;
+			}
+
+			const total = checkedTotal(items, discount);
+			if (request.total !== total)
+				throw new OrderError(
+					'Les prix ont changé. Vérifiez le nouveau total.',
+				);
+			const saved = await tx.order.create({
+				data: {
+					userId,
+					...customer,
+					phone: customer.phone ?? '',
+					status: 'PENDING',
+					note: 'note' in request ? request.note : null,
+					total,
+					promoCodeId,
+					items: { create: items },
+				},
+				include: details,
+			});
+			return toDetails(saved);
+		},
+		{ isolationLevel: 'Serializable' },
+	);
+}
+
+export async function updateOrder(id: number, changes: OrderChanges) {
+	return prisma.$transaction(
+		async tx => {
+			const order = await tx.order.findUnique({
+				where: { id },
+				select: { total: true, promoCode: { select: { discount: true } } },
+			});
+			if (!order) throw new OrderError('Commande introuvable.', 404);
+
+			for (const change of changes.updates) {
+				if (change.action === 'add') {
+					const article = await tx.article.findUnique({
+						where: { id: change.articleId },
+						select: { id: true, price: true },
+					});
+					if (!article) throw new OrderError('Article introuvable.', 404);
+					await tx.orderItem.upsert({
+						where: {
+							orderId_articleId: { orderId: id, articleId: article.id },
+						},
+						update: { quantity: { increment: change.quantity } },
+						create: {
+							orderId: id,
+							articleId: article.id,
+							quantity: change.quantity,
+							price: article.price,
+						},
+					});
+				} else {
+					// Le formulaire d’édition envoie l’identifiant de la ligne existante.
+					const where = { orderId: id, id: change.articleId };
+					const result =
+						change.action === 'delete'
+							? await tx.orderItem.deleteMany({ where })
+							: await tx.orderItem.updateMany({
+									where,
+									data: { quantity: change.quantity },
+								});
+					if (result.count !== 1)
+						throw new OrderError('Ligne de commande introuvable.', 404);
+				}
+			}
+
+			let total = order.total;
+			if (changes.updates.length) {
+				const items = await tx.orderItem.findMany({
+					where: { orderId: id },
+					select: { price: true, quantity: true },
+				});
+				total = checkedTotal(items, order.promoCode?.discount);
+			}
+			const saved = await tx.order.update({
+				where: { id },
+				data: { status: changes.status, note: changes.note, total },
+				include: details,
+			});
+			return toDetails(saved);
+		},
+		{ isolationLevel: 'Serializable' },
+	);
+}
+
+export async function cancelReservation(id: number, userId: string) {
+	const cancelled = await prisma.order.updateMany({
+		where: { id, userId, status: 'PENDING' },
+		data: { status: 'CANCELLED' },
+	});
+	if (cancelled.count !== 1)
+		throw new OrderError(
+			'Cette réservation ne peut plus être annulée en ligne. Contactez la boutique.',
+		);
+}
+
+export async function deleteOrder(id: number) {
+	await prisma.$transaction([
+		prisma.orderItem.deleteMany({ where: { orderId: id } }),
+		prisma.order.delete({ where: { id } }),
+	]);
 }

@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
+import { cache } from 'react';
+import { imageUrl } from '@/lib/catalogue';
+import { pageMetadata, SITE_URL } from '@/lib/site-seo';
+import { StructuredData } from '@/components/site/structured-data';
+import { ShopImage } from '@/components/site/shop-image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +19,7 @@ import { getRecipeById, getRelatedRecipes } from '@/services/recipeService';
 import { ChefHat, ChevronLeft, Clock, Users } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
+const readRecipe = cache(getRecipeById);
 
 type Props = {
 	params: Promise<{ id: string }>;
@@ -29,32 +34,55 @@ function formatTime(minutes: number) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { id } = await params;
-	const recipe = await getRecipeById(id);
+	const recipe = await readRecipe(id);
 
-	if (!recipe) {
-		return {
-			title: 'Recette non trouvée | Votre Boucherie',
-		};
-	}
-
-	return {
-		title: `${recipe.title} | Recettes | Votre Boucherie`,
-		description: recipe.description,
-	};
+	if (!recipe) notFound();
+	return pageMetadata(
+		'/recipes/' + encodeURIComponent(id),
+		recipe.title,
+		recipe.description.slice(0, 160),
+		imageUrl(recipe.image) === '/images/no-img.png'
+			? undefined
+			: recipe.image,
+	);
 }
 
 export default async function RecipeDetailPage({ params }: Props) {
 	const { id } = await params;
-	const recipe = await getRecipeById(id);
+	const recipe = await readRecipe(id);
 
 	if (!recipe) {
 		notFound();
 	}
 
 	const relatedRecipes = await getRelatedRecipes(recipe.id);
+	const photo = imageUrl(recipe.image);
+	const schema = {
+		'@context': 'https://schema.org',
+		'@type': 'Recipe',
+		name: recipe.title,
+		description: recipe.description,
+		image:
+			photo === '/images/no-img.png'
+				? undefined
+				: new URL(photo, SITE_URL).href,
+		recipeCategory: recipe.category,
+		prepTime: 'PT' + recipe.prepTime + 'M',
+		cookTime: 'PT' + recipe.cookTime + 'M',
+		totalTime: 'PT' + (recipe.prepTime + recipe.cookTime) + 'M',
+		recipeYield: recipe.servings + ' personnes',
+		recipeIngredient: recipe.ingredients.map(i =>
+			[i.displayQuantity, i.name].join(' '),
+		),
+		recipeInstructions: recipe.steps.map(({ description }) => ({
+			'@type': 'HowToStep',
+			text: description,
+		})),
+	};
 
 	return (
 		<div className="container mx-auto px-4 py-8">
+			<StructuredData data={schema} />
 			<div className="mb-6 print:hidden">
 				<Button asChild variant="ghost" size="sm" className="gap-1">
 					<Link href="/recipes">
@@ -69,7 +97,7 @@ export default async function RecipeDetailPage({ params }: Props) {
 					<div className="mb-6">
 						<div className="flex flex-wrap gap-2 mb-4">
 							{recipe.tags.map(tag => (
-								<Badge key={tag} variant="pending">
+								<Badge key={tag} variant="outline">
 									{tag}
 								</Badge>
 							))}
@@ -131,13 +159,13 @@ export default async function RecipeDetailPage({ params }: Props) {
 					</div>
 
 					<div className="relative aspect-video mb-8 rounded-lg overflow-hidden">
-						<Image
-							src={recipe.image || '/images/no-img.png'}
+						<ShopImage
+							src={photo}
 							alt={recipe.title}
 							fill
 							sizes="(max-width: 1024px) 100vw, 66vw"
 							className="object-cover"
-							priority
+							preload
 						/>
 					</div>
 

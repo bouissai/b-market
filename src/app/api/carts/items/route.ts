@@ -1,66 +1,48 @@
-import { auth } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import {
 	addOrUpdateCartItem,
 	removeCartItemByUserId,
 } from '@/services/cartItemService';
+import {
+	cartFailure,
+	cartOwner,
+	cartIdentity,
+	forbiddenCart,
+	invalidCart,
+} from '../responses';
+import { cartLine } from '@/lib/reservation';
 
+const item = cartLine.extend(cartIdentity);
 export async function POST(req: Request) {
+	const owner = await cartOwner();
+	if (owner instanceof NextResponse) return owner;
+	const body = item.safeParse(await req.json().catch(() => null));
+	if (!body.success) return invalidCart();
+	if (body.data.userId !== owner) return forbiddenCart();
 	try {
-		const session = await auth();
-		const body = await req.json();
-
-		const { articleId, quantity, userId } = body;
-
-		if (!session || session.user.id !== userId) {
-			return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-		}
-
-		if (!articleId || typeof quantity !== 'number') {
-			return NextResponse.json(
-				{ error: 'Missing or invalid fields' },
-				{ status: 400 },
-			);
-		}
-
-		const cart = await addOrUpdateCartItem(userId, articleId, quantity);
-
-		return NextResponse.json(cart, { status: 200 });
-	} catch (error) {
-		console.error('[POST /api/carts/items] Error:', error);
-		return NextResponse.json(
-			{ error: 'Internal Server Error' },
-			{ status: 500 },
+		const changed = await addOrUpdateCartItem(
+			owner,
+			body.data.articleId,
+			body.data.quantity,
 		);
+		return changed ? NextResponse.json({ ok: true }) : invalidCart();
+	} catch (error) {
+		return cartFailure(error);
 	}
 }
 
 export async function DELETE(req: Request) {
+	const owner = await cartOwner();
+	if (owner instanceof NextResponse) return owner;
+	const body = item
+		.omit({ quantity: true })
+		.safeParse(await req.json().catch(() => null));
+	if (!body.success) return invalidCart();
+	if (body.data.userId !== owner) return forbiddenCart();
 	try {
-		const session = await auth();
-		const body = await req.json();
-
-		const { articleId, userId } = body;
-
-		if (!session || session.user.id !== userId) {
-			return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-		}
-
-		if (!articleId) {
-			return NextResponse.json(
-				{ error: 'Missing or invalid fields' },
-				{ status: 400 },
-			);
-		}
-
-		const cart = await removeCartItemByUserId(userId, articleId);
-
-		return NextResponse.json(cart, { status: 200 });
+		await removeCartItemByUserId(owner, body.data.articleId);
+		return NextResponse.json({ ok: true });
 	} catch (error) {
-		console.error('[DELETE /api/carts/items] Error:', error);
-		return NextResponse.json(
-			{ error: 'Internal Server Error' },
-			{ status: 500 },
-		);
+		return cartFailure(error);
 	}
 }

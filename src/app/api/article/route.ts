@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/auth-guards';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { ArticleGetDto } from '@/types/article';
@@ -7,8 +8,8 @@ const MAX_LIMIT = 1000;
 
 const QueryParamsSchema = z.object({
 	categoryId: z.string().optional(),
-	page: z.coerce.number().positive().optional(),
-	limit: z.coerce.number().positive().max(MAX_LIMIT).optional(),
+	page: z.coerce.number().int().positive().max(10000).optional(),
+	limit: z.coerce.number().int().positive().max(MAX_LIMIT).optional(),
 });
 
 // 1. Récupérer tous les articles
@@ -51,8 +52,8 @@ export async function GET(req: Request) {
 		let actualLimit = undefined;
 		let skip = 0;
 
-		if (page && limit) {
-			actualPage = page;
+		if (limit) {
+			actualPage = page ?? 1;
 			actualLimit = limit;
 			skip = (actualPage - 1) * actualLimit;
 		}
@@ -71,7 +72,6 @@ export async function GET(req: Request) {
 			prisma.article.count({ where: whereClause }),
 		]);
 
-
 		const articlesDto: ArticleGetDto[] = articles.map(article => ({
 			id: article.id,
 			name: article.name,
@@ -81,8 +81,7 @@ export async function GET(req: Request) {
 			description: article.description || '',
 			categoryId: article.categoryId,
 			categoryName: article.category?.name || 'Sans catégorie',
-		  }));
-		  
+		}));
 
 		return NextResponse.json(
 			{ articles: articlesDto, total },
@@ -99,6 +98,9 @@ export async function GET(req: Request) {
 
 // 2. Ajouter un article
 export async function POST(req: NextRequest) {
+	const adminCheck = await requireAdmin();
+	if (adminCheck instanceof NextResponse) return adminCheck;
+
 	try {
 		const body = await req.json();
 		const { name, image, description, price, unit, categoryId } = body;

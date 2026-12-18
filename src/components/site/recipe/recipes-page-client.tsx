@@ -8,7 +8,7 @@ import RecipeFilters, {
 } from '@/components/site/recipe/recipe-filters';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ChefHat, Clock, Users } from 'lucide-react';
+
 import { useMemo } from 'react';
 import { useQueryState } from 'nuqs';
 
@@ -27,7 +27,9 @@ function applyFilters(
 		if (
 			filters.search &&
 			!recipe.title.toLowerCase().includes(filters.search.toLowerCase()) &&
-			!recipe.description.toLowerCase().includes(filters.search.toLowerCase())
+			!recipe.description
+				.toLowerCase()
+				.includes(filters.search.toLowerCase())
 		) {
 			return false;
 		}
@@ -119,42 +121,20 @@ export default function RecipesPageClient({ recipes }: RecipesPageClientProps) {
 
 	return (
 		<>
-			<section className="bg-muted/30 py-4 box-border">
-				<div className="container mx-auto px-4">
-					<div className="max-w-3xl">
-						<h1 className="text-3xl md:text-4xl font-bold mb-4">
-							Nos Recettes
-						</h1>
-						<p className="text-muted-foreground mb-6">
-							Découvrez notre sélection de recettes délicieuses préparées
-							avec nos viandes de qualité. De l&apos;entrée au plat principal,
-							pour le quotidien ou pour vos événements spéciaux.
-						</p>
-						<div className="flex flex-wrap gap-4">
-							<div className="flex items-center gap-2 bg-background rounded-full px-4 py-2 text-sm">
-								<ChefHat className="h-4 w-4 text-primary" aria-hidden="true" />
-								<span>Recettes testées et approuvées</span>
-							</div>
-							<div className="flex items-center gap-2 bg-background rounded-full px-4 py-2 text-sm">
-								<Clock className="h-4 w-4 text-primary" aria-hidden="true" />
-								<span>Temps de préparation précis</span>
-							</div>
-							<div className="flex items-center gap-2 bg-background rounded-full px-4 py-2 text-sm">
-								<Users className="h-4 w-4 text-primary" aria-hidden="true" />
-								<span>Portions adaptables</span>
-							</div>
-						</div>
-					</div>
-				</div>
-			</section>
-
+			<div className="container mx-auto pt-12 px-4">
+				<h1 className="shop-heading">Nos recettes</h1>
+				<p className="mt-4 text-muted-foreground">
+					Trouvez une idée de repas et ajoutez les ingrédients disponibles
+					à votre panier.
+				</p>
+			</div>
 			<section className="py-12 box-border">
 				<div className="container mx-auto px-4">
 					<Tabs
 						value={tab ?? 'general'}
 						onValueChange={value => setTab(value)}
 						className="space-y-8">
-						<TabsList>
+						<TabsList className="grid grid-cols-2 h-auto max-w-lg [&_button]:whitespace-normal">
 							<TabsTrigger value="general">
 								Recettes du quotidien
 							</TabsTrigger>
@@ -209,8 +189,8 @@ export default function RecipesPageClient({ recipes }: RecipesPageClientProps) {
 											Recettes pour vos événements
 										</h2>
 										<p className="text-muted-foreground mb-6">
-											Des recettes parfaites pour vos grandes tablées, fêtes
-											et célébrations.
+											Des recettes parfaites pour vos grandes
+											tablées, fêtes et célébrations.
 										</p>
 										<RecipeGrid
 											recipes={eventRecipes}
@@ -231,8 +211,8 @@ export default function RecipesPageClient({ recipes }: RecipesPageClientProps) {
 					</h2>
 					<p className="text-muted-foreground mb-6 max-w-2xl mx-auto">
 						Consultez notre page événements pour découvrir nos services de
-						viande sur mesure pour vos mariages, fêtes religieuses et autres
-						célébrations.
+						viande sur mesure pour vos mariages, fêtes religieuses et
+						autres célébrations.
 					</p>
 					<Button asChild size="lg">
 						<Link href="/events">Découvrir nos services événements</Link>

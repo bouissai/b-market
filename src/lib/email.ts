@@ -1,63 +1,75 @@
-// lib/email.ts
 import nodemailer from 'nodemailer';
+import { SITE_URL } from './site-seo';
 
-interface VerificationEmailProps {
-	email: string;
-	token: string;
-	firstname: string;
-	lastname: string;
+interface Mail {
+	to: string;
+	subject: string;
+	text: string;
+	replyTo?: string;
+}
+
+export async function sendMail(message: Mail) {
+	const {
+		EMAIL_SERVER_HOST: host,
+		EMAIL_SERVER_USER: user,
+		EMAIL_SERVER_PASSWORD: pass,
+		EMAIL_FROM: from,
+	} = process.env;
+	const port = Number(process.env.EMAIL_SERVER_PORT);
+	if (
+		!host ||
+		!user ||
+		!pass ||
+		!from ||
+		!Number.isInteger(port) ||
+		port < 1 ||
+		port > 65535
+	) {
+		throw new Error('Messagerie non configurée.');
+	}
+	const transport = nodemailer.createTransport({
+		host,
+		port,
+		auth: { user, pass },
+		secure: port === 465,
+		requireTLS: true,
+		disableFileAccess: true,
+		disableUrlAccess: true,
+		connectionTimeout: 10000,
+		greetingTimeout: 10000,
+		socketTimeout: 15000,
+	});
+	await transport.sendMail({ from, ...message });
 }
 
 export async function sendVerificationEmail({
 	email,
 	token,
-	firstname,
-	lastname,
-}: VerificationEmailProps) {
-	// Configuration de nodemailer
-	// Pour le développement, vous pouvez utiliser un service comme Mailtrap ou Ethereal
-	const transporter = nodemailer.createTransport({
-		host: process.env.EMAIL_SERVER_HOST,
-		port: Number(process.env.EMAIL_SERVER_PORT),
-		auth: {
-			user: process.env.EMAIL_SERVER_USER,
-			pass: process.env.EMAIL_SERVER_PASSWORD,
-		},
-		secure: process.env.NODE_ENV === 'production',
-	});
-
-	const verificationUrl = `${process.env.NEXTAUTH_URL}/verify-email?token=${token}`;
-	const displayName = firstname + ' ' + lastname || 'utilisateur';
-
-	// Contenu de l'email
-	const mailOptions = {
-		from: process.env.EMAIL_FROM,
-		to: email,
-		subject: 'Vérification de votre adresse email',
-		text: `Bonjour ${displayName},\n\nMerci de vous être inscrit. Veuillez vérifier votre email en cliquant sur le lien suivant: ${verificationUrl}\n\nCe lien expirera dans 24 heures.`,
-		html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2>Vérification de votre adresse email</h2>
-        <p>Bonjour ${displayName},</p>
-        <p>Merci de vous être inscrit. Pour activer votre compte, veuillez vérifier votre adresse email en cliquant sur le bouton ci-dessous:</p>
-        <div style="text-align: center; margin: 30px 0;">
-          <a href="${verificationUrl}" style="background-color: #4CAF50; color: white; padding: 12px 20px; text-decoration: none; border-radius: 4px; font-weight: bold;">
-            Vérifier mon email
-          </a>
-        </div>
-        <p>Si le bouton ne fonctionne pas, vous pouvez également copier et coller le lien suivant dans votre navigateur:</p>
-        <p style="word-break: break-all;">${verificationUrl}</p>
-        <p>Ce lien expirera dans 24 heures.</p>
-        <p>Cordialement,<br>L'équipe du site</p>
-      </div>
-    `,
-	};
-
+}: {
+	email: string;
+	token: string;
+	firstname: string;
+	lastname: string;
+}) {
+	const url = new URL(
+		'/verify-email',
+		process.env.AUTH_URL || process.env.NEXTAUTH_URL || SITE_URL,
+	);
+	url.hash = new URLSearchParams({ token }).toString();
 	try {
-		await transporter.sendMail(mailOptions);
+		await sendMail({
+			to: email,
+			subject:
+				'B Market — Confirmez votre adresse et choisissez votre mot de passe',
+			text: [
+				'Bonjour,',
+				'Pour confirmer votre adresse et choisir votre mot de passe B Market, ouvrez ce lien personnel dans les 24 heures.',
+				url.href,
+				'Si vous n’êtes pas à l’origine de cette demande, ignorez ce message. Ne communiquez ce lien à personne.',
+			].join('\n\n'),
+		});
 		return { success: true };
-	} catch (error) {
-		console.error('Error sending email:', error);
-		return { success: false, error };
+	} catch {
+		return { success: false };
 	}
 }

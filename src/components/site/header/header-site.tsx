@@ -1,78 +1,100 @@
 'use client';
-import { Button } from '@/components/ui/button';
-import { Menu, X } from 'lucide-react';
+import { Menu, Phone, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useRef, useState } from 'react';
+import { BUSINESS_INFO, PHONE_LINK } from '@/lib/site-seo';
 import { Cart } from './cart';
-import { DesktopMenu } from './desktop-menu';
-import { MobileMenu } from './mobile-menu';
 import { ProfileButton } from './profile-button';
 
+const menu = [
+	['/', 'Accueil'],
+	['/products', 'Nos produits'],
+	['/recipes', 'Recettes'],
+	['/events', 'Événements'],
+	['/contact', 'Contact'],
+];
+
 export function HeaderSite() {
-	const [isScrolled, setIsScrolled] = useState(false);
-	const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+	const [open, setOpen] = useState(false);
+	const pathname = usePathname();
 	const router = useRouter();
-
-	const goTo = (path: string) => {
-		router.push(path);
-		setIsMobileMenuOpen(false);
-	};
-
-	useEffect(() => {
-		const handleScroll = () => setIsScrolled(window.scrollY > 10);
-		window.addEventListener('scroll', handleScroll);
-		return () => window.removeEventListener('scroll', handleScroll);
-	}, []);
+	const trigger = useRef<HTMLButtonElement>(null);
 
 	return (
 		<header
-			className={`sticky px-4 top-0 w-full z-50 transition-all duration-300 animate-fadeIn ${isScrolled
-					? 'backdrop-blur-md py-2'
-					: 'bg-transparent py-4'
-				}`}>
-			<div>
-				<div className="flex items-center justify-between">
-					<Link
-						href="/"
-						className="flex items-center space-x-2 transition-transform hover:scale-105">
-						<div className="w-12 h-12 rounded-full overflow-hidden border border-primary/50">
-							<Image
-								src="/images/logo_bmarket.png"
-								alt="B Market Logo"
-								width={48}
-								height={48}
-								className="rounded-full object-cover bg-primary"
-							/>
-						</div>
-						<span className="lg:text-2xl text-lg font-bold font-playfair ">
-							B Market
+			className="shop-header sticky top-0 z-40"
+			onKeyDown={e => {
+				if (e.key === 'Escape' && open) {
+					setOpen(false);
+					trigger.current?.focus();
+				}
+			}}
+			onBlur={e => {
+				if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+			}}>
+			<div className="shop-width flex items-center justify-between gap-4">
+				<Link
+					href="/"
+					aria-label="B Market, accueil"
+					onClick={() => setOpen(false)}
+					className="shrink-0">
+					<Image
+						alt="B Market, boucherie et épicerie"
+						src="/images/logo_bmarket.png"
+						width={70}
+						height={70}
+						preload
+						className="shop-logo rounded-full"
+					/>
+				</Link>
+				<nav
+					aria-label="Navigation principale"
+					id="navigation"
+					className={open ? 'shop-menu is-open' : 'shop-menu'}>
+					{menu.map(([href, label]) => (
+						<Link
+							key={href}
+							href={href}
+							onClick={() => setOpen(false)}
+							aria-current={
+								pathname === href || pathname.startsWith(href + '/')
+									? 'page'
+									: undefined
+							}>
+							{label}
+						</Link>
+					))}
+				</nav>
+				<div className="shop-actions flex items-center">
+					<a
+						className="shop-phone"
+						href={PHONE_LINK}
+						aria-label={'Appeler la boutique au ' + BUSINESS_INFO.phone}>
+						<Phone aria-hidden size={18} />
+						<span className="hidden xl:inline">
+							{BUSINESS_INFO.phone}
 						</span>
-					</Link>
-
-					<DesktopMenu goTo={goTo} />
-
-					<div className="flex flex-row gap-x-3">
-						<div className="flex flex-row gap-x-1">
-							<ProfileButton goTo={goTo} />
-							<Cart />
-						</div>
-						<Button
-							size="icon"
-							className="lg:hidden"
-							onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-							aria-label="Toggle menu">
-							{isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-						</Button>
-					</div>
+					</a>
+					<ProfileButton
+						goTo={href => {
+							setOpen(false);
+							router.push(href);
+						}}
+					/>
+					<Cart />
+					<button
+						className="lg:hidden grid place-items-center"
+						aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'}
+						ref={trigger}
+						aria-controls="navigation"
+						aria-expanded={open}
+						onClick={() => setOpen(!open)}>
+						{open ? <X /> : <Menu />}
+					</button>
 				</div>
 			</div>
-			<MobileMenu
-				isOpen={isMobileMenuOpen}
-				onClose={() => setIsMobileMenuOpen(false)}
-				goTo={goTo}
-			/>
 		</header>
 	);
 }

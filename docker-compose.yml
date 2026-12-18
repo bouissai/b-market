@@ -3,15 +3,30 @@ services:
   bmarket:
     image: ghcr.io/bouissai/bmarket:latest
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    init: true
     ports:
-      - "3000:3000"
+      - "${BIND_ADDRESS:-127.0.0.1}:3000:3000"
     env_file:
       - .env
     environment:
+      AUTH_URL: ${PUBLIC_ORIGIN:-https://bmarket.fr}
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/', {method:'HEAD', redirect:'manual', signal:AbortSignal.timeout(5000)}).then(r => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 15s
 
 
   postgres:

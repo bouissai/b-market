@@ -29,7 +29,7 @@ VALUES ('cat1', 'Boeuf', 'https://res.cloudinary.com/ddqrywesr/image/upload/v174
 INSERT INTO "Article" (id, name, unit, price, image, description, "createdAt", "updatedAt", "categoryId")
 VALUES
     -- Boeuf
-    ('art1', 'Entrecôte de boeuf', 'kg', 39.90, 'https://res.cloudinary.com/ddqrywesr/image/upload/v1760002156/g7xdahozfjf37yzmkiri.png', 'Entrecôte de boeuf maturée.', NOW(), NOW(),
+    ('art1', 'Entrecôte de boeuf', 'kg', 39.90, '/images/no-img.png', 'Entrecôte de boeuf maturée.', NOW(), NOW(),
      'cat1'),
     ('art2', 'Steak haché', 'kg', 15.90, '/images/no-img.png', 'Steak haché pur boeuf.', NOW(), NOW(), 'cat1'),
     ('art3', 'Boeuf à bourguignon', 'kg', 16.90, '/images/no-img.png', 'Morceaux de boeuf pour bourguignon.', NOW(),
@@ -74,7 +74,7 @@ INSERT INTO "Recipe" (id, title, description, image, category, "prepTime", "cook
 VALUES
     ('recipe1', 'Bœuf bourguignon',
      'Un classique de la cuisine française, tendre et savoureux, parfait pour les repas du quotidien.',
-     'https://res.cloudinary.com/ddqrywesr/image/upload/v1760002156/g7xdahozfjf37yzmkiri.png',
+     '/images/no-img.png',
      'plat-principal', 30, 180, 6, 'moyen',
      ARRAY['boeuf', 'français', 'mijoté'], true, false, 520, 38, 18, 28, NOW(), NOW()),
 

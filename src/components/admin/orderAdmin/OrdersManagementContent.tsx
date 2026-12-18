@@ -34,20 +34,18 @@ export default function OrdersManagementContent() {
 			userId: values.userId,
 			total: values.total,
 			note: values.note,
-			status: 'PENDING',
-			firstname: values.firstname,
-			lastname: values.lastname,
-			email: values.email,
-			phone: values.phone,
 			promoCodeId: values.promoCodeId,
 			orderItems: values.items.map(item => ({
 				articleId: item.articleId,
-				price: item.price,
 				quantity: item.quantity,
 			})),
 		};
 
-		await saveOrder(newOrder);
+		try {
+			await saveOrder(newOrder);
+		} catch {
+			return;
+		}
 		fetchOrders(); // 🔥 Recharger la liste après l'ajout
 		setIsDialogOpen(false);
 	};

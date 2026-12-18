@@ -19,22 +19,12 @@ import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { useToast } from '@/hooks/use-toast';
 import { useUserStore } from '@/store/useUserStore';
-import { UserPost, UserPut } from '@/types/user';
+import { UserPost, UserPut, registrationSchema } from '@/types/user';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 
-const formSchema = z.object({
-	firstname: z.string().min(1, 'Le prénom est requis'),
-	lastname: z.string().min(1, 'Le nom est requis'),
-	email: z.string().email('Email invalide'),
-	phone: z
-		.string()
-		.optional()
-		.refine(val => !val || /^[+]?[0-9]{10,15}$/.test(val), {
-			message: 'Numéro de téléphone invalide',
-		}),
-});
+const formSchema = registrationSchema;
 
 interface UserFormProps {
 	user?: UserPut | null;
@@ -72,13 +62,16 @@ export default function UserForm({
 				title: 'Succès',
 				description: user
 					? 'Utilisateur modifié avec succès'
-					: 'Utilisateur ajouté avec succès',
+					: 'Compte créé. Le titulaire recevra un lien pour l’activer.',
 			});
 			onCloseAction();
-		} catch {
+		} catch (error) {
 			toast({
 				title: 'Erreur',
-				description: "Une erreur s'est produite lors de l'enregistrement.",
+				description:
+					error instanceof Error
+						? error.message
+						: "Une erreur s'est produite lors de l'enregistrement.",
 				variant: 'destructive',
 			});
 		}
@@ -136,6 +129,8 @@ export default function UserForm({
 									<FormLabel>Email</FormLabel>
 									<FormControl>
 										<Input
+											type="email"
+											readOnly={Boolean(user)}
 											placeholder="Email de l'utilisateur"
 											{...field}
 										/>
@@ -153,6 +148,7 @@ export default function UserForm({
 									<FormControl>
 										<PhoneInput
 											{...field}
+											value={field.value ?? ''}
 											international={false}
 											defaultCountry="FR"
 										/>

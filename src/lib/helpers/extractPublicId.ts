@@ -1,13 +1,9 @@
-  // Extraire le publicId d'une URL Cloudinary
-  export function extractPublicId(url: string,defaultImageUrl:string): string | null {
-    if (!url || url === defaultImageUrl) return null;
-
-    try {
-      const regex = /\/v\d+\/(.+)\.\w+/;
-      const match = url.match(regex);
-      return match ? match[1] : null;
-    } catch (error) {
-      console.error("Erreur lors de l'extraction du publicId:", error);
-      return null;
-    }
-  };
+// Seules les URL d’images Cloudinary versionnées identifient un média à nettoyer.
+export function extractPublicId(url: string, defaultImageUrl: string) {
+	if (!url || url === defaultImageUrl) return null;
+	const match =
+		/^https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/v\d+\/([\w-]+(?:\/[\w-]+)*)\.\w+(?:[?#].*)?$/.exec(
+			url,
+		);
+	return match?.[1] ?? null;
+}

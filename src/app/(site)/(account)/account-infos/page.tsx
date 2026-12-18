@@ -1,30 +1,10 @@
-'use client';
-import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
-import { Loading } from '@/components/loading';
-import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
 import { PersonnalInformations } from '@/components/site/compte/personnal-informations';
+import { auth } from '@/lib/auth';
 
-export default function InfosPage() {
-	const { status } = useSession();
-	const router = useRouter();
+export default async function InfosPage() {
+	const session = await auth();
+	if (!session?.user) redirect('/auth');
 
-	if (status === 'loading') {
-		return <Loading />;
-	}
-
-	if (status === 'unauthenticated') {
-		router.push('/commander');
-		return null;
-	}
-
-	return (
-		<div className="flex min-h-screen p-4 flex-col items-center justify-start">
-			<div className="flex-1 py-8 pt-24">
-				<Suspense fallback={<Loading />}>
-					<PersonnalInformations />
-				</Suspense>
-			</div>
-		</div>
-	);
+	return <PersonnalInformations user={session.user} />;
 }

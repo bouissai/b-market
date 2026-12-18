@@ -1,124 +1,183 @@
 'use client';
 
 import { useState } from 'react';
+import type { Session } from 'next-auth';
 import { useSession } from 'next-auth/react';
-import { Card, CardContent } from '@/components/ui/card';
+import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { PhoneInput } from '@/components/ui/phone-input';
+import { AccountPrivacyNotice } from '@/components/auth/privacy-notice';
+import { PasswordForm } from '@/components/auth/password-form';
+import { accountRequest } from '@/components/auth/account-request';
+import { BUSINESS_INFO } from '@/lib/site-seo';
+import { profileSchema } from '@/types/user';
 
-export function PersonnalInformations() {
-	const { data: session } = useSession();
+export function PersonnalInformations({ user }: { user: Session['user'] }) {
+	const { data, status, update } = useSession();
+	const [signedOut, setSignedOut] = useState('');
+	const [phone, setPhone] = useState(user.phone ?? '');
+	const [busy, setBusy] = useState(false);
+	const [message, setMessage] = useState('');
 
-	const [name, setName] = useState(session?.user?.name || '');
-	const [email, setEmail] = useState(session?.user?.email || '');
-	const [phone, setPhone] = useState('');
-	const [profileImage, setProfileImage] = useState<File | null>(null);
-	const [password, setPassword] = useState('');
-	const [confirmPassword, setConfirmPassword] = useState('');
+	if (
+		signedOut ||
+		status === 'unauthenticated' ||
+		(data && data.user.id !== user.id)
+	) {
+		return (
+			<div className="mx-auto max-w-xl space-y-6 px-5 py-20">
+				<h1 className="text-3xl font-semibold">Mon compte</h1>
+				<p role="status">
+					{signedOut ||
+						'Votre session a pris fin. Veuillez vous reconnecter.'}
+				</p>
+				<Button asChild>
+					<Link href="/auth">Se connecter</Link>
+				</Button>
+			</div>
+		);
+	}
 
-	const handleSubmit = (e: React.FormEvent) => {
-		e.preventDefault();
-
-		if (password && password !== confirmPassword) {
-			alert('Les mots de passe ne correspondent pas');
+	async function submit(event: React.FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		const data = new FormData(event.currentTarget);
+		const values = profileSchema.safeParse({
+			firstname: data.get('firstname'),
+			lastname: data.get('lastname'),
+			phone,
+		});
+		if (!values.success) {
+			setMessage(values.error.issues[0].message);
 			return;
 		}
-
-		// Exemple de traitement (à remplacer par un appel API ou autre)
-		console.log({
-			name,
-			email,
-			phone,
-			profileImage,
-			password,
-		});
-
-		alert('Informations enregistrées (à implémenter)');
-	};
-
-	const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-		const file = e.target.files?.[0];
-		if (file) {
-			setProfileImage(file);
-		}
-	};
+		setBusy(true);
+		setMessage('');
+		const result = await accountRequest('/api/users/me', values.data);
+		setBusy(false);
+		setMessage(result.message);
+		if (result.ok) await update();
+	}
 
 	return (
-		<Card>
-			<CardContent className="p-6 ">
-				<h1 className="text-2xl font-bold mb-4">
-					Mes informations personnelles
-				</h1>
-				<form onSubmit={handleSubmit} className="space-y-4">
-					<div>
-						<Label htmlFor="name">Nom</Label>
+		<div className="mx-auto max-w-xl space-y-7 px-5 py-20">
+			<h1 className="text-3xl font-semibold">
+				Mes informations personnelles
+			</h1>
+			<div className="flex flex-wrap gap-4 text-sm">
+				<Link
+					className="underline underline-offset-4"
+					href="/order-history">
+					Mes réservations
+				</Link>
+				{user.isAdmin && (
+					<Link className="underline underline-offset-4" href="/admin">
+						Administration
+					</Link>
+				)}
+			</div>
+			<form method="post" onSubmit={submit} className="space-y-5">
+				<div className="grid gap-4 sm:grid-cols-2">
+					<div className="space-y-2">
+						<Label htmlFor="firstname">Prénom</Label>
 						<Input
-							id="name"
-							value={name}
-							onChange={e => setName(e.target.value)}
+							className="h-11"
+							id="firstname"
+							name="firstname"
+							autoComplete="given-name"
+							maxLength={80}
+							required
+							defaultValue={user.firstname}
 						/>
 					</div>
-
-					<div>
-						<Label htmlFor="email">Adresse e-mail</Label>
+					<div className="space-y-2">
+						<Label htmlFor="lastname">Nom</Label>
 						<Input
-							id="email"
-							type="email"
-							value={email}
-							onChange={e => setEmail(e.target.value)}
+							className="h-11"
+							id="lastname"
+							name="lastname"
+							autoComplete="family-name"
+							maxLength={80}
+							required
+							defaultValue={user.lastname}
 						/>
 					</div>
-
-					<div>
-						<Label htmlFor="phone">Numéro de téléphone</Label>
-						<PhoneInput
-							id="phone"
-							value={phone}
-							onChange={setPhone}
-							className="w-full"
-							placeholder="01 23 45 67 89"
-							international={false}
-							defaultCountry="FR"
-						/>
-					</div>
-
-					<div>
-						<Label htmlFor="profileImage">Image de profil</Label>
-						<Input
-							id="profileImage"
-							type="file"
-							accept="image/*"
-							onChange={handleImageChange}
-						/>
-					</div>
-
-					<div>
-						<Label htmlFor="password">Nouveau mot de passe</Label>
-						<Input
-							id="password"
-							type="password"
-							value={password}
-							onChange={e => setPassword(e.target.value)}
-						/>
-					</div>
-
-					<div>
-						<Label htmlFor="confirmPassword">
-							Confirmer le mot de passe
-						</Label>
-						<Input
-							id="confirmPassword"
-							type="password"
-							value={confirmPassword}
-							onChange={e => setConfirmPassword(e.target.value)}
-						/>
-					</div>
-
-					<Button type="submit">Enregistrer les modifications</Button>
-				</form>
-			</CardContent>
-		</Card>
+				</div>
+				<div className="space-y-2">
+					<Label htmlFor="email">Adresse e-mail vérifiée</Label>
+					<Input
+						className="h-11"
+						id="email"
+						type="email"
+						value={user.email}
+						readOnly
+					/>
+					<p className="text-sm text-foreground/80">
+						Pour la modifier,{' '}
+						<Link
+							className="underline underline-offset-2"
+							href="/contact">
+							contactez la boutique
+						</Link>
+						.
+					</p>
+				</div>
+				<div className="space-y-2">
+					<Label htmlFor="phone">Téléphone (facultatif)</Label>
+					<PhoneInput
+						id="phone"
+						value={phone}
+						onChange={setPhone}
+						autoComplete="tel"
+						international={false}
+						defaultCountry="FR"
+					/>
+				</div>
+				<AccountPrivacyNotice />
+				{message && (
+					<p role="status" className="text-sm font-semibold">
+						{message}
+					</p>
+				)}
+				<Button className="w-full min-h-11" type="submit" disabled={busy}>
+					{busy ? 'Enregistrement…' : 'Enregistrer mes coordonnées'}
+				</Button>
+			</form>
+			<details className="border-t pt-6">
+				<summary className="cursor-pointer font-semibold">
+					Changer mon mot de passe
+				</summary>
+				<div className="pt-6">
+					<PasswordForm onSaved={setSignedOut} />
+				</div>
+			</details>
+			<section className="border-t pt-6 space-y-3">
+				<h2 className="font-semibold">Mes données personnelles</h2>
+				<p className="text-sm text-muted-foreground">
+					Téléchargez une copie de votre profil, de votre panier et de vos
+					réservations. Pour fermer votre compte, écrivez à la boutique
+					depuis votre adresse vérifiée.
+				</p>
+				<div className="flex flex-wrap gap-4 text-sm">
+					<a
+						className="underline underline-offset-4"
+						href="/api/users/me/export"
+						download>
+						Télécharger mes données (JSON)
+					</a>
+					<a
+						className="underline underline-offset-4"
+						href={
+							'mailto:' +
+							BUSINESS_INFO.email +
+							'?subject=' +
+							encodeURIComponent('Clôture de mon compte B Market')
+						}>
+						Demander la clôture du compte
+					</a>
+				</div>
+			</section>
+		</div>
 	);
 }

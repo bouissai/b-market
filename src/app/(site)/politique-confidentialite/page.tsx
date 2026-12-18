@@ -1,81 +1,174 @@
-import { BUSINESS_INFO } from '@/lib/site-seo';
-import type { Metadata } from 'next';
+import { getLegalDetails } from '@/lib/legal';
+import { BUSINESS_INFO, pageMetadata } from '@/lib/site-seo';
+import Link from 'next/link';
+import { LegalDocument, ShopContact } from '../mentions-legales/legal-document';
 
-export const metadata: Metadata = {
-	title: 'Politique de confidentialité',
-	description:
-		'Politique de confidentialité de B Market, boucherie halal à Fontaine près de Grenoble.',
-	alternates: {
-		canonical: '/politique-confidentialite',
-	},
-};
+export const dynamic = 'force-dynamic';
+
+export const metadata = pageMetadata(
+	'/politique-confidentialite',
+	'Politique de confidentialité',
+	'Compte, réservation, contact et devis chez B Market. Découvrez les données utilisées, les durées de conservation, les cookies et vos droits.',
+);
 
 export default function PolitiqueConfidentialitePage() {
+	const { transfers, dpo } = getLegalDetails();
+
 	return (
-		<article className="mx-auto max-w-4xl px-6 py-16">
-			<header className="mb-10">
-				<h1 className="font-sans text-4xl md:text-6xl font-light tracking-tight">
-					Politique de confidentialité
-				</h1>
-				<p className="mt-4 text-muted-foreground">
-					Cette page explique comment B Market traite les données personnelles collectées via le site.
+		<LegalDocument
+			title="Politique de confidentialité"
+			intro={
+				<>
+					La société {BUSINESS_INFO.legalName}, qui exploite B Market, est
+					responsable du traitement de vos données personnelles sur ce
+					site.
+				</>
+			}>
+			<ShopContact />
+			{dpo && (
+				<p className="mt-3">
+					Contact du délégué à la protection des données — {dpo}
 				</p>
-			</header>
-
-			<div className="space-y-8 leading-relaxed">
-				<section>
-					<h2 className="text-2xl font-semibold">Responsable du traitement</h2>
-					<p className="mt-3">
-						Le responsable du traitement est {BUSINESS_INFO.legalName}, exploitant B Market, situé au{' '}
-						{BUSINESS_INFO.address}. Contact : {BUSINESS_INFO.email}.
-					</p>
-				</section>
-
-				<section>
-					<h2 className="text-2xl font-semibold">Données collectées</h2>
-					<p className="mt-3">
-						Les données collectées peuvent inclure les informations de compte, coordonnées, commandes,
-						messages envoyés via le formulaire de contact, préférences de retrait et données techniques
-						nécessaires au fonctionnement du site.
-					</p>
-				</section>
-
-				<section>
-					<h2 className="text-2xl font-semibold">Finalités</h2>
-					<ul className="mt-4 list-disc space-y-2 pl-6">
-						<li>Créer et gérer les comptes clients.</li>
-						<li>Préparer les commandes et demandes de click-and-collect.</li>
-						<li>Répondre aux messages envoyés via le site.</li>
-						<li>Assurer la sécurité, la maintenance et l&apos;amélioration du service.</li>
-						<li>Envoyer des communications commerciales uniquement lorsque l&apos;utilisateur y consent.</li>
-					</ul>
-				</section>
-
-				<section>
-					<h2 className="text-2xl font-semibold">Durée de conservation</h2>
-					<p className="mt-3">
-						Les données sont conservées pendant la durée nécessaire aux finalités décrites ci-dessus, puis
-						archivées ou supprimées selon les obligations légales applicables.
-					</p>
-				</section>
-
-				<section>
-					<h2 className="text-2xl font-semibold">Cookies et session</h2>
-					<p className="mt-3">
-						Le site peut utiliser des cookies ou technologies similaires nécessaires à l&apos;authentification, au
-						panier, à la sécurité et au bon fonctionnement du service.
-					</p>
-				</section>
-
-				<section>
-					<h2 className="text-2xl font-semibold">Droits des utilisateurs</h2>
-					<p className="mt-3">
-						Vous pouvez demander l&apos;accès, la rectification, l&apos;effacement ou la limitation du traitement de vos
-						données en écrivant à {BUSINESS_INFO.email}. Vous pouvez également introduire une réclamation auprès
-						de la CNIL.
-					</p>
-				</section>
-			</div>
-		</article>
+			)}
+			<section>
+				<h2>Vos demandes et devis</h2>
+				<p>
+					Nous utilisons votre nom, votre adresse électronique, votre
+					téléphone si vous le fournissez et le contenu du message pour
+					vous répondre. Le traitement d’une question générale relève de
+					notre intérêt légitime à renseigner nos clients. Pour un devis,
+					nous utilisons aussi les informations sur l’événement. Ce
+					traitement repose sur les démarches précontractuelles que vous
+					nous demandez.
+				</p>
+				<p>
+					Les messages sont transmis par courriel à la boutique. Leur
+					conservation est limitée au traitement de la demande et au suivi
+					des échanges, sous réserve d’une vente ou d’un litige. Évitez
+					d’inclure des informations médicales ou les coordonnées d’autres
+					personnes dans un message.
+				</p>
+			</section>
+			<section>
+				<h2>Votre compte et vos réservations</h2>
+				<p>
+					La gestion du compte repose sur l’exécution du service auquel
+					vous souscrivez en vous inscrivant. Nous utilisons vos nom,
+					prénom et adresse électronique. Nous conservons une empreinte de
+					votre mot de passe. Le téléphone est facultatif à l’inscription.
+					Les liens personnels de vérification ou de réinitialisation
+					expirent après 24 heures et ne sont utilisables qu’une fois.
+				</p>
+				<p>
+					Dans le cadre des démarches précontractuelles de réservation,
+					nous utilisons vos coordonnées, les articles du panier, les
+					quantités, les tarifs, les remises et l’état de la réservation.
+					Ces données permettent de vérifier les disponibilités, de vous
+					joindre et d’organiser le retrait. Le site ne recueille aucune
+					donnée de carte bancaire.
+				</p>
+				<p>
+					Nous conservons les informations du compte et son historique
+					jusqu’à la clôture du compte. Pour le fermer, écrivez à la
+					boutique. Les données encore nécessaires pour régler un litige
+					peuvent être conservées jusqu’à sa résolution et l’expiration des
+					délais de recours. Les pièces comptables liées à un achat sont
+					conservées dix ans après la clôture de l’exercice, au titre de
+					nos obligations légales.
+				</p>
+				<p>
+					Les champs obligatoires sont nécessaires au traitement de votre
+					demande. Si vous ne les renseignez pas, vous pouvez toujours
+					consulter le catalogue et vous rendre en magasin. Nous
+					n’utilisons pas ces coordonnées pour la prospection. Hors
+					exécution d’un contrat en cours, tout démarchage téléphonique
+					exige votre accord préalable.
+				</p>
+			</section>
+			<section id="cookies">
+				<h2>Cookies, panier et sécurité</h2>
+				<p>
+					Le site utilise des cookies techniques pour l’authentification,
+					le retour à la page demandée et la protection des formulaires. La
+					session est valable au maximum sept jours pour les clients et
+					huit heures pour l’administration. La déconnexion met fin à la
+					session.
+				</p>
+				<p>
+					Sans connexion, le panier est enregistré dans votre navigateur.
+					Il expire trente jours après sa dernière modification. Une fois
+					connecté, vous pouvez retrouver le panier enregistré sur votre
+					compte jusqu’à ce que vous le vidiez ou envoyiez votre demande.
+				</p>
+				<p>
+					Ces traceurs sont indispensables au service demandé et sont
+					exemptés de consentement préalable. Vous pouvez effacer les
+					données du site dans votre navigateur. Les bloquer peut empêcher
+					la connexion ou la mémorisation du panier. Le site ne dépose
+					aucun traceur publicitaire ou de mesure d’audience.
+				</p>
+				<p>
+					Dans notre intérêt légitime à protéger le site et les comptes,
+					nous limitons les tentatives répétées. Lorsqu’une adresse IP est
+					disponible, un identifiant calculé à partir de celle-ci permet de
+					compter les requêtes en mémoire pendant quinze minutes au
+					maximum.
+				</p>
+			</section>
+			<section id="destinataires">
+				<h2>Qui reçoit vos données&nbsp;?</h2>
+				<p>
+					Seules les personnes habilitées de la boutique et les
+					prestataires techniques d’hébergement, de messagerie et de
+					maintenance y accèdent pour leurs missions. Les autorités peuvent
+					obtenir les données qu’une obligation légale impose de
+					communiquer. Les{' '}
+					<Link href="/mentions-legales#hebergement">
+						mentions légales
+					</Link>{' '}
+					détaillent l’hébergement.
+				</p>
+				{transfers && <p className="whitespace-pre-line">{transfers}</p>}
+				<p>
+					Vous pouvez nous demander les lieux de traitement et une copie
+					des garanties applicables en cas de transfert hors de l’Espace
+					économique européen. Si vous suivez un lien vers une carte, un
+					avis ou un réseau social, le site externe applique ses propres
+					règles de confidentialité.
+				</p>
+			</section>
+			<section id="droits">
+				<h2>Exercer vos droits</h2>
+				<p>
+					Un export du profil, du panier et des réservations est disponible
+					dans <Link href="/account-infos">votre compte</Link>. Vous pouvez
+					demander l’accès à vos données, leur rectification, leur
+					effacement ou la limitation de leur utilisation, dans les
+					conditions prévues par le RGPD. Vous pouvez vous opposer aux
+					traitements fondés sur notre intérêt légitime pour des raisons
+					tenant à votre situation. La portabilité s’applique aux données
+					que vous avez fournies lorsque le traitement est automatisé et
+					repose sur un contrat ou votre consentement. Vous pouvez aussi
+					définir des directives relatives au sort de vos données après
+					votre décès.
+				</p>
+				<p>
+					Écrivez-nous par courriel ou par courrier en indiquant le droit
+					que vous souhaitez exercer et l’adresse électronique concernée.
+					En cas de doute raisonnable, nous pourrons vous demander de
+					confirmer votre identité.
+				</p>
+				<ShopContact />
+				<p className="mt-3">
+					Le délai de réponse est d’un mois. Si le nombre ou la complexité
+					des demandes justifie une prolongation de deux mois au plus, nous
+					vous en informerons dans le premier mois. Vous pouvez{' '}
+					<a href="https://www.cnil.fr/fr/adresser-une-plainte">
+						adresser une réclamation à la CNIL
+					</a>
+					.
+				</p>
+			</section>
+		</LegalDocument>
 	);
 }

@@ -3,7 +3,7 @@ import {
 	importRecipesCsv,
 	recipeCsvTemplate,
 } from '@/lib/admin-csv';
-import { requireAdmin } from '@/lib/helpers/requireAdmin';
+import { requireAdmin } from '@/lib/auth-guards';
 import { csvResponse } from '@/lib/csv';
 import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
@@ -16,7 +16,7 @@ function datedFilename(prefix: string) {
 
 export async function GET(req: NextRequest) {
 	const adminCheck = await requireAdmin();
-	if (adminCheck.error) return adminCheck.error;
+	if (adminCheck instanceof NextResponse) return adminCheck;
 
 	const { searchParams } = new URL(req.url);
 	const template = searchParams.get('template') === 'true';
@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
 	const adminCheck = await requireAdmin();
-	if (adminCheck.error) return adminCheck.error;
+	if (adminCheck instanceof NextResponse) return adminCheck;
 
 	const contentType = req.headers.get('content-type') ?? '';
 	if (!contentType.includes('multipart/form-data')) {

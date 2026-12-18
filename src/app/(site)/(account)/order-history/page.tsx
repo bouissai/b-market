@@ -1,30 +1,21 @@
-'use client';
-import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
-import { Loading } from '@/components/loading';
-import { Suspense } from 'react';
+import { auth } from '@/lib/auth';
+import { redirect } from 'next/navigation';
+import { getOrdersByUserId } from '@/services/orderService';
 import { Commandes } from '@/components/site/compte/commandes';
+import type { Metadata } from 'next';
 
-export default function OrderHistoryPage() {
-	const { status } = useSession();
-	const router = useRouter();
+export const metadata: Metadata = {
+	title: 'Mes réservations',
+	robots: { index: false, follow: false },
+};
 
-	if (status === 'loading') {
-		return <Loading />;
-	}
-
-	if (status === 'unauthenticated') {
-		router.push('/commander');
-		return null;
-	}
-
+export default async function OrderHistoryPage() {
+	const session = await auth();
+	if (!session?.user?.id) redirect('/auth');
+	const orders = await getOrdersByUserId(session.user.id);
 	return (
-		<div className="flex min-h-screen p-4 flex-col items-center justify-start">
-			<div className="flex-1 py-8 ">
-				<Suspense fallback={<Loading />}>
-					<Commandes />
-				</Suspense>
-			</div>
+		<div className="mx-auto max-w-3xl px-5 py-12">
+			<Commandes ordersDetails={orders} />
 		</div>
 	);
 }

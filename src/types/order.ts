@@ -7,7 +7,8 @@ const OrderItemSchema = z.object({
 	quantity: z
 		.number()
 		.int()
-		.positive('La quantité doit être un entier positif'),
+		.positive('La quantité doit être un entier positif')
+		.max(99),
 	unit: z.string().nonempty("L'unité est requise"),
 });
 
@@ -33,6 +34,7 @@ export interface OrderDetailsDTO {
 	customerName: string;
 	customerEmail: string;
 	customerPhone?: string;
+	nbArticles: number;
 	date: Date;
 	total: number;
 	status: keyof typeof OrderStatus;
@@ -48,6 +50,7 @@ interface OrderItemDTO {
 	image?: string;
 	price: number;
 	articleId?: string;
+	unit?: string;
 }
 
 export interface orderDTO {
@@ -58,24 +61,7 @@ export interface orderDTO {
 	status: keyof typeof OrderStatus;
 }
 
-export interface OrderSaveDTO {
-	userId: string;
-	total: number;
-	note: string;
-	status: keyof typeof OrderStatus;
-	orderItems: OrderItemSaveDTO[];
-	firstname?: string;
-	lastname?: string;
-	email?: string;
-	phone?: string;
-	promoCodeId: string | null;
-}
-
-interface OrderItemSaveDTO {
-	articleId: string;
-	quantity: number;
-	price: number;
-}
+export type OrderSaveDTO = import('@/lib/reservation').AdminOrder;
 
 export const OrderStatus = {
 	PENDING: { status: 'En attente', color: 'pending', order: 1 },

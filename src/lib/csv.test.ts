@@ -3,13 +3,16 @@ import test from 'node:test';
 import { escapeCsvCell, parseCsv, toCsv } from './csv';
 
 test('toCsv exports semicolon CSV with UTF-8 BOM and escaped values', () => {
-	const csv = toCsv(['name', 'description', 'empty'], [
-		{
-			name: 'Côte "premium"',
-			description: 'ligne 1\nligne 2; avec accent é',
-			empty: '',
-		},
-	]);
+	const csv = toCsv(
+		['name', 'description', 'empty'],
+		[
+			{
+				name: 'Côte "premium"',
+				description: 'ligne 1\nligne 2; avec accent é',
+				empty: '',
+			},
+		],
+	);
 
 	assert.ok(csv.startsWith('\uFEFF'));
 	assert.match(csv, /"Côte ""premium"""/);
@@ -30,7 +33,11 @@ test('parseCsv reads quoted semicolons, quotes, new lines and empty cells', () =
 });
 
 test('escapeCsvCell prevents CSV formula injection', () => {
-	assert.equal(escapeCsvCell('=IMPORTXML("https://example.com")'), '"\'=IMPORTXML(""https://example.com"")"');
+	assert.ok(escapeCsvCell('  =1').startsWith('"\''));
+	assert.equal(
+		escapeCsvCell('=IMPORTXML("https://example.com")'),
+		'"\'=IMPORTXML(""https://example.com"")"',
+	);
 	assert.equal(escapeCsvCell('+SUM(1,1)'), '"\'+SUM(1,1)"');
 	assert.equal(escapeCsvCell('-10'), '"\'-10"');
 	assert.equal(escapeCsvCell('@cmd'), '"\'@cmd"');

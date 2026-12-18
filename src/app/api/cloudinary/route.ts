@@ -1,146 +1,142 @@
-import { ArticleImageDetails } from "@/types/image"
-import { NextRequest, NextResponse } from "next/server"
-import cloudinary from "@/lib/cloudinary";
-import { requireAdmin } from "@/lib/auth-guards";
+import { requireAdmin } from '@/lib/auth-guards';
+import cloudinary, {
+	imageFolder,
+	imageId,
+	maxImageBytes,
+	prepareImage,
+	removeUnusedImage,
+	uploadImage,
+} from '@/lib/cloudinary';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
 
-const PUBLIC_ID_REGEX = /^[A-Za-z0-9/_-]{1,200}$/;
+// Réponse publique de l'API interne. Ne jamais transmettre la signature du prestataire.
+const imageSchema = z
+	.object({
+		asset_id: z.string(),
+		public_id: z.string(),
+		format: z.string(),
+		version: z.number(),
+		resource_type: z.literal('image'),
+		type: z.string(),
+		created_at: z.string(),
+		bytes: z.number(),
+		width: z.number(),
+		height: z.number(),
+		asset_folder: z.string().optional(),
+		folder: z.string().optional(),
+		display_name: z.string().optional(),
+		original_filename: z.string().optional(),
+		secure_url: z
+			.string()
+			.regex(/^https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\//),
+	})
+	.transform(({ folder, original_filename, ...image }) => ({
+		...image,
+		asset_folder: image.asset_folder ?? folder ?? '',
+		display_name: image.display_name ?? original_filename ?? image.public_id,
+		url: image.secure_url,
+	}));
+
+const metadata = z
+	.object({
+		publicId: imageId,
+		updates: z
+			.object({
+				tags: z.array(z.string().trim().min(1).max(64)).max(25).optional(),
+				context: z
+					.object({
+						alt: z.string().trim().max(300).optional(),
+						caption: z.string().trim().max(500).optional(),
+					})
+					.strict()
+					.optional(),
+			})
+			.strict()
+			.refine(value => value.tags || value.context),
+	})
+	.strict();
+
+function error(status: number, message: string) {
+	return NextResponse.json({ message }, { status });
+}
 
 export async function GET() {
-  const adminCheck = await requireAdmin();
-  if (adminCheck instanceof NextResponse) {
-    return adminCheck;
-  }
-
-  try {
-    const result = await cloudinary.api.resources({
-      type: "upload", // on ne récupère que les fichiers uploadés
-      resource_type: "image",
-      max_results: 100,
-    });
-
-const images: ArticleImageDetails[] = result.resources.map(
-  (img: {
-    asset_id: string
-    public_id: string
-    url: string
-    created_at: string
-    width: number
-    height: number
-    format: string
-    version: number
-    resource_type: string
-    type: string
-    bytes: number
-    folder?: string
-    original_filename?: string
-    secure_url?: string
-  }) => ({
-    asset_id: img.asset_id,
-    public_id: img.public_id,
-    format: img.format,
-    version: img.version,
-    resource_type: img.resource_type,
-    type: img.type,
-    created_at: img.created_at,
-    bytes: img.bytes,
-    width: img.width,
-    height: img.height,
-    asset_folder: img.folder,
-    display_name: img.original_filename,
-    url: img.url,
-    secure_url: img.secure_url,
-  })
-)
-
-
-    return NextResponse.json({ images });
-  } catch (error) {
-    console.error("Erreur lors de la récupération des images Cloudinary :", error);
-    return NextResponse.json(
-      { error: "Impossible de récupérer les images" },
-      { status: 500 }
-    );
-  }
+	const admin = await requireAdmin();
+	if (admin instanceof NextResponse) return admin;
+	try {
+		const result = await cloudinary.api.resources({
+			type: 'upload',
+			resource_type: 'image',
+			max_results: 100,
+		});
+		return NextResponse.json({
+			images: imageSchema.array().parse(result.resources),
+		});
+	} catch {
+		return error(502, 'Bibliothèque d’images indisponible.');
+	}
 }
 
+export async function POST(request: Request) {
+	const admin = await requireAdmin();
+	if (admin instanceof NextResponse) return admin;
 
-
-export async function DELETE(request: NextRequest) {
-  const adminCheck = await requireAdmin();
-  if (adminCheck instanceof NextResponse) {
-    return adminCheck;
-  }
-
-  try {
-    // Récupérer le publicId depuis l'URL de la requête
-    const { searchParams } = new URL(request.url);
-    const publicId = searchParams.get('publicId');
-    
-    console.log("API: Received request to delete publicId:", publicId);
-
-    if (!publicId) {
-      console.log("API: Missing publicId in request");
-      return NextResponse.json(
-        { message: 'Public ID is required' },
-        { status: 400 }
-      );
-    }
-    if (!PUBLIC_ID_REGEX.test(publicId)) {
-      return NextResponse.json(
-        { message: 'Public ID invalide' },
-        { status: 400 }
-      );
-    }
-
-    // Supprimer l'image
-    console.log("API: Attempting to delete from Cloudinary...");
-    const result = await cloudinary.uploader.destroy(publicId);
-    console.log("API: Cloudinary delete result:", result);
-
-    if (result.result === 'ok') {
-      return NextResponse.json({ message: 'Image deleted successfully' });
-    } else {
-      console.error("API: Cloudinary deletion failed:", result);
-      return NextResponse.json(
-        { message: 'Failed to delete image', details: result },
-        { status: 500 }
-      );
-    }
-  } catch (error) {
-    console.error("API: Error deleting image:", error);
-    return NextResponse.json(
-      { message: 'Internal server error', details: String(error) },
-      { status: 500 }
-    );
-  }
+	if (
+		!request.headers.get('content-type')?.startsWith('multipart/form-data;')
+	) {
+		return error(415, 'Formulaire de fichier attendu.');
+	}
+	const form = await request.formData().catch(() => null);
+	const folder = imageFolder.safeParse(form?.get('folder'));
+	const file = form?.get('file');
+	if (
+		!form ||
+		[...form.keys()].length !== 2 ||
+		!folder.success ||
+		!(file instanceof File)
+	) {
+		return error(400, 'Indiquez une image et une destination valide.');
+	}
+	if (file.size > maxImageBytes) return error(413, 'L’image dépasse 5 Mio.');
+	const image = await prepareImage(file);
+	if (!image)
+		return error(
+			415,
+			'Choisissez une image JPEG, PNG ou WebP valide de 24 mégapixels maximum.',
+		);
+	try {
+		const uploaded = await uploadImage(image, folder.data);
+		return NextResponse.json(imageSchema.parse(uploaded), { status: 201 });
+	} catch {
+		return error(502, 'Impossible de transférer l’image.');
+	}
 }
 
+export async function DELETE(request: Request) {
+	const admin = await requireAdmin();
+	if (admin instanceof NextResponse) return admin;
+	const id = imageId.safeParse(
+		new URL(request.url).searchParams.get('publicId'),
+	);
+	if (!id.success) return error(400, 'Identifiant d’image invalide.');
+	try {
+		const deleted = await removeUnusedImage(id.data);
+		return NextResponse.json({ deleted });
+	} catch {
+		return error(502, 'Impossible de supprimer l’image.');
+	}
+}
 
-export async function PATCH(req: NextRequest) {
-  const adminCheck = await requireAdmin();
-  if (adminCheck instanceof NextResponse) {
-    return adminCheck;
-  }
-
-  try {
-    const { publicId, updates } = await req.json()
-
-    if (!publicId || !updates || typeof updates !== "object") {
-      return NextResponse.json({ message: "Données invalides" }, { status: 400 })
-    }
-    if (!PUBLIC_ID_REGEX.test(publicId)) {
-      return NextResponse.json({ message: "Public ID invalide" }, { status: 400 })
-    }
-
-    // Exemple : ajout de tags et de contexte (comme alt text et caption)
-    const result = await cloudinary.api.update(publicId, {
-      context: updates.context, // ex : { alt: "Texte alternatif", caption: "Une belle pièce de viande" }
-      tags: updates.tags        // ex : ["promo", "agneau"]
-    })
-
-    return NextResponse.json({ message: "Image mise à jour", updatedData: result }, { status: 200 })
-  } catch (error) {
-    console.error("Erreur API Cloudinary:", error)
-    return NextResponse.json({ message: "Erreur serveur" }, { status: 500 })
-  }
+export async function PATCH(request: Request) {
+	const admin = await requireAdmin();
+	if (admin instanceof NextResponse) return admin;
+	const input = metadata.safeParse(await request.json().catch(() => null));
+	if (!input.success) return error(400, 'Métadonnées invalides.');
+	try {
+		await cloudinary.api.update(input.data.publicId, input.data.updates);
+		return NextResponse.json({ message: 'Image mise à jour.' });
+	} catch {
+		return error(502, 'Impossible de mettre à jour l’image.');
+	}
 }

@@ -1,7 +1,8 @@
 'use client';
 
 import type { RecipeCardDto } from '@/types/recipe';
-import Image from 'next/image';
+import { ShopImage } from '@/components/site/shop-image';
+import { imageUrl } from '@/lib/catalogue';
 import Link from 'next/link';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -40,12 +41,11 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
 		<Card className="overflow-hidden h-full transition-all duration-200 hover:shadow-md group">
 			<Link
 				href={`/recipes/${recipe.id}`}
-				className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
-				aria-label={`Voir la recette ${recipe.title}`}>
+				className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg">
 				<div className="relative aspect-video overflow-hidden">
-					<Image
-						src={recipe.image || '/images/no-img.png'}
-						alt={recipe.title}
+					<ShopImage
+						src={imageUrl(recipe.image)}
+						alt=""
 						fill
 						sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
 						className="object-cover transition-transform duration-300 group-hover:scale-105"
@@ -58,7 +58,7 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
 							</Badge>
 						)}
 						{recipe.forEvents && (
-							<Badge variant="info" className="text-xs gap-1">
+							<Badge variant="default" className="text-xs gap-1">
 								<PartyPopper className="h-3 w-3" aria-hidden="true" />
 								Événement
 							</Badge>
@@ -69,7 +69,7 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
 				<CardContent className="p-4">
 					<div className="flex flex-wrap gap-2 mb-2">
 						{recipe.tags.slice(0, 3).map(tag => (
-							<Badge key={tag} variant="pending" className="text-xs">
+							<Badge key={tag} variant="outline" className="text-xs">
 								{tag}
 							</Badge>
 						))}
@@ -89,23 +89,32 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
 
 					<div className="flex flex-wrap gap-4 text-sm">
 						<div className="flex items-center gap-1">
-							<Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+							<Clock
+								className="h-4 w-4 text-muted-foreground"
+								aria-hidden="true"
+							/>
 							<span>{formatTime(totalTime)}</span>
 						</div>
 						<div className="flex items-center gap-1">
-							<Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+							<Users
+								className="h-4 w-4 text-muted-foreground"
+								aria-hidden="true"
+							/>
 							<span>{recipe.servings} pers.</span>
 						</div>
 						<div className="flex items-center gap-1">
-							<ChefHat className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+							<ChefHat
+								className="h-4 w-4 text-muted-foreground"
+								aria-hidden="true"
+							/>
 							<span>{recipe.ingredientCount} ingrédients</span>
 						</div>
 					</div>
 				</CardContent>
 
 				<CardFooter className="p-4 pt-0">
-					<Button className="w-full" tabIndex={-1}>
-						Voir la recette
+					<Button className="w-full" asChild>
+						<span>Voir la recette</span>
 					</Button>
 				</CardFooter>
 			</Link>

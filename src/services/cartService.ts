@@ -1,137 +1,123 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { CartGetDto, CartItem } from '@/types/cart';
+import type { CartGetDto } from '@/types/cart';
+import type { BulkCartResult } from '@/types/recipe';
+import type { Reservation } from '@/lib/reservation';
+
+type Items = Reservation['orderItems'];
 
 export async function getCartByUserId(
 	userId: string,
+	db: Prisma.TransactionClient = prisma,
 ): Promise<CartGetDto | null> {
-	try {
-		const cartClient = await prisma.cart.findUnique({
-			where: { userId },
-			include: {
-				cartItems: {
-					include: {
-						article: {
-							select: {
-								id: true,
-								name: true,
-								price: true,
-								image: true,
-								unit: true,
-							},
-						},
-					},
-					orderBy: {
-						createdAt: 'desc',
-					},
-				},
-			},
-		});
-
-		if (!cartClient) {
-			return null;
-		}
-
-		return {
-			id: cartClient.id,
-			userId: cartClient.userId,
-			cartItems: cartClient.cartItems.map(cartItem => ({
-				article: {
-					id: cartItem.article.id,
-					name: cartItem.article.name,
-					price: cartItem.article.price,
-					image: cartItem.article.image,
-					unit: cartItem.article.unit,
-				},
-				quantity: cartItem.quantity,
-			})),
-		};
-	} catch (error) {
-		console.error(
-			`[getCartByUserId] Erreur lors de la récupération du panier avec user ID ${userId}`,
-			error,
-		);
-		throw new Error('Impossible de récupérer le panier.');
-	}
-}
-
-export async function clearCartByUserId(
-	userId: string,
-): Promise<CartGetDto | null> {
-	try {
-		const cart = await prisma.cart.findUnique({
-			where: { userId },
-		});
-
-		if (!cart) {
-			return null;
-		}
-
-		return await prisma.cart.update({
-			where: { id: cart.id }, // Utilisez l'ID unique du panier
-			data: {
-				cartItems: {
-					deleteMany: {}, // Supprime tous les articles du panier
-				},
-			},
-			include: {
-				cartItems: {
-					include: {
-						article: {
-							select: {
-								id: true,
-								name: true,
-								price: true,
-								image: true,
-								unit: true,
-							},
+	return db.cart.findUnique({
+		where: { userId },
+		select: {
+			id: true,
+			userId: true,
+			cartItems: {
+				select: {
+					quantity: true,
+					article: {
+						select: {
+							id: true,
+							name: true,
+							unit: true,
+							image: true,
+							price: true,
 						},
 					},
 				},
+				orderBy: { createdAt: 'desc' },
 			},
-		});
-	} catch (error) {
-		console.error(
-			`[clearCartByUserId] Erreur lors de la suppression du panier avec user ID ${userId}`,
-			error,
-		);
-		throw new Error('Impossible de vider le panier.');
-	}
+		},
+	});
 }
 
-export async function replaceCartByUserId(
-	userId: string,
-	cartItems: CartItem[],
-): Promise<CartGetDto | null> {
-	try {
-		return await prisma.$transaction(async tx => {
-			const cart = await tx.cart.findUnique({
+export async function clearCartByUserId(userId: string) {
+	await prisma.cartItem.deleteMany({ where: { cart: { userId } } });
+}
+
+export async function replaceCartByUserId(userId: string, items: Items) {
+	return prisma.$transaction(
+		async tx => {
+			const cart = await tx.cart.upsert({
 				where: { userId },
+				create: { userId },
+				update: {},
 			});
-
-			if (!cart) {
-				return null;
+			await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
+			if (items.length) {
+				await tx.cartItem.createMany({
+					data: items.map((item, index) => ({
+						cartId: cart.id,
+						articleId: item.articleId,
+						quantity: item.quantity,
+						createdAt: new Date(Date.now() - index),
+					})),
+				});
 			}
+			return getCartByUserId(userId, tx);
+		},
+		{ isolationLevel: 'Serializable' },
+	);
+}
 
-			await tx.cartItem.deleteMany({
-				where: { cartId: cart.id },
-			});
-
-			await tx.cartItem.createMany({
-				data: cartItems.map((item, index) => ({
-					cartId: cart.id,
-					articleId: item.article.id!,
-					quantity: item.quantity,
-					createdAt: new Date(Date.now() - index * 1000),
-				})),
-			});
-
-			return await getCartByUserId(userId);
-		});
-	} catch (error) {
-		console.error(
-			`[replaceCartByUserId] Erreur lors de la mise à jour du panier avec user ID ${userId}`,
-			error,
-		);
-		throw new Error('Impossible de mettre à jour le panier.');
+export async function addRecipeItems(
+	userId: string,
+	items: Items,
+): Promise<BulkCartResult> {
+	const grouped = new Map<string, number>();
+	for (const { articleId, quantity } of items) {
+		grouped.set(articleId, (grouped.get(articleId) ?? 0) + quantity);
 	}
+	return prisma.$transaction(
+		async tx => {
+			const cart = await tx.cart.upsert({
+				where: { userId },
+				create: { userId },
+				update: {},
+				include: { cartItems: true },
+			});
+			const quantities = new Map(
+				cart.cartItems.map(line => [line.articleId, line.quantity]),
+			);
+			const articles = await tx.article.findMany({
+				where: { id: { in: [...grouped.keys()] } },
+				select: { id: true, name: true },
+			});
+			const names = new Map(
+				articles.map(article => [article.id, article.name]),
+			);
+			const result: BulkCartResult = { added: [], skipped: [], errors: [] };
+			for (const [articleId, quantity] of grouped) {
+				const name = names.get(articleId);
+				const total = (quantities.get(articleId) ?? 0) + quantity;
+				if (!name) {
+					result.errors.push({
+						articleId,
+						reason: 'Article introuvable.',
+					});
+				} else if (
+					total > 99 ||
+					(!quantities.has(articleId) && quantities.size >= 100)
+				) {
+					result.errors.push({
+						articleId,
+						reason: 'Capacité maximale du panier dépassée.',
+					});
+				} else {
+					await tx.cartItem.upsert({
+						where: { cartId_articleId: { cartId: cart.id, articleId } },
+						create: { cartId: cart.id, articleId, quantity },
+						update: { quantity: total },
+					});
+					quantities.set(articleId, total);
+					result.added.push({ articleId, quantity, name });
+				}
+			}
+			return result;
+		},
+		{ isolationLevel: 'Serializable' },
+	);
 }

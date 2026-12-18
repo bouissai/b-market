@@ -1,39 +1,25 @@
-import { auth } from '@/lib/auth';
-import { NextResponse } from 'next/server';
-import { PromoCodeGetDTO } from '@/types/promo-code';
+import { requireAdmin } from '@/lib/auth-guards';
 import { prisma } from '@/lib/prisma';
+import { validPromo } from '@/lib/reservation';
+import { NextResponse } from 'next/server';
 
 export async function GET() {
+	const session = await requireAdmin();
+	if (session instanceof NextResponse) return session;
 	try {
-		const session = await auth();
-
-		if (!session || !session.user.isAdmin) {
-			return NextResponse.json(
-				{ message: 'Accès non autorisé' },
-				{ status: 403 },
-			);
-		}
-
-		const promoCodes = await prisma.promoCode.findMany({
-			select: {
-				id: true,
-				code: true,
-				discount: true,
-			},
+		const promos = await prisma.promoCode.findMany({
+			where: { active: true },
 		});
-
-		const data: PromoCodeGetDTO[] = promoCodes.map(promo => ({
-			id: promo.id,
-			code: promo.code,
-			discount: promo.discount,
-		}));
-
-		return NextResponse.json(data, { status: 200 });
-	} catch (error) {
-		console.error('[GET_PROMO_CODES_ERROR]', error);
+		const now = new Date();
 		return NextResponse.json(
-			{ message: 'Erreur lors de la récupération des codes promos' },
-			{ status: 500 },
+			promos
+				.filter(promo => validPromo(promo, now))
+				.map(({ id, code, discount }) => ({ id, code, discount })),
+		);
+	} catch {
+		return NextResponse.json(
+			{ message: 'Codes promo indisponibles.' },
+			{ status: 503 },
 		);
 	}
 }

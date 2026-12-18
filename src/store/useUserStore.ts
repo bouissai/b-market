@@ -37,6 +37,7 @@ export const useUserStore = create<UserStore>((set, get) => ({
 		set({ isLoading: true });
 		try {
 			const response = await fetch('/api/users');
+			if (!response.ok) throw new Error('Accès aux comptes impossible.');
 			const data = await response.json();
 			set({ users: data, isLoading: false });
 		} catch (error) {
@@ -44,7 +45,7 @@ export const useUserStore = create<UserStore>((set, get) => ({
 				'Erreur lors de la récupération des utilisateurs:',
 				error,
 			);
-			set({ isLoading: false });
+			set({ isLoading: false, users: [] });
 		}
 	},
 
@@ -72,14 +73,16 @@ export const useUserStore = create<UserStore>((set, get) => ({
 	addUser: async user => {
 		set({ isSubmitting: true });
 		try {
-			await fetch('/api/users', {
+			const response = await fetch('/api/users', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify(user),
 			});
+			if (!response.ok)
+				throw new Error(
+					(await response.json()).message || 'Échec de la demande.',
+				);
 			await get().fetchUsers();
-		} catch (error) {
-			console.error('Erreur lors de l’ajout de l’utilisateur:', error);
 		} finally {
 			set({ isSubmitting: false });
 		}
@@ -88,17 +91,17 @@ export const useUserStore = create<UserStore>((set, get) => ({
 	updateUser: async user => {
 		set({ isSubmitting: true });
 		try {
-			await fetch(`/api/users/${user.id}`, {
+			const { firstname, lastname, phone } = user;
+			const response = await fetch(`/api/users/${user.id}`, {
 				method: 'PUT',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify(user),
+				body: JSON.stringify({ firstname, lastname, phone }),
 			});
+			if (!response.ok)
+				throw new Error(
+					(await response.json()).message || 'Échec de la demande.',
+				);
 			await get().fetchUsers();
-		} catch (error) {
-			console.error(
-				'Erreur lors de la modification de l’utilisateur:',
-				error,
-			);
 		} finally {
 			set({ isSubmitting: false });
 		}
@@ -109,7 +112,13 @@ export const useUserStore = create<UserStore>((set, get) => ({
 		if (!selectedUser) return false;
 
 		try {
-			await fetch(`/api/users/${selectedUser.id}`, { method: 'DELETE' });
+			const response = await fetch(`/api/users/${selectedUser.id}`, {
+				method: 'DELETE',
+			});
+			if (!response.ok)
+				throw new Error(
+					(await response.json()).message || 'Échec de la demande.',
+				);
 			await get().fetchUsers();
 			return true;
 		} catch (error) {

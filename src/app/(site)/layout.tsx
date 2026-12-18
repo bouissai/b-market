@@ -9,15 +9,18 @@ export default function SiteLayout({
 	children: React.ReactNode;
 }) {
 	return (
-		<>
-			<ThemeProvider forcedTheme={'dark'}>
-				<div className="font-sans">
-					<HeaderSite />
-					<main>{children}</main>
-					<CartMergeDialog />
-					<FooterSite />
-				</div>
-			</ThemeProvider>
-		</>
+		<ThemeProvider forcedTheme={'dark'}>
+			<div className="font-sans">
+				<a className="skip-link" href="#contenu">
+					Aller au contenu
+				</a>
+				<HeaderSite />
+				<main id="contenu" tabIndex={-1}>
+					{children}
+				</main>
+				<CartMergeDialog />
+				<FooterSite />
+			</div>
+		</ThemeProvider>
 	);
 }

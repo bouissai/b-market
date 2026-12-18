@@ -1,4 +1,6 @@
 import type { RecipeIngredientDto } from '@/types/recipe';
+import Link from 'next/link';
+import { productHref } from '@/lib/catalogue';
 import { Badge } from '@/components/ui/badge';
 import { Check, X } from 'lucide-react';
 
@@ -40,7 +42,12 @@ export default function RecipeIngredients({
 							</Badge>
 							{ingredient.article && (
 								<p className="text-xs text-muted-foreground mt-0.5">
-									{ingredient.article.name} — {ingredient.article.price.toFixed(2)} € /{' '}
+									<Link
+										className="underline"
+										href={productHref(ingredient.article.id)}>
+										{ingredient.article.name}
+									</Link>{' '}
+									— {ingredient.article.price.toFixed(2)} € /{' '}
 									{ingredient.article.unit}
 								</p>
 							)}

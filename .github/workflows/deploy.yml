@@ -1,72 +1,74 @@
-name: 🚀 Build, Push & Deploy to VPS
+name: Build and deploy B Market
 
 on:
   push:
-    branches:
-      - master
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bmarket-production
+  cancel-in-progress: false
 
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
-
     steps:
-      - name: 📥 Cloner le dépôt
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: 🔑 Connexion à GHCR
-        run: echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u ${{ secrets.GHCR_USERNAME }} --password-stdin
+      - name: Construire et tester
+        run: docker build -t "ghcr.io/bouissai/bmarket:$GITHUB_SHA" -t ghcr.io/bouissai/bmarket:latest .
 
-      - name: 🏗️ Build de l'image Docker avec Prisma
-        run: docker build -t ghcr.io/bouissai/bmarket:latest .
-
-      - name: 📤 Push de l'image sur GHCR
-        run: docker push ghcr.io/bouissai/bmarket:latest
+      - name: Publier sur GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
+          docker push "ghcr.io/bouissai/bmarket:$GITHUB_SHA"
+          docker push ghcr.io/bouissai/bmarket:latest
 
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
-
     steps:
-      - name: 📥 Cloner le dépôt
-        uses: actions/checkout@v4
-
-      - name: 🔐 Configurer SSH pour scp
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -H ${{ secrets.SERVER_IP }} >> ~/.ssh/known_hosts
-
-      - name: 📄 Copier le docker compose.yml sur le serveur
-        run: |
-          scp -o StrictHostKeyChecking=no docker-compose.yml ${{ secrets.VPS_USER }}@${{ secrets.SERVER_IP }}:/home/deploy/bmarket/docker-compose.yml
-
-      - name: 📡 Connexion SSH et déploiement
-        uses: appleboy/ssh-action@v1.0.3
+      - uses: actions/checkout@v4
         with:
-          host: ${{ secrets.SERVER_IP }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            set -e
-            echo "📌 Passage au dossier..."
-            cd /home/deploy/bmarket
+          persist-credentials: false
 
-            echo "🔐 Connexion à GHCR"
-            echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u ${{ secrets.GHCR_USERNAME }} --password-stdin
-
-            echo "📦 Pull de la nouvelle image"
-            docker compose pull
-
-            echo "🛑 Arrêt des anciens conteneurs"
-            docker compose down || echo "⚠️ Aucun conteneur à stopper"
-
-            echo "🚀 Démarrage des nouveaux conteneurs"
-            docker compose up -d
-
-            echo "📂 Prisma migrate deploy"
-            APP_ID=$(docker compose ps -q bmarket)
-            test -n "$APP_ID"
-            docker exec "$APP_ID" npx prisma migrate deploy
-
-            echo "✅ Déploiement terminé !"
+      - name: Vérifier l’identité du VPS et déployer
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          SERVER_IP: ${{ secrets.SERVER_IP }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/.ssh
+          test -n "$VPS_KNOWN_HOSTS"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          target="$VPS_USER@$SERVER_IP"
+          opts=(-o StrictHostKeyChecking=yes -o BatchMode=yes)
+          [[ "$GHCR_USERNAME" =~ ^[a-zA-Z0-9_-]+$ ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          stage="/home/deploy/bmarket"
+          sed "s|ghcr.io/bouissai/bmarket:latest|ghcr.io/bouissai/bmarket:$GITHUB_SHA|" docker-compose.yml > compose-release.yml
+          scp "${opts[@]}" compose-release.yml "$target:$stage/compose-$GITHUB_SHA.yml"
+          scp "${opts[@]}" scripts/deploy.sh "$target:$stage/deploy-$GITHUB_SHA.sh"
+          printf '%s\n' "$GHCR_TOKEN" | ssh "${opts[@]}" "$target" "
+            set -eu
+            umask 077
+            cd '$stage'
+            export DOCKER_CONFIG=\$(mktemp -d)
+            trap 'rm -rf -- \"\$DOCKER_CONFIG\"' EXIT
+            docker login ghcr.io -u '$GHCR_USERNAME' --password-stdin
+            bash 'deploy-$GITHUB_SHA.sh' '$GITHUB_SHA' </dev/null
+            rm -f -- 'deploy-$GITHUB_SHA.sh'
+          "

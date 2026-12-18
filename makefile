@@ -1,5 +1,11 @@
+.PHONY: start check
+
+# Utiliser la base de développement configurée dans .env sans effacer de données.
 start:
-	docker compose up -d --wait postgres
-	pnpm exec prisma migrate reset --force
-	docker compose exec -T postgres psql -U postgres -d bmarket < prisma/populate.sql
-	pnpm run dev
+	pnpm exec prisma generate
+	pnpm dev
+
+check:
+	pnpm lint
+	pnpm typecheck
+	pnpm test

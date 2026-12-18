@@ -73,10 +73,10 @@ export function CategoryForm({ category, onCloseAction, onSaveAction }: Category
         ? { ...category, ...values, image: imageUrl }
         : { ...values, image: imageUrl };
 
-        const savedCategory = await saveCategory(categoryData as Category, method, url);
+      const savedCategory = await saveCategory(categoryData as Category, method, url);
 
-      // Nettoyage des images uploadées sauf celle gardée
-      const urlsToDelete = uploadedImageUrls.filter(
+      // Ne retirer l’ancienne image qu’après enregistrement de la nouvelle fiche.
+      const urlsToDelete = [...uploadedImageUrls, category?.image ?? ""].filter(
         (url) => url !== imageUrl && url !== defaultImageUrl
       );
       for (const url of urlsToDelete) {

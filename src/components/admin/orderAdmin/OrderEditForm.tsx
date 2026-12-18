@@ -14,7 +14,7 @@ import { useOrderStore } from '@/store/useOrderStore';
 import { useArticleStore } from '@/store/useArticleStore';
 import { OrderDetailsDTO, OrderStatus, OrderStatusKey } from '@/types/order';
 import { Check, ChevronsUpDown, Trash } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import {
 	Popover,
@@ -48,54 +48,41 @@ export default function OrderEditForm({ order }: Props) {
 	const [note, setNote] = useState(order.note || '');
 	const [items, setItems] = useState(order.items || []);
 
-	// Track IDs of selected articles for UI feedback
-	const [selectedArticlesIds, setSelectedArticlesIds] = useState<string[]>([]);
+	const selectedArticlesIds = items.map(item => item.articleId ?? item.id);
 
 	const { articles, fetchArticles } = useArticleStore();
-	const { updateOrderDetails, fetchOrderDetails } = useOrderStore();
+	const { updateOrderDetails, fetchOrderDetails, isSubmitting } =
+		useOrderStore();
 
-	// Initialize selected articles when component mounts or dialog opens
 	useEffect(() => {
-		if (open) {
-			fetchArticles();
-			// Initialize selectedArticlesIds with the IDs of items already in the order
-			setSelectedArticlesIds(items.map(item => item.id));
+		if (open) void fetchArticles();
+	}, [open, fetchArticles]);
+
+	const handleArticleSelect = (articleId: string) => {
+		if (selectedArticlesIds.includes(articleId)) {
+			setItems(prev =>
+				prev.filter(item => (item.articleId ?? item.id) !== articleId),
+			);
+			return;
 		}
-	}, [open, fetchArticles, items]);
-
-	// Handle selecting or deselecting an article
-	const handleArticleSelect = useCallback(
-		(articleId: string) => {
-			// Check if the article is already selected
-			const isSelected = selectedArticlesIds.includes(articleId);
-
-			if (isSelected) {
-				// Deselect: remove from selectedArticlesIds and remove from items array
-				setSelectedArticlesIds(prev => prev.filter(id => id !== articleId));
-				setItems(prev => prev.filter(item => item.id !== articleId));
-			} else {
-				// Find the article details from the articles list
-				const articleToAdd = articles.find(a => a.id === articleId);
-				if (articleToAdd) {
-					// Add the article to selectedArticlesIds for UI indication
-					setSelectedArticlesIds(prev => [...prev, articleId]);
-					// Create a new order item with a default quantity of 1
-					const newItem = {
-						id: articleToAdd.id,
-						name: articleToAdd.name,
-						quantity: 1,
-						price: articleToAdd.price,
-					};
-					// Add the new item to the items array
-					setItems(prev => [...prev, newItem]);
-				} else {
-					// Error handling: Log if the article is not found
-					console.error(`Article with id ${articleId} not found.`);
-				}
-			}
-		},
-		[selectedArticlesIds, articles],
-	);
+		const existing = order.items.find(item => item.articleId === articleId);
+		if (existing) {
+			setItems(prev => [...prev, existing]);
+			return;
+		}
+		const article = articles.find(item => item.id === articleId);
+		if (article)
+			setItems(prev => [
+				...prev,
+				{
+					id: articleId,
+					articleId,
+					name: article.name,
+					quantity: 1,
+					price: article.price,
+				},
+			]);
+	};
 
 	const handleQuantityChange = (id: string, value: number) => {
 		setItems(prev =>
@@ -107,9 +94,6 @@ export default function OrderEditForm({ order }: Props) {
 
 	const handleRemoveItem = (id: string) => {
 		setItems(prev => prev.filter(item => item.id !== id));
-		setSelectedArticlesIds(prev =>
-			prev.filter(articleId => articleId !== id),
-		);
 	};
 
 	const handleSubmit = async () => {
@@ -157,7 +141,16 @@ export default function OrderEditForm({ order }: Props) {
 	};
 
 	return (
-		<Dialog open={open} onOpenChange={setOpen}>
+		<Dialog
+			open={open}
+			onOpenChange={value => {
+				if (value) {
+					setNote(order.note ?? '');
+					setItems(order.items);
+					setStatus(order.status);
+				}
+				setOpen(value);
+			}}>
 			<DialogTrigger asChild>
 				<Button variant="outline" size="sm">
 					Modifier
@@ -194,10 +187,11 @@ export default function OrderEditForm({ order }: Props) {
 
 						<div>
 							<label className="block text-sm font-medium mb-1">
-								Note
+								Note visible par le client
 							</label>
 							<Textarea
 								value={note}
+								maxLength={1000}
 								onChange={e => setNote(e.target.value)}
 							/>
 						</div>
@@ -269,6 +263,7 @@ export default function OrderEditForm({ order }: Props) {
 											<Input
 												type="number"
 												min={1}
+												max={99}
 												value={item.quantity}
 												onChange={e => {
 													// Parse input ensuring a valid number (minimum 1)
@@ -278,7 +273,10 @@ export default function OrderEditForm({ order }: Props) {
 													if (isNaN(newValue) || newValue < 1) {
 														newValue = 1;
 													}
-													handleQuantityChange(item.id, newValue);
+													handleQuantityChange(
+														item.id,
+														Math.min(99, newValue),
+													);
 												}}
 												className="col-span-2"
 											/>
@@ -300,7 +298,11 @@ export default function OrderEditForm({ order }: Props) {
 						</div>
 
 						<div className="pt-4 flex justify-end">
-							<Button onClick={handleSubmit}>Enregistrer</Button>
+							<Button
+								disabled={isSubmitting || !items.length}
+								onClick={handleSubmit}>
+								Enregistrer
+							</Button>
 						</div>
 					</div>
 				</ScrollArea>

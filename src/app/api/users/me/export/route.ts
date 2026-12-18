@@ -1,0 +1,51 @@
+import { auth } from '@/lib/auth';
+import { publicAccount } from '@/lib/auth-security';
+import { prisma } from '@/lib/prisma';
+
+export async function GET() {
+	const session = await auth();
+	if (!session?.user?.id)
+		return Response.json({ message: 'Connexion requise.' }, { status: 401 });
+	try {
+		const article = { select: { name: true, unit: true } };
+		const account = await prisma.user.findUnique({
+			where: { id: session.user.id },
+			select: {
+				...publicAccount,
+				createdAt: true,
+				emailVerified: true,
+				cart: {
+					select: { cartItems: { select: { quantity: true, article } } },
+				},
+				orders: {
+					orderBy: { createdAt: 'desc' },
+					select: {
+						id: true,
+						status: true,
+						total: true,
+						createdAt: true,
+						items: { select: { quantity: true, price: true, article } },
+					},
+				},
+			},
+		});
+		if (!account)
+			return Response.json(
+				{ message: 'Compte introuvable.' },
+				{ status: 404 },
+			);
+		return Response.json(account, {
+			headers: {
+				'Content-Disposition':
+					'attachment; filename="bmarket-mes-donnees.json"',
+				'Cache-Control': 'private, no-store',
+				'Cross-Origin-Resource-Policy': 'same-origin',
+			},
+		});
+	} catch {
+		return Response.json(
+			{ message: 'Export momentanément indisponible.' },
+			{ status: 503 },
+		);
+	}
+}

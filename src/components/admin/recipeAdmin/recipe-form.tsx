@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { extractPublicId } from '@/lib/helpers/extractPublicId';
+import { z } from 'zod';
 import { recipePostSchema } from '@/lib/validations/recipe';
 import { useImageStore } from '@/store/useImageStore';
 import { useRecipeStore } from '@/store/useRecipeStore';
@@ -109,7 +110,9 @@ export function RecipeForm({ recipe, articles }: RecipeFormProps) {
 	const isEdit = Boolean(recipe);
 
 	const form = useForm<RecipeFormValues>({
-		resolver: zodResolver(recipePostSchema),
+		resolver: zodResolver(recipePostSchema.extend({
+			tags: z.array(z.string()), featured: z.boolean(), forEvents: z.boolean(),
+		})),
 		defaultValues: toFormValues(recipe),
 	});
 

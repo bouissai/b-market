@@ -21,7 +21,11 @@ export function CartClearConfirmDialog({
 	onClose,
 }: CartClearConfirmDialogProps) {
 	return (
-		<Dialog open={isOpen}>
+		<Dialog
+			open={isOpen}
+			onOpenChange={open => {
+				if (!open) onClose();
+			}}>
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Vider le panier ?</DialogTitle>

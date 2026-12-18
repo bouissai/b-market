@@ -1,6 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { PrivacyNote } from '@/components/site/contact/privacy-note';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -26,7 +27,10 @@ const formSchema = z.object({
 		.string()
 		.min(2, { message: 'Le nom doit contenir au moins 2 caractères' }),
 	email: z.string().email({ message: 'Email invalide' }),
-	phone: z.string().min(8, { message: 'Numéro de téléphone invalide' }),
+	phone: z
+		.string()
+		.min(8, { message: 'Numéro de téléphone invalide' })
+		.or(z.literal('')),
 	subject: z
 		.string()
 		.min(2, { message: 'Le sujet doit contenir au moins 2 caractères' }),
@@ -61,9 +65,7 @@ export function ContactForm() {
 			const { success, message } = await sendContact(data);
 
 			if (!success) {
-				throw new Error(
-					message || "Erreur lors de l'envoi du formulaire",
-				);
+				throw new Error(message || "Erreur lors de l'envoi du formulaire");
 			} else {
 				// Affichage du toast de succès
 				toast({
@@ -76,7 +78,6 @@ export function ContactForm() {
 			// Réinitialisation du formulaire
 			form.reset();
 		} catch (error) {
-			console.error('Erreur:', error);
 			toast({
 				title: 'Erreur',
 				description:
@@ -94,9 +95,8 @@ export function ContactForm() {
 		<Form {...form}>
 			<form
 				onSubmit={form.handleSubmit(onSubmit)}
-				className="space-y-6 bg-background p-6 rounded-lg shadow-sm border"
-			>
-				<h3 className="text-xl font-semibold mb-4">Nous contactez</h3>
+				className="space-y-6 bg-background p-6 rounded-lg shadow-sm border">
+				<h2 className="text-xl font-semibold mb-4">Écrire à la boutique</h2>
 
 				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 					<FormField
@@ -106,7 +106,12 @@ export function ContactForm() {
 							<FormItem className="space-y-2">
 								<FormLabel>Nom complet</FormLabel>
 								<FormControl>
-									<Input placeholder="Votre nom" {...field} />
+									<Input
+										autoComplete="name"
+										maxLength={100}
+										placeholder="Votre nom"
+										{...field}
+									/>
 								</FormControl>
 								<FormMessage />
 							</FormItem>
@@ -120,7 +125,13 @@ export function ContactForm() {
 							<FormItem className="space-y-2">
 								<FormLabel>Email</FormLabel>
 								<FormControl>
-									<Input type="email" placeholder="votre@email.com" {...field} />
+									<Input
+										type="email"
+										autoComplete="email"
+										maxLength={254}
+										placeholder="votre@email.com"
+										{...field}
+									/>
 								</FormControl>
 								<FormMessage />
 							</FormItem>
@@ -132,7 +143,7 @@ export function ContactForm() {
 						name="phone"
 						render={({ field }) => (
 							<FormItem className="space-y-2">
-								<FormLabel>Téléphone</FormLabel>
+								<FormLabel>Téléphone (facultatif)</FormLabel>
 								<FormControl>
 									<PhoneInput
 										placeholder="01 23 45 67 89"
@@ -145,7 +156,6 @@ export function ContactForm() {
 							</FormItem>
 						)}
 					/>
-
 				</div>
 
 				<FormField
@@ -153,9 +163,10 @@ export function ContactForm() {
 					name="subject"
 					render={({ field }) => (
 						<FormItem className="space-y-2">
-							<FormLabel>Sujet:</FormLabel>
+							<FormLabel>Sujet</FormLabel>
 							<FormControl>
 								<Input
+									maxLength={150}
 									placeholder="Décrivez l'objet de votre demande..."
 									{...field}
 								/>
@@ -173,6 +184,7 @@ export function ContactForm() {
 							<FormControl>
 								<Textarea
 									placeholder="Décrivez vos besoins spécifiques, quantités, préférences..."
+									maxLength={4000}
 									className="min-h-[120px]"
 									{...field}
 								/>
@@ -182,13 +194,10 @@ export function ContactForm() {
 					)}
 				/>
 
+				<PrivacyNote />
 				<Button type="submit" className="w-full" disabled={isSubmitting}>
 					{isSubmitting ? 'Envoi en cours...' : 'Envoyer ma demande'}
 				</Button>
-
-				<p className="text-xs text-muted-foreground text-center">
-					Nous vous répondrons dans un délai de 48 heures ouvrables.
-				</p>
 			</form>
 		</Form>
 	);

@@ -34,37 +34,66 @@ export interface UserDelete {
 	phone?: string | null;
 }
 
-// types/user.ts
-export const signUpSchema = z
+const personName = z
+	.string()
+	.trim()
+	.min(1, 'Champ requis.')
+	.max(80, '80 caractères maximum.')
+	.regex(/^[\p{L}\p{M}][\p{L}\p{M} .’'‑-]*$/u, 'Nom invalide.');
+
+const email = z
+	.string()
+	.trim()
+	.email('Adresse e-mail invalide.')
+	.max(254)
+	.toLowerCase();
+
+export const profileSchema = z
 	.object({
-		firstname: z
+		firstname: personName,
+		lastname: personName,
+		phone: z
 			.string()
-			.min(2, { message: 'Le prénom doit contenir au moins 2 caractères' }),
-		lastname: z
-			.string()
-			.min(2, { message: 'Le nom doit contenir au moins 2 caractères' }),
-		phone: z.string().optional(),
-		email: z.string().email({ message: 'Adresse email invalide' }),
-		confirmEmail: z.string().email({ message: 'Adresse email invalide' }),
-		password: z.string().min(8, {
-			message: 'Le mot de passe doit contenir au moins 8 caractères',
-		}),
-		confirmPassword: z.string(),
+			.trim()
+			.regex(/^(?:\+?[0-9]{9,15})?$/, 'Numéro de téléphone invalide.')
+			.nullish(),
 	})
+	.strict();
+
+export const registrationSchema = profileSchema.extend({ email });
+export const signUpSchema = registrationSchema
+	.extend({ confirmEmail: email })
 	.refine(data => data.email === data.confirmEmail, {
-		message: 'Les adresses email ne correspondent pas',
+		message: 'Les adresses e-mail ne correspondent pas.',
 		path: ['confirmEmail'],
-	})
-	.refine(data => data.password === data.confirmPassword, {
-		message: 'Les mots de passe ne correspondent pas',
-		path: ['confirmPassword'],
 	});
 
 export const signInSchema = z.object({
-	email: z.string().email({
-		message: "L'adresse email est pas valide.",
-	}),
-	password: z.string().min(8, {
-		message: 'Le mot de passe doit faire 8 caractères minimum.',
-	}),
+	email,
+	// Les anciens comptes ont pu choisir des mots de passe plus courts.
+	password: z.string().min(1, 'Saisissez votre mot de passe.').max(1024),
 });
+
+export const resetRequestSchema = z.object({ email }).strict();
+
+const newPassword = z
+	.string()
+	.min(15, 'Choisissez un mot de passe d’au moins 15 caractères.')
+	.refine(
+		value => new TextEncoder().encode(value).length <= 72,
+		'Le mot de passe dépasse 72 octets. Certains caractères occupent plusieurs octets.',
+	);
+
+export const verificationSchema = z
+	.object({
+		token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+		password: newPassword,
+	})
+	.strict();
+
+export const passwordChangeSchema = z
+	.object({
+		currentPassword: signInSchema.shape.password,
+		password: newPassword,
+	})
+	.strict();

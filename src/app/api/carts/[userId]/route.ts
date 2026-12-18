@@ -1,41 +1,18 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
 import { getCartByUserId } from '@/services/cartService';
+import { cartFailure, cartOwner, forbiddenCart } from '../responses';
 
 export async function GET(
-	request: Request,
+	_req: Request,
 	{ params }: { params: Promise<{ userId: string }> },
 ) {
+	const owner = await cartOwner();
+	if (owner instanceof NextResponse) return owner;
+	if ((await params).userId !== owner) return forbiddenCart();
 	try {
-		const session = await auth();
-		const userId = (await params).userId;
-
-		if (!session || session.user.id !== userId) {
-			return NextResponse.json(
-				{ error: 'Accès non autorisé' },
-				{ status: 401 },
-			);
-		}
-
-		const cart = await getCartByUserId(userId);
-
-		if (!cart) {
-			return NextResponse.json(
-				{ message: 'Aucun panier trouvé pour cet utilisateur' },
-				{ status: 404 },
-			);
-		}
-		return NextResponse.json(cart, { status: 200 });
+		const cart = await getCartByUserId(owner);
+		return NextResponse.json(cart ?? { cartItems: [] });
 	} catch (error) {
-		console.error(
-			'❌ [GET] Erreur lors de la récupération du panier :',
-			error,
-		);
-		return NextResponse.json(
-			{
-				message: 'Erreur serveur lors de la récupération du panier',
-			},
-			{ status: 500 },
-		);
+		return cartFailure(error);
 	}
 }

@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/auth-guards';
 import { prisma } from '@/lib/prisma';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 
@@ -47,6 +48,9 @@ export async function PATCH(
 	request: NextRequest,
 	{ params }: { params: Promise<{ id: string }> },
 ) {
+	const adminCheck = await requireAdmin();
+	if (adminCheck instanceof NextResponse) return adminCheck;
+
 	try {
 		const id = (await params).id;
 
@@ -168,6 +172,9 @@ export async function DELETE(
 	request: NextRequest,
 	{ params }: { params: Promise<{ id: string }> },
 ) {
+	const adminCheck = await requireAdmin();
+	if (adminCheck instanceof NextResponse) return adminCheck;
+
 	try {
 		const id = (await params).id;
 		// 1️⃣ Vérification de l'ID

@@ -42,6 +42,7 @@ import {
 	SelectValue,
 } from '@/components/ui/select';
 import { usePromoCodeStore } from '@/store/usePromoCodeStore';
+import { totals } from '@/lib/reservation';
 import { Loading } from '@/components/loading';
 
 // Define the component props
@@ -102,34 +103,20 @@ export function OrderForm({ onSubmit, onCancel }: OrderFormProps) {
 	const computedTotal = useMemo(() => {
 		if (!watchedOrderItems || watchedOrderItems.length === 0) return 0;
 
-		const subtotal = watchedOrderItems.reduce(
-			(sum: number, item: OrderItemSchema) =>
-				sum + item.price * item.quantity,
-			0,
-		);
-
-		if (!watchedPromoCode) return subtotal;
-
 		const currentPromo = allPromoCodes.find(p => p.id === watchedPromoCode);
-		if (!currentPromo) return subtotal;
-
-		const discountValue =
-			currentPromo.discount < 1
-				? subtotal * currentPromo.discount // pourcentage
-				: currentPromo.discount; // remise fixe
-
-		const totalAfterDiscount = subtotal - discountValue;
-
-		return totalAfterDiscount > 0 ? totalAfterDiscount : 0;
+		return totals(watchedOrderItems, currentPromo?.discount).total;
 	}, [watchedOrderItems, watchedPromoCode, allPromoCodes]);
 
 	// Whenever computedTotal changes, update the form value for total.
 	useEffect(() => {
 		form.setValue('total', computedTotal);
+	}, [form, computedTotal]);
+
+	useEffect(() => {
 		fetchArticles();
 		fetchUsers();
 		fetchAllPromoCodes();
-	}, [fetchArticles, computedTotal, form, fetchUsers, fetchAllPromoCodes]);
+	}, [fetchArticles, fetchUsers, fetchAllPromoCodes]);
 
 	// Handle selecting or deselecting an article
 	const handleArticleSelect = useCallback(
@@ -251,7 +238,7 @@ export function OrderForm({ onSubmit, onCancel }: OrderFormProps) {
 																	);
 																	form.setValue(
 																		'phone',
-																		user.phone!,
+																		user.phone ?? '',
 																	);
 																	// Fermer le popover après la sélection
 																	setClientPopoverOpen(false);
@@ -425,6 +412,7 @@ export function OrderForm({ onSubmit, onCancel }: OrderFormProps) {
 																	);
 																}}
 																min={1}
+																max={99}
 															/>
 														</FormControl>
 														<div className="justify-self-end text-gray-500">
@@ -482,9 +470,10 @@ export function OrderForm({ onSubmit, onCancel }: OrderFormProps) {
 							name="note"
 							render={({ field }) => (
 								<FormItem className="w-full flex flex-col">
-									<FormLabel>Note</FormLabel>
+									<FormLabel>Note visible par le client</FormLabel>
 									<FormControl>
 										<Textarea
+											maxLength={1000}
 											placeholder="Rajouter un commentaire si besoin."
 											{...field}
 										/>
@@ -499,7 +488,11 @@ export function OrderForm({ onSubmit, onCancel }: OrderFormProps) {
 							<Button type="button" variant="outline" onClick={onCancel}>
 								Annuler
 							</Button>
-							<Button type="submit">Valider</Button>
+							<Button
+								type="submit"
+								disabled={form.formState.isSubmitting}>
+								Valider
+							</Button>
 						</DialogFooter>
 					</form>
 				</Form>

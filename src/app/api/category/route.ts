@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/auth-guards';
 import { prisma } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -22,6 +23,9 @@ export async function GET(req: NextRequest) {
 
 // 2. Ajouter une categorie
 export async function POST(req: NextRequest) {
+  const adminCheck = await requireAdmin();
+  if (adminCheck instanceof NextResponse) return adminCheck;
+
   try {
     const { name, description, image, featured } = await req.json();
 

@@ -1,58 +1,52 @@
-import { ContactEvents } from '@/components/site/events/contact-events';
-import { CtaEvents } from '@/components/site/events/cta-events';
-import { HeroEvent } from '@/components/site/events/hero-events';
-import { IntroEvent } from '@/components/site/events/intro-events';
-import { ProcessEvents } from '@/components/site/events/process-event';
-import { ServiceEvents } from '@/components/site/events/service-events';
-import { SectionSeparator } from '@/components/site/section-separator';
-import { TestimonialsSection } from '@/components/site/testimonials-section';
-import { eventTypes } from '@/constants';
-import { getLandingReviews } from '@/services/landingService';
+import ContactFormEvent from '@/components/site/events/contact-form-events';
+import { BUSINESS_INFO, pageMetadata, PHONE_LINK } from '@/lib/site-seo';
+import Image from 'next/image';
+import Link from 'next/link';
 
-import { Metadata } from 'next';
+export const metadata = pageMetadata(
+	'/events',
+	'Traiteur halal et événements près de Grenoble',
+	'Mariage, repas de famille ou réception à Grenoble et Fontaine. Choisissez vos viandes et demandez un devis personnalisé à la boucherie B Market.',
+	'/images/experiences.png',
+);
 
-export const metadata: Metadata = {
-	title: 'Événements | Votre Boucherie',
-	description:
-		'Viande de qualité pour vos événements spéciaux - mariages, fêtes religieuses et célébrations',
-};
-
-export default async function EventsPage() {
-	const reviews = await getLandingReviews();
-
+export default function EventsPage() {
 	return (
-		<div >
-			<section className="relative">
-				<div className="absolute inset-0 bg-gradient-to-r from-black/70 to-black/40 z-10" />
-				<HeroEvent />
-			</section>
-
-			<section className="bg-muted/30 py-6">
-				<IntroEvent />
-			</section>
-
-			<SectionSeparator variant="wave-reverse" />
-			<section id="services" className="pt-16">
-				<ServiceEvents eventTypes={eventTypes} />
-			</section>
-			<SectionSeparator variant="diagonal" />
-			<section className="py-16">
-				<ProcessEvents />
-			</section>
-			<SectionSeparator variant="wave" />
-
-			<section className="py-16  bg-muted/30">
-				<TestimonialsSection reviews={reviews} />
-			</section>
-
-			<SectionSeparator variant="diagonal" />
-
-			<section id="contact" className="py-16">
-				<ContactEvents />
-			</section>
-
-			<section className="py-16 bg-muted/30">
-				<CtaEvents />
+		<div className="shop-width grid lg:grid-cols-2 items-start gap-10 lg:gap-16 py-12 md:py-20">
+			<div className="space-y-6">
+				<h1 className="shop-heading">Vos repas de fête</h1>
+				<p className="leading-relaxed text-lg">
+					Mariage, repas de famille, fête religieuse ou réception
+					d’entreprise près de Grenoble ? Notre équipe vous conseille sur
+					les morceaux, les quantités et la découpe.
+				</p>
+				<Image
+					loading="eager"
+					src="/images/experiences.png"
+					width={1000}
+					height={550}
+					alt="Volaille et brochettes prêtes à cuire"
+					sizes="(max-width:1024px) 90vw, 45vw"
+					className="rounded-lg w-full"
+				/>
+				<h2 className="text-xl font-bold">Préparer votre demande</h2>
+				<p className="leading-relaxed">
+					Indiquez le nombre de convives, la date si vous la connaissez et
+					les préparations qui vous intéressent. La boutique de Fontaine
+					vous recontactera pour préciser votre devis. L’envoi du
+					formulaire ne vous engage pas.
+				</p>
+				<div className="flex flex-wrap gap-6">
+					<a className="shop-link" href={PHONE_LINK}>
+						{BUSINESS_INFO.phone}
+					</a>
+					<Link className="shop-link" href="/recipes?tab=events">
+						Idées de recettes
+					</Link>
+				</div>
+			</div>
+			<section id="contact">
+				<ContactFormEvent />
 			</section>
 		</div>
 	);

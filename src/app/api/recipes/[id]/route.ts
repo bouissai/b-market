@@ -1,4 +1,4 @@
-import { requireAdmin } from '@/lib/helpers/requireAdmin';
+import { requireAdmin } from '@/lib/auth-guards';
 import { extractPublicId } from '@/lib/helpers/extractPublicId';
 import { recipePutSchema } from '@/lib/validations/recipe';
 import {
@@ -8,24 +8,18 @@ import {
 } from '@/services/recipeService';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { v2 as cloudinary } from 'cloudinary';
+import { removeUnusedImage } from '@/lib/cloudinary';
 
 const DEFAULT_IMAGE = '/images/no-img.png';
-
-cloudinary.config({
-	cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
-	api_key: process.env.CLOUDINARY_API_KEY,
-	api_secret: process.env.CLOUDINARY_API_SECRET,
-});
 
 async function deleteCloudinaryImage(imageUrl: string) {
 	const publicId = extractPublicId(imageUrl, DEFAULT_IMAGE);
 	if (!publicId) return;
 
 	try {
-		await cloudinary.uploader.destroy(publicId);
-	} catch (error) {
-		console.error('[recipes] Erreur suppression Cloudinary:', error);
+		await removeUnusedImage(publicId);
+	} catch {
+		console.error('[recipes] Suppression de l’image inutilisée impossible.');
 	}
 }
 
@@ -68,7 +62,7 @@ export async function PATCH(
 ) {
 	try {
 		const adminCheck = await requireAdmin();
-		if (adminCheck.error) return adminCheck.error;
+		if (adminCheck instanceof NextResponse) return adminCheck;
 
 		const { id } = await params;
 
@@ -148,7 +142,7 @@ export async function DELETE(
 ) {
 	try {
 		const adminCheck = await requireAdmin();
-		if (adminCheck.error) return adminCheck.error;
+		if (adminCheck instanceof NextResponse) return adminCheck;
 
 		const { id } = await params;
 

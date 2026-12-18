@@ -1,105 +1,104 @@
-import { CTASection } from '@/components/site/landingPage/cta-section';
+import Link from 'next/link';
+import Image from 'next/image';
+import { ArrowUpRight, ArrowRight } from 'lucide-react';
 import { HeroSection } from '@/components/site/landingPage/hero-section';
-import { ProductsShowcaseSection } from '@/components/site/landingPage/product-showcase-section';
-import { ServicesOverviewSection } from '@/components/site/landingPage/services-overview-section';
-import { TestimonialsSection } from '@/components/site/testimonials-section';
-import { WhyChooseUsSection } from '@/components/site/landingPage/why-choose-us-section';
-import { SectionSeparator } from '@/components/site/section-separator';
-import {
-	getFeaturedLandingCategories,
-	getLandingReviews,
-} from '@/services/landingService';
-import { BUSINESS_INFO, LOCAL_SEO_KEYWORDS, SITE_URL } from '@/lib/site-seo';
-import type { Metadata } from 'next';
+import { ShopImage } from '@/components/site/shop-image';
+import { StructuredData } from '@/components/site/structured-data';
+import { localBusiness, pageMetadata } from '@/lib/site-seo';
+import { prisma } from '@/lib/prisma';
+import { categoryHref, imageUrl } from '@/lib/catalogue';
 
-export const dynamic = 'force-dynamic';
-
-export const metadata: Metadata = {
-	title: 'Boucherie Grenoble halal et artisanale',
-	description:
-		'B Market, boucherie halal près de Grenoble à Fontaine : viandes fraîches, découpe artisanale, préparations maison, traiteur halal et click-and-collect.',
-	keywords: LOCAL_SEO_KEYWORDS,
-	alternates: {
-		canonical: '/',
-	},
-};
+export const metadata = pageMetadata(
+	'/',
+	'Boucherie halal à Fontaine près de Grenoble',
+	'Découvrez B Market à Fontaine. Bœuf, agneau, volaille, découpes sur mesure et préparations maison. Réservez vos produits pour un retrait en boutique.',
+);
 
 export default async function Home() {
-	const [categories, reviews] = await Promise.all([
-		getFeaturedLandingCategories(),
-		getLandingReviews(),
-	]);
-
-	const localBusinessJsonLd = {
-		'@context': 'https://schema.org',
-		'@type': 'ButcherShop',
-		'@id': `${SITE_URL}/#b-market`,
-		name: BUSINESS_INFO.name,
-		legalName: BUSINESS_INFO.legalName,
-		alternateName: [BUSINESS_INFO.alternateName, 'Boucherie B Market'],
-		url: SITE_URL,
-		image: `${SITE_URL}/images/devanture-bmarket-hero.webp`,
-		logo: `${SITE_URL}/images/logo_bmarket`,
-		description:
-			'Boucherie halal artisanale près de Grenoble proposant viandes fraîches, découpes sur mesure, préparations maison, traiteur halal et click-and-collect.',
-		telephone: BUSINESS_INFO.phone,
-		email: BUSINESS_INFO.email,
-		priceRange: '€€',
-		address: {
-			'@type': 'PostalAddress',
-			streetAddress: BUSINESS_INFO.streetAddress,
-			postalCode: BUSINESS_INFO.postalCode,
-			addressLocality: BUSINESS_INFO.addressLocality,
-			addressRegion: BUSINESS_INFO.addressRegion,
-			addressCountry: BUSINESS_INFO.addressCountry,
-		},
-		areaServed: [
-			'Grenoble',
-			'Fontaine',
-			'Seyssinet-Pariset',
-			'Saint-Martin-d’Hères',
-			'Échirolles',
-			'Meylan',
-		],
-		openingHoursSpecification: [
-			{
-				'@type': 'OpeningHoursSpecification',
-				dayOfWeek: ['Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-				opens: '09:00',
-				closes: '13:00',
-			},
-			{
-				'@type': 'OpeningHoursSpecification',
-				dayOfWeek: ['Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-				opens: '15:00',
-				closes: '19:30',
-			},
-		],
-		sameAs: [
-			'https://www.instagram.com/bmarket_38/?hl=fr',
-			'https://www.facebook.com/boucherieimene/?locale=fr_FR',
-		],
-	};
-
+	const categories = await prisma.category
+		.findMany({
+			where: { featured: true, articles: { some: {} } },
+			orderBy: { name: 'asc' },
+			take: 5,
+			select: { id: true, name: true, image: true },
+		})
+		.catch(() => {
+			console.error('Rayons indisponibles.');
+			return [];
+		});
 	return (
-		<div className="min-h-screen">
-			<script
-				type="application/ld+json"
-				dangerouslySetInnerHTML={{
-					__html: JSON.stringify(localBusinessJsonLd).replace(/</g, '\\u003c'),
-				}}
-			/>
+		<>
+			<StructuredData data={localBusiness} />
 			<HeroSection />
-			<SectionSeparator variant="wave" />
-			<ServicesOverviewSection />
-			<SectionSeparator variant="diagonal" />
-			<WhyChooseUsSection />
-			<SectionSeparator variant="wave" />
-			<ProductsShowcaseSection categories={categories} />
-			<SectionSeparator variant="diagonal" />
-			<TestimonialsSection reviews={reviews} />
-			<SectionSeparator variant="wave" />
-			<CTASection />
-		</div>
+			{categories.length > 0 && (
+				<section
+					className="shop-width departments"
+					aria-labelledby="rayons">
+					<div className="flex items-center justify-between gap-2 mb-7">
+						<h2 id="rayons" className="shop-heading">
+							Nos rayons
+						</h2>
+						<Link className="shop-link" href="/products">
+							Tous les produits <ArrowRight size={18} aria-hidden />
+						</Link>
+					</div>
+					<div className="cuts-grid">
+						{categories.map(category => (
+							<Link
+								key={category.id}
+								href={categoryHref(category.name)}
+								className={
+									category.image?.includes(
+										'res.cloudinary.com/ddqrywesr/',
+									)
+										? 'cut with-banner'
+										: 'cut'
+								}>
+								<ShopImage
+									alt=""
+									src={imageUrl(category.image)}
+									fill
+									sizes="(max-width: 760px) 48vw, 22vw"
+									className="object-cover"
+								/>
+								<span>
+									{category.name.replace(/boeuf/i, 'Bœuf')}
+									<ArrowUpRight size={22} aria-hidden />
+								</span>
+							</Link>
+						))}
+					</div>
+				</section>
+			)}
+			<section className="shop-width chef-feature">
+				<div className="relative overflow-hidden rounded-lg aspect-[4/3]">
+					<Image
+						src="/images/viandes.png"
+						alt="Découpe de la viande derrière le comptoir de B Market à Fontaine"
+						fill
+						sizes="(min-width:768px) 48vw, 92vw"
+						className="object-cover"
+					/>
+				</div>
+				<div>
+					<h2 className="shop-heading">Au comptoir de B Market</h2>
+					<p>
+						Une épaule d’agneau à partager, un rôti à ficeler ou des
+						brochettes pour toute la famille ? Nos bouchers vous
+						conseillent sur le morceau, la quantité et la cuisson.
+					</p>
+					<Link className="shop-link" href="/recipes">
+						Parcourir les recettes <ArrowRight size={18} aria-hidden />
+					</Link>
+					<p>
+						Pour un mariage ou un repas d’entreprise, indiquez-nous le
+						nombre de convives et la date de votre réception.
+					</p>
+					<Link className="shop-link" href="/events#contact">
+						Demander un devis <ArrowRight size={18} aria-hidden />
+					</Link>
+				</div>
+			</section>
+		</>
 	);
 }

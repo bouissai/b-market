@@ -4,14 +4,12 @@ import { create } from 'zustand';
 
 type OrderStore = {
 	orders: orderDTO[];
-	ordersDetails: OrderDetailsDTO[];
 	orderDetails: OrderDetailsDTO | null;
 	isLoading: boolean;
 	isSubmitting: boolean;
 	error: string | null;
 	fetchOrders: () => Promise<void>;
 	fetchOrderDetails: (id: number) => Promise<void>;
-	fetchOrdersDetailsByUserId: (userId: string) => Promise<OrderDetailsDTO[]>;
 	addOrder: (newOrder: orderDTO) => void;
 	init: () => void;
 	updateOrder: (updatedOrder: orderDTO) => void;
@@ -33,7 +31,6 @@ type OrderStore = {
 
 export const useOrderStore = create<OrderStore>((set, get) => ({
 	orders: [],
-	ordersDetails: [],
 	orderDetails: null,
 	isLoading: true,
 	isSubmitting: false,
@@ -64,7 +61,7 @@ export const useOrderStore = create<OrderStore>((set, get) => ({
 	},
 
 	fetchOrderDetails: async id => {
-		set({ isLoading: true, error: null });
+		set({ isLoading: true, error: null, orderDetails: null });
 		try {
 			const response = await fetch(`/api/orders/${id}`);
 			if (!response.ok)
@@ -73,27 +70,6 @@ export const useOrderStore = create<OrderStore>((set, get) => ({
 			set({ orderDetails: data, isLoading: false }); // 🔥 Mise à jour globale du store
 		} catch {
 			set({ error: 'Commande introuvable', isLoading: false });
-		}
-	},
-
-	fetchOrdersDetailsByUserId: async userId => {
-		set({ isLoading: true, error: null });
-
-		try {
-			// ⚠️ Corrige l'URL
-			const response = await fetch(`/api/orders?userId=${userId}`);
-			const data = await response.json();
-
-			if (!response.ok) throw new Error(data.message);
-
-			set({ ordersDetails: data, isLoading: false });
-			return data;
-		} catch (error) {
-			set({
-				error: error instanceof Error ? error.message : 'Erreur inconnue',
-				isLoading: false,
-			});
-			return [];
 		}
 	},
 
@@ -117,7 +93,8 @@ export const useOrderStore = create<OrderStore>((set, get) => ({
 			});
 
 			if (!response.ok) {
-				throw new Error(await response.text());
+				const error = await response.json().catch(() => null);
+				throw new Error(error?.message ?? 'Enregistrement indisponible.');
 			}
 
 			const savedOrder = await response.json();

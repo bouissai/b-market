@@ -1,49 +1,144 @@
-import NextAuth from 'next-auth';
-import type { Adapter } from 'next-auth/adapters';
-import { PrismaAdapter } from '@auth/prisma-adapter';
-import { prisma } from '@/lib/prisma';
+import NextAuth, { AuthError } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
-import { signInSchema } from '@/types/user';
 import { compare } from 'bcryptjs';
+import { prisma } from '@/lib/prisma';
+import { signInSchema } from '@/types/user';
+import {
+	adminSessionSeconds,
+	customerSessionSeconds,
+	digest,
+	newSecret,
+	publicAccount,
+} from '@/lib/auth-security';
+
+class ExpiredSession extends Error {}
+
+// Même travail bcrypt pour une adresse inconnue. Ce hash ne donne accès à aucun compte.
+const invalidHash =
+	'$2b$12$DdQNGvdMPEqMxDXSZ.11Hu5CfybBqMDdTApPScYCkkGfRYpYt3/4i';
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
-    adapter: PrismaAdapter(prisma) as unknown as Adapter,
-	session: { strategy: 'jwt' },
+	trustHost:
+		process.env.NODE_ENV !== 'production' ||
+		Boolean(process.env.AUTH_URL || process.env.NEXTAUTH_URL),
+	session: { strategy: 'jwt', maxAge: customerSessionSeconds },
+	logger: {
+		error(error) {
+			if (
+				error instanceof AuthError &&
+				error.cause?.err instanceof ExpiredSession
+			)
+				return;
+			// Les causes détaillées peuvent contenir des identifiants ou une requête Prisma.
+			console.error(
+				'[auth]',
+				error instanceof AuthError ? error.type : error.name,
+			);
+		},
+	},
 	providers: [
 		Credentials({
-			name: 'Credentials',
 			credentials: { email: {}, password: {} },
 			authorize: async credentials => {
-				const validated = await signInSchema.parseAsync(credentials);
+				const parsed = signInSchema.safeParse(credentials);
+				if (!parsed.success) return null;
+				const { email, password } = parsed.data;
 				const user = await prisma.user.findFirst({
-					where: { email: validated.email },
+					where: { email: { equals: email, mode: 'insensitive' } },
+					select: {
+						id: true,
+						email: true,
+						emailVerified: true,
+						isAdmin: true,
+						password: true,
+					},
 				});
-				if (!user || !(await compare(validated.password, user.password))) {
-					throw new Error('Invalid credentials');
-				}
-				return {
-					...user,
-				};
+				const matches = await compare(
+					password,
+					user?.password || invalidHash,
+				);
+				if (
+					!matches ||
+					!user?.emailVerified ||
+					user.email.toLowerCase() !== email
+				)
+					return null;
+
+				const sid = newSecret();
+				const duration = user.isAdmin
+					? adminSessionSeconds
+					: customerSessionSeconds;
+				// La condition sur le hash empêche de créer une session après
+				// une réinitialisation concurrente du mot de passe.
+				await prisma.user.update({
+					where: {
+						id: user.id,
+						password: user.password,
+						emailVerified: { not: null },
+					},
+					data: {
+						sessions: {
+							deleteMany: { expires: { lte: new Date() } },
+							create: {
+								sessionToken: digest(sid),
+								expires: new Date(Date.now() + duration * 1000),
+							},
+						},
+					},
+					select: { id: true },
+				});
+				return { id: user.id, sid };
 			},
 		}),
 	],
 	callbacks: {
-		async jwt({ token, user }) {
-			if (user) {
-				token.user = user;
-			}
-			return token;
+		jwt({ token, user }) {
+			// Aucune donnée personnelle dans le cookie. Ignorer les anciennes
+			// sessions et toute donnée transmise par session.update().
+			const sid = user && 'sid' in user ? user.sid : token.sid;
+			return typeof sid === 'string' ? { sid } : null;
 		},
-		async session({ session, token }) {
-			if (token.user) {
-				// @ts-expect-error - NextAuth type limitation
-				session.user = token.user;
-			}
-			return session;
+		async session({ token }) {
+			if (typeof token.sid !== 'string') throw new Error('Session invalide');
+			const active = await prisma.session.findUnique({
+				where: {
+					sessionToken: digest(token.sid),
+					expires: { gt: new Date() },
+					user: { emailVerified: { not: null } },
+				},
+				select: {
+					createdAt: true,
+					expires: true,
+					user: { select: { ...publicAccount, isAdmin: true } },
+				},
+			});
+			// Auth.js efface alors le cookie et renvoie une session nulle.
+			if (!active) throw new ExpiredSession();
+			const { user, createdAt } = active;
+			// La limite courte s’applique aussi en cas de promotion après la connexion.
+			const expires = user.isAdmin
+				? new Date(
+						Math.min(
+							active.expires.getTime(),
+							createdAt.getTime() + adminSessionSeconds * 1000,
+						),
+					)
+				: active.expires;
+			if (expires.getTime() <= Date.now()) throw new ExpiredSession();
+			return {
+				user: { ...user, name: [user.firstname, user.lastname].join(' ') },
+				expires: expires.toISOString(),
+			};
 		},
 	},
-	pages: {
-		error: '/auth/error',  // Permet d'afficher une page d'erreur personnalisée
+	events: {
+		async signOut(event) {
+			if ('token' in event && typeof event.token?.sid === 'string') {
+				await prisma.session.deleteMany({
+					where: { sessionToken: digest(event.token.sid) },
+				});
+			}
+		},
 	},
-	trustHost: true,  // Permet d'ajouter l'hôte comme étant de confiance
+	pages: { signIn: '/auth', error: '/auth' },
 });

@@ -1,13 +1,15 @@
-import { CartGetDto, CartItem } from '@/types/cart';
 import { create } from 'zustand';
-import { ArticleGetDto } from '@/types/article';
-import type { BulkCartResult } from '@/types/recipe';
-import { getSession } from 'next-auth/react';
+import { z } from 'zod';
 import { toast } from '@/hooks/use-toast';
+import { identifier, quantity, totals } from '@/lib/reservation';
+import type { CartItem } from '@/types/cart';
+import type { ArticleGetDto } from '@/types/article';
+import type { BulkCartResult } from '@/types/recipe';
 
 export type CartMergeOption = 'merge' | 'db' | 'local';
-
+type Article = Partial<ArticleGetDto>;
 type CartStore = {
+	owner: string | null | undefined;
 	cartItems: CartItem[];
 	localCart: CartItem[];
 	remoteCart: CartItem[];
@@ -17,479 +19,306 @@ type CartStore = {
 	totalPrice: number;
 	showMergePopup: boolean;
 	loadingItems: Set<string>;
-
-	setShowMergePopup: (show: boolean) => void;
-	fetchCartItems: () => Promise<void>;
-	addCartItem: (newItem: Partial<ArticleGetDto>) => Promise<void>;
+	fetchCartItems: (owner?: string | null) => Promise<void>;
+	addCartItem: (newItem: Article) => Promise<void>;
 	addRecipeItems: (
-		items: Array<{ article: ArticleGetDto; quantity: number }>,
+		items: { article: ArticleGetDto; quantity: number }[],
 	) => Promise<BulkCartResult>;
-	removeFromCart: (item: Partial<ArticleGetDto>) => Promise<void>;
-	updateQuantity: (
-		item: Partial<ArticleGetDto>,
-		quantity: number,
+	removeFromCart: (item: Article) => Promise<void>;
+	updateQuantity: (item: Article, quantity: number) => Promise<void>;
+	handleMergeOption: (
+		option: CartMergeOption,
+		mergedCart: CartItem[],
 	) => Promise<void>;
-	handleMergeOption: (option: CartMergeOption, mergedCart: CartItem[]) => void;
 	clearCart: () => Promise<void>;
 };
 
+const cartLifetime = 30 * 24 * 60 * 60 * 1000;
+const itemsSchema = z
+	.array(
+		z.object({
+			quantity,
+			article: z.object({
+				id: identifier,
+				name: z.string().min(1),
+				unit: z.string(),
+				image: z.string().optional(),
+				price: z.number().finite().nonnegative(),
+			}),
+		}),
+	)
+	.max(100);
+
+function saveLocal(items: CartItem[]) {
+	try {
+		if (items.length)
+			localStorage.setItem(
+				'cart',
+				JSON.stringify({ items, expires: Date.now() + cartLifetime }),
+			);
+		else localStorage.removeItem('cart');
+	} catch {
+		toast({
+			title: 'Le navigateur ne permet pas de conserver le panier après cette visite.',
+		});
+	}
+}
+
+function loadLocal(): CartItem[] {
+	try {
+		const raw = localStorage.getItem('cart');
+		if (!raw) return [];
+		const data = JSON.parse(raw);
+		if (Array.isArray(data)) {
+			const items = itemsSchema.parse(data);
+			saveLocal(items);
+			return items;
+		}
+		if (typeof data.expires === 'number' && data.expires > Date.now())
+			return itemsSchema.parse(data.items);
+	} catch {
+		// Un stockage local désactivé ou corrompu ne doit pas bloquer le site.
+	}
+	saveLocal([]);
+	return [];
+}
+
+export function lineItems(items: CartItem[]) {
+	return items.map(item => ({
+		articleId: item.article.id!,
+		quantity: item.quantity,
+	}));
+}
+
+function cartState(cartItems: CartItem[]) {
+	const totalCartItems = cartItems.reduce(
+		(sum, item) => sum + item.quantity,
+		0,
+	);
+	const { total } = totals(
+		cartItems.map(item => ({
+			price: item.article.price!,
+			quantity: item.quantity,
+		})),
+	);
+	return {
+		cartItems,
+		totalCartItems,
+		totalPrice: total,
+		localCart: [],
+		remoteCart: [],
+		showMergePopup: false,
+		error: null,
+	};
+}
+
+async function request(path: string, method = 'GET', body?: object) {
+	const response = await fetch('/api/carts' + path, {
+		method,
+		cache: 'no-store',
+		...(body && {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(body),
+		}),
+	});
+	const data = await response.json().catch(() => null);
+	if (!response.ok || !data)
+		throw new Error(data?.message || 'Panier indisponible.');
+	return data;
+}
+
+function notifyError(error: unknown) {
+	const message =
+		error instanceof Error && !(error instanceof TypeError)
+			? error.message
+			: 'Le panier est indisponible. Réessayez.';
+	toast({ title: message, variant: 'destructive' });
+	return message;
+}
+
+async function replaceCart(userId: string, items: CartItem[]) {
+	const data = await request('/replace', 'PATCH', {
+		userId,
+		cartItems: lineItems(items),
+	});
+	saveLocal([]);
+	return data.cartItems as CartItem[];
+}
+
+let latestRequest = 0;
 export const useCartStore = create<CartStore>((set, get) => ({
-	cartItems: [],
-	localCart: [],
-	remoteCart: [],
-	isLoading: false,
-	error: null,
-	totalCartItems: 0,
-	totalPrice: 0,
-	showMergePopup: false,
+	...cartState([]),
+	owner: undefined,
+	isLoading: true,
 	loadingItems: new Set<string>(),
 
-	setShowMergePopup: show => set({ showMergePopup: show }),
-
-	fetchCartItems: async () => {
-		const setStoreState = set;
-		const session = await getSession();
-
-		// Chargement du panier local une seule fois
-		const localCart = getLocalCart();
-
-		if (session) {
-			const response = await fetch(`/api/carts/${session.user?.id}`);
-			const remoteCart: CartGetDto = await response.json();
-
-			switch (response.status) {
-				case 401:
-					toast({
-						title: 'Accès non autorisé',
-						description: 'Accès non autorisé pour cet utilisateur',
-						variant: 'destructive',
-					});
-					return;
-				case 404:
-					toast({
-						title: 'Panier introuvable',
-						description: 'Panier introuvable pour cet utilisateur',
-						variant: 'destructive',
-					});
-					return;
-				case 500:
-					toast({
-						title: 'Erreur serveur',
-						description:
-							'Erreur serveur lors de la récupération du panier',
-						variant: 'destructive',
-					});
-					return;
+	fetchCartItems: async (owner = get().owner) => {
+		if (owner === undefined) return;
+		const token = ++latestRequest;
+		if (owner !== get().owner)
+			set({
+				...cartState([]),
+				owner,
+				isLoading: true,
+				loadingItems: new Set(),
+			});
+		const local = loadLocal();
+		try {
+			if (!owner) {
+				set(cartState(local));
+				return;
 			}
-
-			if (localCart.length > 0) {
-				if (remoteCart.cartItems.length > 0) {
-					setStoreState({
-						showMergePopup: true,
-						localCart,
-						remoteCart: remoteCart.cartItems,
-					});
-					return; // Conflit détecté
-				} else {
-					await overwriteRemoteCart(localCart);
-					localStorage.removeItem('cart');
-					return;
-				}
-			}
-			// Aucun conflit détecté, mise à jour avec le panier distant
-			const { totalCartItems, totalPrice } = calculateTotals(
-				remoteCart.cartItems,
+			const { cartItems: remote } = await request(
+				'/' + encodeURIComponent(owner),
 			);
-			setStoreState({
-				cartItems: remoteCart.cartItems,
-				totalCartItems,
-				totalPrice,
-				localCart: [],
-				remoteCart: [],
-			});
-		} else {
-			// Aucun utilisateur connecté, utilisation du panier local
-			const { totalCartItems, totalPrice } = calculateTotals(localCart);
-			setStoreState({
-				cartItems: localCart,
-				totalCartItems,
-				totalPrice,
-				localCart: [],
-				remoteCart: [],
-			});
-		}
-	},
-
-	addCartItem: async newItem => {
-		const { cartItems, updateQuantity } = get();
-
-		// Vérifie si l'article est déjà dans le panier
-		const existingItem = cartItems.find(
-			item => item.article.id === newItem.id,
-		);
-
-		if (existingItem) {
-			// 🔁 L'article est déjà là → on incrémente la quantité
-			await updateQuantity(newItem, existingItem.quantity + 1);
-			return;
-		} else {
-			await updateQuantity(newItem, 1);
-			return;
-		}
-	},
-
-	addRecipeItems: async items => {
-		const result: BulkCartResult = {
-			added: [],
-			skipped: [],
-			errors: [],
-		};
-
-		if (items.length === 0) return result;
-
-		const session = await getSession();
-
-		if (session) {
-			const response = await fetch('/api/carts/items/bulk', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					items: items.map(i => ({
-						articleId: i.article.id,
-						quantity: i.quantity,
-					})),
-				}),
-			});
-
-			if (!response.ok) {
-				const data = await response.json().catch(() => ({}));
-				toast({
-					title: 'Erreur',
-					description:
-						data.message || 'Erreur lors de l\'ajout au panier',
-					variant: 'destructive',
-				});
-				for (const item of items) {
-					result.errors.push({
-						articleId: item.article.id,
-						reason: data.message || 'Erreur serveur',
-					});
-				}
-				return result;
-			}
-
-			const bulkResult = (await response.json()) as BulkCartResult;
-			await get().fetchCartItems();
-			return bulkResult;
-		}
-
-		const localCart = getLocalCart();
-		const updatedCart = [...localCart];
-
-		for (const item of items) {
-			const existingIndex = updatedCart.findIndex(
-				c => c.article.id === item.article.id,
-			);
-
-			if (existingIndex >= 0) {
-				const newQty = updatedCart[existingIndex].quantity + item.quantity;
-				if (newQty > 99) {
-					result.errors.push({
-						articleId: item.article.id,
-						reason: 'Quantité maximale dépassée (99)',
-					});
-					continue;
-				}
-				updatedCart[existingIndex] = {
-					...updatedCart[existingIndex],
-					quantity: newQty,
-				};
-			} else {
-				if (item.quantity > 99) {
-					result.errors.push({
-						articleId: item.article.id,
-						reason: 'Quantité maximale dépassée (99)',
-					});
-					continue;
-				}
-				updatedCart.push({
-					article: item.article,
-					quantity: item.quantity,
-				});
-			}
-
-			result.added.push({
-				articleId: item.article.id,
-				name: item.article.name,
-				quantity: item.quantity,
-			});
-		}
-
-		syncCartToLocalStorage(updatedCart);
-		const { totalCartItems, totalPrice } = calculateTotals(updatedCart);
-		set({ cartItems: updatedCart, totalCartItems, totalPrice });
-
-		return result;
-	},
-
-	updateQuantity: async (item, quantity) => {
-		if (quantity <= 0) {
-			await get().removeFromCart(item);
-			return;
-		}
-		set(state => ({
-			loadingItems: new Set([...state.loadingItems, item.id!]),
-		}));
-
-		const session = await getSession();
-
-		if (session) {
-			const response = await fetch('/api/carts/items', {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json',
-				},
-				body: JSON.stringify({
-					articleId: item.id,
-					quantity,
-					userId: session.user?.id,
-				}),
-			});
-			if (!response.ok) {
-				const errorMessages = {
-					400: 'Quantité invalide ou article introuvable',
-					403: 'Action pas autorisée pour cet utilisateur',
-					500: 'Erreur serveur lors de la mise à jour du panier',
-				};
-				toast({
-					title: 'Erreur',
-					description:
-						errorMessages[
-							response.status as keyof typeof errorMessages
-						] || 'Erreur inconnue',
-					variant: 'destructive',
+			if (token !== latestRequest) return;
+			if (local.length && remote.length) {
+				set({
+					...cartState(remote),
+					showMergePopup: true,
+					localCart: local,
+					remoteCart: remote,
 				});
 				return;
 			}
-		} else {
-			// Mise à jour côté local
-			const localCart = getLocalCart();
-			let itemFound = false;
+			const items = local.length ? await replaceCart(owner, local) : remote;
+			if (token === latestRequest) set(cartState(items));
+		} catch (error) {
+			if (token === latestRequest) set({ error: notifyError(error) });
+		} finally {
+			if (token === latestRequest) set({ isLoading: false });
+		}
+	},
 
-			const updatedCart = localCart.map(cartItem => {
-				if (cartItem.article.id === item.id) {
-					itemFound = true;
-					return { ...cartItem, quantity }; // Met à jour la quantité
+	handleMergeOption: async (option, merged) => {
+		const { owner, remoteCart, localCart } = get();
+		if (!owner) return;
+		try {
+			const items =
+				option === 'db'
+					? remoteCart
+					: await replaceCart(
+							owner,
+							option === 'local' ? localCart : merged,
+						);
+			if (option === 'db') saveLocal([]);
+			if (owner === get().owner) set(cartState(items));
+		} catch (error) {
+			notifyError(error);
+		}
+	},
+
+	addCartItem: async article => {
+		const previous = get().cartItems.find(
+			line => line.article.id === article.id,
+		);
+		await get().updateQuantity(article, (previous?.quantity ?? 0) + 1);
+	},
+
+	addRecipeItems: async items => {
+		const result: BulkCartResult = { added: [], skipped: [], errors: [] };
+		if (!items.length) return result;
+		const { owner, cartItems } = get();
+		try {
+			if (owner === undefined || get().isLoading)
+				throw new Error('Panier en cours de chargement.');
+			if (owner) {
+				const added = await request('/items/bulk', 'POST', {
+					items: lineItems(items),
+				});
+				if (get().owner === owner) await get().fetchCartItems();
+				return added;
+			}
+			const updated = new Map(
+				cartItems.map(item => [item.article.id, item]),
+			);
+			for (const item of items) {
+				const articleId = item.article.id;
+				const count =
+					(updated.get(articleId)?.quantity ?? 0) + item.quantity;
+				if (
+					!quantity.safeParse(count).success ||
+					(!updated.has(articleId) && updated.size >= 100)
+				) {
+					result.errors.push({
+						articleId,
+						reason: 'Quantité maximale dépassée.',
+					});
+					continue;
 				}
-				return cartItem; // Garde les autres articles inchangés
-			});
-
-			if (!itemFound) {
-				// Ajoute l'article à la fin si non trouvé
-				updatedCart.push({
-					article: item,
-					quantity,
+				updated.set(articleId, { ...item, quantity: count });
+				result.added.push({
+					articleId,
+					name: item.article.name,
+					quantity: item.quantity,
 				});
 			}
-
-			syncCartToLocalStorage(updatedCart);
-		}
-		set(state => {
-			const newLoadingItems = new Set(state.loadingItems);
-			newLoadingItems.delete(item.id!);
-			return { loadingItems: newLoadingItems };
-		});
-		await get().fetchCartItems();
-	},
-
-	removeFromCart: async item => {
-		const session = await getSession();
-
-		if (session) {
-			const response = await fetch(`/api/carts/items`, {
-				method: 'DELETE',
-				body: JSON.stringify({
-					articleId: item.id,
-					userId: session.user?.id,
-				}),
+			const next = [...updated.values()];
+			saveLocal(next);
+			set(cartState(next));
+		} catch (error) {
+			result.errors.push({
+				articleId: items[0].article.id,
+				reason: notifyError(error),
 			});
-			switch (response.status) {
-				case 200:
-					toast({
-						title: 'Article supprimé',
-						description: 'Article supprimé du panier avec succès',
-					});
-					break;
-				case 400:
-					toast({
-						title: 'Erreur lors de la suppression',
-						description: 'Article introuvable ou erreur de session',
-						variant: 'destructive',
-					});
-					break;
-				case 403:
-					toast({
-						title: 'Erreur de session',
-						description: 'Action pas autorisée pour cet utilisateur',
-						variant: 'destructive',
-					});
-					break;
-				case 500:
-					toast({
-						title: 'Erreur serveur',
-						description:
-							"Une erreur est survenue lors de la suppression de l'article",
-						variant: 'destructive',
-					});
-					break;
-				default:
-					break;
-			}
-		} else {
-			const updatedCart = getLocalCart().filter(
-				cartItem => cartItem.article.id !== item.id,
-			);
-			syncCartToLocalStorage(updatedCart);
 		}
-		await get().fetchCartItems();
+		return result;
 	},
+
+	updateQuantity: async (article, count) => {
+		const { owner, cartItems, loadingItems, isLoading } = get();
+		const articleId = article.id;
+		if (!articleId || loadingItems.has(articleId)) return;
+		if (owner === undefined || isLoading) {
+			toast({
+				title: 'Panier en cours de chargement. Réessayez dans un instant.',
+			});
+			return;
+		}
+		if (count !== 0 && !quantity.safeParse(count).success) {
+			toast({ title: 'Choisissez une quantité comprise entre 1 et 99.' });
+			return;
+		}
+		set({ loadingItems: new Set([...loadingItems, articleId]) });
+		try {
+			if (owner) {
+				await request('/items', count ? 'POST' : 'DELETE', {
+					userId: owner,
+					articleId,
+					...(count && { quantity: count }),
+				});
+				if (owner === get().owner) await get().fetchCartItems();
+			} else {
+				const updated = new Map(
+					cartItems.map(item => [item.article.id, item]),
+				);
+				if (count) updated.set(articleId, { article, quantity: count });
+				else updated.delete(articleId);
+				if (updated.size > 100)
+					throw new Error('Le panier contient déjà 100 références.');
+				const next = [...updated.values()];
+				saveLocal(next);
+				set(cartState(next));
+			}
+		} catch (error) {
+			notifyError(error);
+		} finally {
+			const loading = new Set(get().loadingItems);
+			loading.delete(articleId);
+			set({ loadingItems: loading });
+		}
+	},
+
+	removeFromCart: article => get().updateQuantity(article, 0),
 
 	clearCart: async () => {
-		const session = await getSession();
-
-		if (session) {
-			const response = await fetch(`/api/carts`, {
-				method: 'DELETE',
-				body: JSON.stringify({
-					userId: session.user?.id,
-				}),
-			});
-
-			switch (response.status) {
-				case 200:
-					toast({
-						title: 'Panier vidé',
-						description: 'Le panier a été vidé avec succès',
-					});
-					break;
-				case 400:
-					toast({
-						title: 'Erreur lors de la suppression',
-						description: 'Panier introuvable',
-						variant: 'destructive',
-					});
-					break;
-				case 403:
-					toast({
-						title: 'Erreur de session',
-						description: 'Action pas autorisée pour cet utilisateur',
-						variant: 'destructive',
-					});
-					break;
-				case 500:
-					toast({
-						title: 'Erreur serveur',
-						description:
-							'Une erreur est survenue lors de la suppression du panier',
-						variant: 'destructive',
-					});
-					break;
-				default:
-					break;
-			}
-		} else {
-			localStorage.removeItem('cart');
+		const { owner } = get();
+		try {
+			if (owner) await request('', 'DELETE', { userId: owner });
+			else saveLocal([]);
+			if (owner === get().owner) set(cartState([]));
+		} catch (error) {
+			notifyError(error);
 		}
-		await get().fetchCartItems();
-	},
-
-	handleMergeOption: async (
-		option: CartMergeOption,
-		mergedCarts: CartItem[],
-	) => {
-		switch (option) {
-			case 'merge':
-			try {
-				await overwriteRemoteCart(mergedCarts);
-			} catch (error: unknown) {
-					toast({
-						title: 'Erreur lors de la mise à jour du panier',
-						description: error instanceof Error ? error.message : String(error),
-						variant: 'destructive',
-					});
-				}
-				break;
-			case 'db':
-				set({ cartItems: get().remoteCart });
-				break;
-			case 'local':
-			try {
-				await overwriteRemoteCart(getLocalCart());
-			} catch (error: unknown) {
-					toast({
-						title: 'Erreur lors de la mise à jour du panier',
-						description: error instanceof Error ? error.message : String(error),
-						variant: 'destructive',
-					});
-				}
-				break;
-			default:
-				break;
-		}
-		localStorage.removeItem('cart');
-		await get().fetchCartItems();
-		set({ showMergePopup: false });
 	},
 }));
-
-// Utilities
-const getLocalCart = (): CartItem[] => {
-	if (typeof window === 'undefined') return [];
-	return JSON.parse(localStorage.getItem('cart') || '[]');
-};
-
-const syncCartToLocalStorage = (cartItems: CartItem[]) => {
-	localStorage.setItem('cart', JSON.stringify(cartItems));
-};
-
-const calculateTotals = (cartItems: CartItem[]) => {
-	const totalCartItems = cartItems.length;
-	const totalPrice = cartItems.reduce(
-		(sum, item) => sum + (item.article.price ?? 0) * item.quantity,
-		0,
-	);
-	return { totalCartItems, totalPrice };
-};
-
-const overwriteRemoteCart = async (newCartItems: CartItem[]): Promise<void> => {
-	const session = await getSession();
-
-	if (!session) {
-		console.error(
-			"Utilisateur non connecté. Impossible d'écraser le panier.",
-		);
-		toast({
-			title: 'Erreur lors du remplacement du panier connecté',
-			description: 'Connectez-vous pour écraser le panier.',
-			variant: 'destructive',
-		});
-		return;
-	}
-
-	const response = await fetch(`/api/carts/replace`, {
-		method: 'PATCH',
-		body: JSON.stringify({
-			userId: session.user?.id,
-			cartItems: newCartItems,
-		}),
-	});
-
-	if (!response.ok) {
-		throw { message: response.statusText, status: response.status };
-	}
-
-	toast({
-		title: 'Panier mis à jour',
-		description: 'Le panier a été mis à jour avec succès',
-	});
-};

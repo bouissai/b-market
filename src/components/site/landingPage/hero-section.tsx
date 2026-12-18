@@ -1,41 +1,84 @@
-import { Button } from '@/components/ui/button';
-import { ArrowRight } from 'lucide-react';
+import {
+	ArrowRight,
+	Clock3,
+	MapPin,
+	Navigation,
+	ShoppingBag,
+} from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { BUSINESS_INFO, MAP_LINK } from '@/lib/site-seo';
+import { OpeningStatus } from '../opening-status';
 
 export function HeroSection() {
-  return (
-    <section className="relative h-screen flex items-center justify-center overflow-hidden">
-      <div className="absolute inset-0 z-0">
-        <Image
-          src="/images/devanture-bmarket-hero.webp"
-          alt="Viande premium"
-          fill
-          className="object-cover opacity-40"
-          sizes="100vw"
-          quality={50}
-          priority
-          fetchPriority="high"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/70 to-background" />
-      </div>
-
-      <div className="relative z-10 container mx-auto px-6 text-center">
-        <h1 className="font-sans text-5xl md:text-7xl lg:text-8xl font-light text-foreground tracking-tight leading-[1.1] mb-8 text-balance">
-          <span className="text-accent">Boucherie halal </span>
-          à Grenoble
-        </h1>
-        <p className="text-lg md:text-xl text-muted-foreground font-light max-w-2xl mx-auto mb-12 leading-relaxed">
-          Découvrez B Market à Fontaine, votre boucherie artisanale près de Grenoble pour viandes fraîches, découpes
-          sur mesure, préparations maison et click-and-collect.
-        </p>
-        <Button asChild size="lg" variant="accent">
-          <Link href="/products" className="flex items-center gap-2">
-            Commander maintenant
-            <ArrowRight className="w-5 h-5" />
-          </Link>
-        </Button>
-      </div>
-    </section>
-  );
+	return (
+		<>
+			<section className="butcher-hero">
+				<Image
+					src="/images/cote-de-boeuf.webp"
+					alt=""
+					fill
+					preload
+					sizes="100vw"
+					quality={85}
+					className="object-cover"
+				/>
+				<div className="shop-width relative">
+					<div className="hero-location">
+						<MapPin size={17} aria-hidden />
+						Fontaine, près de Grenoble
+					</div>
+					<h1>
+						Votre boucherie
+						<br />
+						halal artisanale
+					</h1>
+					<p>
+						Viandes fraîches, découpes sur mesure et préparations maison.
+						Réservez en ligne et retirez vos produits chez B Market.
+					</p>
+					<div className="flex flex-wrap gap-3 sm:gap-4">
+						<Link className="shop-button" href="/products">
+							Nos produits <ArrowRight size={19} aria-hidden />
+						</Link>
+						<a
+							className="shop-button outline-button"
+							href={MAP_LINK}
+							target="_blank"
+							rel="noopener noreferrer">
+							<Navigation size={17} aria-hidden />
+							Nous trouver
+						</a>
+					</div>
+				</div>
+			</section>
+			<div className="shop-strip">
+				<div className="shop-width">
+					<Link href="/contact#horaires">
+						<Clock3 aria-hidden />
+						<div>
+							<strong>
+								<OpeningStatus initial={new Date().toISOString()} />
+							</strong>
+							<span>Du mardi au dimanche</span>
+						</div>
+					</Link>
+					<a href={MAP_LINK} target="_blank" rel="noopener noreferrer">
+						<MapPin aria-hidden />
+						<div>
+							<strong>{BUSINESS_INFO.streetAddress}</strong>
+							<span>38600 Fontaine</span>
+						</div>
+					</a>
+					<Link href="/faq#retrait">
+						<ShoppingBag aria-hidden />
+						<div>
+							<strong>Click &amp; Collect</strong>
+							<span>Retrait et paiement en boutique</span>
+						</div>
+					</Link>
+				</div>
+			</div>
+		</>
+	);
 }

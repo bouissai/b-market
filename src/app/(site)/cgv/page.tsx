@@ -1,0 +1,187 @@
+import { CGV_VERSION, getLegalDetails } from '@/lib/legal';
+import { BUSINESS_INFO, pageMetadata } from '@/lib/site-seo';
+import Link from 'next/link';
+import {
+	LegalDocument,
+	Mediation,
+	ShopContact,
+} from '../mentions-legales/legal-document';
+
+export const dynamic = 'force-dynamic';
+
+const title = 'Conditions de réservation et de vente';
+export const metadata = pageMetadata(
+	'/cgv',
+	title,
+	'Comment réserver sans engagement chez B Market, connaître le prix au poids, retirer vos produits à Fontaine et exercer vos garanties.',
+);
+
+export default function ConditionsPage() {
+	const { producerId } = getLegalDetails();
+	const version = new Intl.DateTimeFormat('fr-FR', {
+		dateStyle: 'long',
+		timeZone: 'UTC',
+	}).format(new Date(CGV_VERSION));
+
+	return (
+		<LegalDocument
+			title={title}
+			intro="La réservation est gratuite et sans obligation d’achat. Vous décidez sur place des produits que vous achetez et vous réglez en boutique.">
+			<p className="text-sm">
+				Version du <time dateTime={CGV_VERSION}>{version}</time>
+			</p>
+			<section>
+				<h2>La boutique</h2>
+				<p>
+					Ces conditions s’adressent aux particuliers qui utilisent le site
+					de B Market pour demander une mise de côté en vue d’un achat en
+					magasin. La société {BUSINESS_INFO.legalName}, immatriculée sous
+					le numéro {BUSINESS_INFO.rcs}, assure ce service en français.
+				</p>
+				<ShopContact />
+				{producerId && (
+					<p className="mt-3">Identifiant unique REP — {producerId}</p>
+				)}
+				<p className="mt-3">
+					Le formulaire <Link href="/events">traiteur et événements</Link>{' '}
+					permet uniquement de demander un devis. Les conditions d’une
+					prestation éventuelle sont précisées dans ce devis.
+				</p>
+			</section>
+			<section>
+				<h2>Demander une réservation</h2>
+				<ol className="list-decimal space-y-3 pl-5">
+					<li>
+						Choisissez vos <Link href="/products">produits</Link> et leurs
+						quantités. Connectez-vous pour transmettre votre demande.
+					</li>
+					<li>
+						Vérifiez le panier, les réductions éventuelles, le montant
+						estimé et vos coordonnées. Corrigez-les si nécessaire, puis
+						indiquez avoir lu ces conditions et envoyez votre demande.
+					</li>
+					<li>
+						Retrouvez la référence et le suivi dans votre{' '}
+						<Link href="/order-history">historique</Link>.
+						L’enregistrement de la demande ne garantit pas la
+						disponibilité des articles. Attendez la confirmation de la
+						boutique avant de vous déplacer.
+					</li>
+				</ol>
+				<p className="mt-3">
+					Vous pouvez annuler une demande en attente depuis l’historique.
+					Pour modifier votre sélection ou annuler après confirmation,
+					contactez la boutique. Vous restez libre de renoncer à l’achat
+					sans frais jusqu’à la vente en magasin.
+				</p>
+			</section>
+			<section>
+				<h2>Prix et retrait à Fontaine</h2>
+				<p>
+					Les prix sont affichés en euros, toutes taxes comprises, selon
+					l’unité indiquée pour chaque produit. Le panier présente une
+					estimation tenant compte des quantités et du code promotionnel
+					validé. Pour un morceau vendu au poids, le prix final dépend du
+					poids net réellement pesé et du prix au kilo.
+				</p>
+				<p>
+					Le retrait a lieu au {BUSINESS_INFO.address}, à l’horaire convenu
+					avec l’équipe. Il n’y a ni frais de retrait ni livraison à
+					domicile par ce service. Vérifiez les produits proposés, leur
+					origine, leur composition, les allergènes, les quantités, les
+					remises et le total TTC avant de décider de l’achat. Aucun
+					remplacement ne vous est imposé.
+				</p>
+				<p>
+					La vente est conclue et payée à la caisse, par carte bancaire ou
+					en espèces dans les limites légales. Aucun paiement ni acompte
+					n’est demandé sur le site. Le droit de rétractation de quatorze
+					jours prévu pour les ventes à distance ne s’applique pas à cet
+					achat en magasin. Vos garanties légales demeurent.
+				</p>
+			</section>
+			<section>
+				<h2>Informations alimentaires et conservation</h2>
+				<p>
+					Les informations peuvent changer selon le lot ou la préparation.
+					En cas de doute, demandez à l’équipe les informations écrites sur
+					les ingrédients, les allergènes et l’origine avant votre achat.
+					L’absence de mention sur le site ne signifie pas qu’un produit
+					est exempt d’allergènes.
+				</p>
+				<p>
+					Respectez la chaîne du froid, les consignes de conservation et la
+					date limite indiquée. Si un produit vous paraît impropre à la
+					consommation, ne le consommez pas. Prévenez la boutique et
+					conservez si possible le justificatif d’achat et l’étiquette du
+					lot.
+				</p>
+			</section>
+			<section
+				className="rounded-lg border border-foreground/30 p-5 sm:p-7"
+				id="garanties">
+				<h2>Garanties légales</h2>
+				<p>
+					Pour exercer vos droits, contactez directement le vendeur{' '}
+					{BUSINESS_INFO.legalName}.
+				</p>
+				<ShopContact />
+				<p className="mt-3">
+					<strong>Conformité.</strong> Le vendeur répond des défauts
+					présents à la remise du produit qui se manifestent dans les deux
+					ans. En principe, vous avez seulement à établir le défaut. La
+					présomption d’antériorité peut être écartée par preuve contraire
+					ou si elle est incompatible avec la nature du bien ou du défaut.
+					Ce délai légal ne prolonge pas la durée de conservation des
+					aliments.
+				</p>
+				<p>
+					La mise en conformité, par réparation ou remplacement selon ce
+					que permet le produit, est gratuite. Elle doit intervenir dans
+					les trente jours de votre demande et sans inconvénient majeur. La
+					garantie est suspendue pendant l’immobilisation du bien. Une
+					réparation la prolonge de six mois. Si le vendeur remplace le
+					bien alors que vous aviez choisi la réparation, un nouveau délai
+					de garantie court.
+				</p>
+				<p>
+					En cas de refus, de dépassement de ce délai, d’inconvénient
+					majeur ou d’échec de la mise en conformité, vous pouvez demander
+					une réduction du prix ou, sauf défaut mineur, rendre le bien
+					contre remboursement. Un défaut suffisamment grave ouvre
+					immédiatement ces recours. Un vendeur faisant obstacle à la
+					garantie de mauvaise foi risque une amende civile allant jusqu’à
+					300 000 €, voire 10 % de son chiffre d’affaires annuel moyen.
+				</p>
+				<p>
+					<strong>Vices cachés.</strong> Si un défaut caché lors de la
+					vente rend le produit impropre à son usage ou en diminue
+					fortement l’utilité, vous disposez de deux ans après sa
+					découverte pour agir. Vous pouvez conserver le produit avec une
+					réduction du prix ou le restituer contre remboursement intégral.
+				</p>
+				<p className="text-sm">
+					Articles L. 217-1 à L. 217-32 et L. 241-5 du Code de la
+					consommation, articles 1641 à 1649 du Code civil.{' '}
+					<a href="https://www.legifrance.gouv.fr/eli/decret/2022/6/29/2022-946/jo/texte">
+						Consulter le texte réglementaire sur les garanties
+					</a>
+					.
+				</p>
+			</section>
+			<Mediation />
+			<section>
+				<h2>Données personnelles</h2>
+				<p>
+					Retrouvez les{' '}
+					<Link href="/mentions-legales">mentions légales</Link> et la{' '}
+					<Link href="/politique-confidentialite">
+						politique de confidentialité
+					</Link>{' '}
+					pour connaître l’utilisation de vos coordonnées et exercer vos
+					droits.
+				</p>
+			</section>
+		</LegalDocument>
+	);
+}

@@ -1,39 +1,60 @@
-import { AnimatedSection } from '@/components/site/animations/animated-section';
 import { ContactForm } from '@/components/site/contact/contact-form';
-import ContactInfo from '@/components/site/contact/contact-info';
-import { MapComponent } from '@/components/site/map-component';
+import { OpeningStatus } from '@/components/site/opening-status';
+import {
+	BUSINESS_INFO,
+	MAP_LINK,
+	pageMetadata,
+	PHONE_LINK,
+} from '@/lib/site-seo';
+import { Navigation, Mail, Phone } from 'lucide-react';
+
+export const metadata = pageMetadata(
+	'/contact',
+	'Horaires et accès à la boucherie de Fontaine',
+	'Retrouvez B Market au 39 bis avenue du Vercors à Fontaine. Horaires, itinéraire, téléphone et formulaire de contact de votre boucherie près de Grenoble.',
+);
 
 export default function ContactPage() {
 	return (
-		<>
-			<header>
-				<div className="container mx-auto px-6 py-12 md:py-10">
-					<h1 className="font-sans text-4xl md:text-6xl lg:text-7xl font-light text-foreground text-center tracking-tight leading-tight">
-						Contactez-nous
-					</h1>
-					<p className="text-muted-foreground text-center mt-4 md:mt-6 text-base md:text-lg max-w-2xl mx-auto font-light tracking-wide">
-						Nous sommes à votre disposition pour répondre à toutes vos
-						questions concernant nos produits et services.
+		<div className="shop-width grid gap-10 lg:grid-cols-2 py-12 md:py-20">
+			<div className="space-y-7">
+				<h1 className="shop-heading">Nous contacter</h1>
+				<p className="max-w-md leading-relaxed">
+					Un conseil de cuisson, une découpe particulière ou une question
+					sur votre retrait ? Contactez nos bouchers à Fontaine.
+				</p>
+				<div className="grid gap-3 justify-items-start">
+					<a href={PHONE_LINK} className="shop-link">
+						<Phone size={18} />
+						{BUSINESS_INFO.phone}
+					</a>
+					<a href={'mailto:' + BUSINESS_INFO.email} className="shop-link">
+						<Mail size={18} />
+						{BUSINESS_INFO.email}
+					</a>
+				</div>
+				<section id="horaires" className="space-y-3">
+					<h2 className="text-xl font-bold">Horaires habituels</h2>
+					<OpeningStatus initial={new Date().toISOString()} />
+					<p>
+						Du mardi au dimanche de 9 h à 13 h et de 15 h à 19 h 30.
+						<br />
+						Fermé le lundi. Les jours fériés, appelez avant de venir.
 					</p>
-				</div>
-			</header>
-			<div className="mb-20">
-				<div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mx-8">
-					<AnimatedSection>
-						<ContactInfo />
-					</AnimatedSection>
-					<AnimatedSection delay={200}>
-						<ContactForm />
-					</AnimatedSection>
-				</div>
-				<div className='p-8'>
-					<AnimatedSection>
-						<div className="relative h-[300px] lg:h-[400px] bg-muted/30 rounded-lg overflow-hidden border border-border/30 shadow-2xl">
-							<MapComponent></MapComponent>
-						</div>
-					</AnimatedSection>
+				</section>
+				<div>
+					<p className="font-bold mb-4">{BUSINESS_INFO.address}</p>
+					<a
+						className="shop-button"
+						href={MAP_LINK}
+						target="_blank"
+						rel="noopener noreferrer">
+						<Navigation size={18} />
+						Itinéraire sur Google Maps
+					</a>
 				</div>
 			</div>
-		</>
+			<ContactForm />
+		</div>
 	);
 }

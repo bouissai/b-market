@@ -1,9 +1,13 @@
+import { requireAdmin } from '@/lib/auth-guards';
 import { calculateDateRanges } from "@/lib/helpers/dateRangeHelper";
 import { StatsService } from "@/services/statsService";
 import { StatsPeriod, StatsResponse } from "@/types/stats";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
+    const adminCheck = await requireAdmin();
+    if (adminCheck instanceof NextResponse) return adminCheck;
+
     try {
 
         const { searchParams } = new URL(req.url);

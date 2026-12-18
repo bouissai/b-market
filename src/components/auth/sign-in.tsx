@@ -1,137 +1,102 @@
 'use client';
+
+import { useState } from 'react';
+import { signIn } from 'next-auth/react';
 import { Button } from '@/components/ui/button';
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from '@/components/ui/card';
-import {
-	Form,
-	FormControl,
-	FormField,
-	FormItem,
-	FormLabel,
-	FormMessage,
-} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useToast } from '@/hooks/use-toast';
-import { useAuthStore } from '@/store/useAuthStore';
-import { signInSchema } from '@/types/user';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
-import type { z } from 'zod';
-import { useCartStore } from '@/store/useCartStore';
+import { Label } from '@/components/ui/label';
+import { accountRequest } from './account-request';
 
-const SignIn = () => {
-	const router = useRouter();
-	const { toast } = useToast();
-	const {
-		signIn,
-		isSubmitting,
-		error,
-		setError,
-		redirectPath,
-		setRedirectPath,
-	} = useAuthStore();
-	const { fetchCartItems } = useCartStore(); // 👈 dans le composant SignIn
+export default function SignIn() {
+	const [reset, setReset] = useState(false);
+	const [busy, setBusy] = useState(false);
+	const [message, setMessage] = useState('');
 
-	const form = useForm<z.infer<typeof signInSchema>>({
-		resolver: zodResolver(signInSchema),
-		defaultValues: {
-			email: '',
-			password: '',
-		},
-	});
-
-	const handleSubmit = async (data: z.infer<typeof signInSchema>) => {
+	async function submit(event: React.FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		const data = new FormData(event.currentTarget);
+		const email = data.get('email');
+		setMessage('');
+		setBusy(true);
 		try {
-			setError(null);
-			const success = await signIn(data);
-			if (success) {
-				await fetchCartItems(); // 👈 fetch les articles du panier
-				toast({ title: 'Connecté avec succès' });
-
-				const redirectTo = redirectPath || '/';
-				setRedirectPath(null); // Nettoyer après utilisation
-				router.replace(redirectTo);
-			} else {
-				toast({
-					title: "Erreur d'authentification",
-					description: error,
-					variant: 'destructive',
+			if (reset) {
+				const result = await accountRequest('/api/auth/reset-password', {
+					email,
 				});
+				setMessage(result.message);
+				return;
 			}
-		} catch (error) {
-			setError('Une erreur est survenue lors de la connexion');
-			console.error('Sign in error:', error);
+			const result = await signIn('credentials', {
+				email,
+				password: data.get('password'),
+				redirect: false,
+			});
+			if (!result?.ok || result.error) {
+				setMessage(
+					'Adresse ou mot de passe incorrect, ou compte à activer.',
+				);
+			}
+		} catch {
+			setMessage(
+				'Connexion impossible pour le moment. Réessayez dans quelques minutes.',
+			);
+		} finally {
+			setBusy(false);
 		}
-	};
+	}
 
 	return (
-		<Card className="border shadow-sm">
-			<CardHeader className="pb-4">
-				<CardTitle className="text-xl">Connexion</CardTitle>
-				<CardDescription>
-					Connectez vous à votre compte pour accéder à votre panier et vos
-					commandes.
-				</CardDescription>
-			</CardHeader>
-			<CardContent>
-				<Form {...form}>
-					<form
-						onSubmit={form.handleSubmit(handleSubmit)}
-						className="space-y-4">
-						<FormField
-							control={form.control}
-							name="email"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Adresse email</FormLabel>
-									<FormControl>
-										<Input placeholder="hafid@gmail.com" {...field} />
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-						<FormField
-							control={form.control}
-							name="password"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Mot de passe</FormLabel>
-									<FormControl>
-										<Input
-											placeholder="Mot de passe"
-											type="password"
-											{...field}
-										/>
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-
-						{error && (
-							<div className="text-destructive text-sm font-medium">
-								{error}
-							</div>
-						)}
-
-						<Button
-							type="submit"
-							className="w-full mt-2"
-							disabled={isSubmitting}>
-							{isSubmitting ? 'Connexion...' : 'Se connecter'}
-						</Button>
-					</form>
-				</Form>
-			</CardContent>
-		</Card>
+		<form className="space-y-5 pt-4" method="post" onSubmit={submit}>
+			<p className="text-sm leading-relaxed text-foreground/80">
+				{reset
+					? 'Indiquez l’adresse de votre compte pour recevoir un lien et choisir un nouveau mot de passe.'
+					: 'Retrouvez votre panier, vos réservations et vos coordonnées.'}
+			</p>
+			<div className="space-y-2">
+				<Label htmlFor="email">Adresse e-mail</Label>
+				<Input
+					className="h-11"
+					id="email"
+					name="email"
+					type="email"
+					autoComplete="username"
+					required
+					maxLength={254}
+				/>
+			</div>
+			{!reset && (
+				<div className="space-y-2">
+					<Label htmlFor="password">Mot de passe</Label>
+					<Input
+						className="h-11"
+						id="password"
+						name="password"
+						type="password"
+						autoComplete="current-password"
+						required
+					/>
+				</div>
+			)}
+			{message && (
+				<p className="text-sm" role="status">
+					{message}
+				</p>
+			)}
+			<Button className="min-h-11 w-full" type="submit" disabled={busy}>
+				{busy ? 'En cours…' : reset ? 'Recevoir un lien' : 'Se connecter'}
+			</Button>
+			<button
+				className="min-h-11 w-full text-sm underline underline-offset-4"
+				type="button"
+				disabled={busy}
+				onClick={() => {
+					setMessage('');
+					setReset(!reset);
+				}}>
+				{reset
+					? 'Retour à la connexion'
+					: 'Mot de passe oublié ou compte à activer ?'}
+			</button>
+		</form>
 	);
-};
-
-export default SignIn;
+}

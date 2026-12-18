@@ -1,4 +1,5 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+'use client';
+
 import { Button } from '@/components/ui/button';
 import {
 	DropdownMenu,
@@ -9,54 +10,52 @@ import {
 import { useAuthStore } from '@/store/useAuthStore';
 import { LogOut, UserRound } from 'lucide-react';
 import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
 
 export const ProfileButton = ({ goTo }: { goTo: (href: string) => void }) => {
 	const { data: session } = useSession();
-	const { signOut } = useAuthStore();
-	const router = useRouter();
+	const signOut = useAuthStore(state => state.signOut);
+	const user = session?.user;
+
+	if (!user) {
+		return (
+			<Button
+				size="icon"
+				variant="ghost"
+				onClick={() => goTo('/auth')}
+				aria-label="Se connecter">
+				<UserRound aria-hidden="true" />
+			</Button>
+		);
+	}
+	const initials = [user.firstname, user.lastname]
+		.map(name => name.charAt(0))
+		.join('')
+		.toLocaleUpperCase('fr-FR');
 
 	return (
-		<div className="flex space-x-1 gap-4">
-			{session ? (
-				<DropdownMenu>
-					<DropdownMenuTrigger
-						className="focus:outline-none"
-						aria-label="Ouvrir le menu du compte">
-						<Avatar className="h-9 w-9">
-							<AvatarImage
-								src="/placeholder.svg"
-								alt={session.user?.firstname || 'U'}
-							/>
-							<AvatarFallback>
-								{session.user?.firstname?.charAt(0) || 'U'}
-							</AvatarFallback>
-						</Avatar>
-					</DropdownMenuTrigger>
-					<DropdownMenuContent align="end">
-						<DropdownMenuItem onClick={() => goTo('/order-history')}>
-							Mes commandes
-						</DropdownMenuItem>
-						<DropdownMenuItem onClick={() => goTo('/account-infos')}>
-							Mes informations personnelles
-						</DropdownMenuItem>
-						<DropdownMenuItem
-							className="text-red-600"
-							onClick={() => signOut(false)}>
-							<LogOut className="mr-2 h-4 w-4" />
-							Se déconnecter
-						</DropdownMenuItem>
-					</DropdownMenuContent>
-				</DropdownMenu>
-			) : (
-				<Button
-					size="icon"
-					variant="ghost"
-					onClick={() => router.push('/auth')}
-					aria-label="Se connecter">
-					<UserRound aria-hidden="true" />
-				</Button>
-			)}
-		</div>
+		<DropdownMenu>
+			<DropdownMenuTrigger
+				className="rounded-full text-sm font-bold focus-visible:ring-2 focus-visible:ring-ring"
+				aria-label="Ouvrir le menu du compte">
+				{initials || <UserRound aria-hidden="true" />}
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="end">
+				<DropdownMenuItem onClick={() => goTo('/order-history')}>
+					Mes réservations
+				</DropdownMenuItem>
+				<DropdownMenuItem onClick={() => goTo('/account-infos')}>
+					Mes informations personnelles
+				</DropdownMenuItem>
+				{user.isAdmin && (
+					<DropdownMenuItem onClick={() => goTo('/admin')}>
+						Administration
+					</DropdownMenuItem>
+				)}
+				<DropdownMenuItem onClick={() => signOut()}>
+					<LogOut aria-hidden="true" className="mr-2 h-4 w-4" />
+					Se déconnecter
+				</DropdownMenuItem>
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 };

@@ -1,5 +1,6 @@
 'use client';
 
+import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import {
 	Dialog,
@@ -224,7 +225,7 @@ export function ArticleForm({
 
 	return (
 		<Dialog open onOpenChange={handleCancel}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent className="sm:max-w-md max-h-[92dvh] overflow-y-auto">
 				<DialogHeader>
 					<DialogTitle>
 						{article ? "Modifier l'article" : 'Ajouter un article'}
@@ -260,10 +261,10 @@ export function ArticleForm({
 							name="description"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Description</FormLabel>
+									<FormLabel>Description et informations alimentaires</FormLabel>
 									<FormControl>
-										<Input
-											placeholder="Description (facultative)"
+										<Textarea
+											placeholder="Indiquez les ingrédients, les ALLERGÈNES, l’origine, la conservation et le conditionnement selon le produit et le lot." rows={4}
 											{...field}
 											value={field.value || ''}
 										/>

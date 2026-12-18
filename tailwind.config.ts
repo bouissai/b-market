@@ -19,6 +19,10 @@ const config: Config = {
 			},
 		},
 		extend: {
+			fontFamily: {
+				sans: ['"Manrope Variable"', 'Arial', 'sans-serif'],
+				display: ['"Barlow Condensed"', 'Impact', 'sans-serif'],
+			},
 			colors: {
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',

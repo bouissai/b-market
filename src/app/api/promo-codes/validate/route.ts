@@ -1,30 +1,29 @@
-// app/api/promo-codes/validate/route.ts
-import { NextRequest, NextResponse } from 'next/server';
-import { PromoCodeError, validatePromoCode } from '@/services/promoCodeService';
+import { auth } from '@/lib/auth';
+import { promoInput } from '@/lib/reservation';
+import { validatePromoCode } from '@/services/promoCodeService';
+import { NextResponse } from 'next/server';
 
-export async function POST(request: NextRequest) {
+export async function POST(request: Request) {
+	const session = await auth();
+	if (!session?.user?.id)
+		return NextResponse.json(
+			{ message: 'Connexion requise.' },
+			{ status: 401 },
+		);
+	const parsed = promoInput.safeParse(await request.json().catch(() => null));
 	try {
-		const { code } = await request.json();
-
-		if (!code) {
+		const promo =
+			parsed.success && (await validatePromoCode(parsed.data.code));
+		if (!promo)
 			return NextResponse.json(
-				{ message: 'Code promo requis' },
+				{ message: 'Code promo non valable.' },
 				{ status: 400 },
 			);
-		}
-
-		const promoCode = await validatePromoCode(code);
-
-		return NextResponse.json(promoCode, { status: 200 });
-	} catch (error) {
-		if (error instanceof PromoCodeError) {
-			return NextResponse.json({ message: error.message }, { status: 400 });
-		}
-
-		console.error('Erreur de validation du code promo:', error);
+		return NextResponse.json({ code: promo.code, discount: promo.discount });
+	} catch {
 		return NextResponse.json(
-			{ message: 'Erreur serveur lors de la validation du code' },
-			{ status: 500 },
+			{ message: 'Vérification indisponible.' },
+			{ status: 503 },
 		);
 	}
 }

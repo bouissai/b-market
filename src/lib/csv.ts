@@ -8,15 +8,20 @@ const FORMULA_PREFIXES = ['=', '+', '-', '@'];
 
 export function escapeCsvCell(value: unknown): string {
 	const raw = value == null ? '' : String(value);
-	const safe =
-		FORMULA_PREFIXES.some(prefix => raw.startsWith(prefix)) ? `'${raw}` : raw;
+	const safe = FORMULA_PREFIXES.some(prefix =>
+		raw.trimStart().startsWith(prefix),
+	)
+		? `'${raw}`
+		: raw;
 	return `"${safe.replaceAll('"', '""')}"`;
 }
 
 export function toCsv(headers: string[], rows: Array<Record<string, unknown>>) {
 	const lines = [
 		headers.map(escapeCsvCell).join(';'),
-		...rows.map(row => headers.map(header => escapeCsvCell(row[header])).join(';')),
+		...rows.map(row =>
+			headers.map(header => escapeCsvCell(row[header])).join(';'),
+		),
 	];
 
 	return `\uFEFF${lines.join('\r\n')}`;
@@ -63,7 +68,9 @@ export function parseCsv(input: string, maxRows = 500): CsvParseResult {
 	}
 
 	if (inQuotes) {
-		errors.push('Le fichier CSV contient une cellule entre guillemets non fermée.');
+		errors.push(
+			'Le fichier CSV contient une cellule entre guillemets non fermée.',
+		);
 	}
 
 	row.push(current);
@@ -73,7 +80,9 @@ export function parseCsv(input: string, maxRows = 500): CsvParseResult {
 	const normalizedHeaders = headers.map(header => header.trim());
 
 	if (dataRows.length > maxRows) {
-		errors.push(`Le fichier contient ${dataRows.length} lignes. Limite: ${maxRows}.`);
+		errors.push(
+			`Le fichier contient ${dataRows.length} lignes. Limite: ${maxRows}.`,
+		);
 	}
 
 	const rows = dataRows.slice(0, maxRows).map((cells, rowIndex) => {

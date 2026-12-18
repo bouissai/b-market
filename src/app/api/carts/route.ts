@@ -1,30 +1,27 @@
-import { auth } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import { clearCartByUserId } from '@/services/cartService';
+import {
+	cartFailure,
+	cartIdentity,
+	cartOwner,
+	forbiddenCart,
+	invalidCart,
+} from './responses';
+import { z } from 'zod';
 
-export async function DELETE(nextRequest: Request) {
+export async function DELETE(req: Request) {
+	const owner = await cartOwner();
+	if (owner instanceof NextResponse) return owner;
+	const body = z
+		.object(cartIdentity)
+		.strict()
+		.safeParse(await req.json().catch(() => null));
+	if (!body.success) return invalidCart();
+	if (body.data.userId !== owner) return forbiddenCart();
 	try {
-		const session = await auth();
-		const body = await nextRequest.json();
-
-		const { userId } = body;
-
-		if (!session || session.user.id !== userId) {
-			return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-		}
-
-		const cart = await clearCartByUserId(userId);
-
-		if (!cart) {
-			return NextResponse.json({ error: 'Cart not found' }, { status: 404 });
-		}
-
-		return NextResponse.json(cart, { status: 200 });
+		await clearCartByUserId(owner);
+		return NextResponse.json({ cartItems: [] });
 	} catch (error) {
-		console.error('[DELETE /api/carts/items] Error:', error);
-		return NextResponse.json(
-			{ error: 'Internal Server Error' },
-			{ status: 500 },
-		);
+		return cartFailure(error);
 	}
 }

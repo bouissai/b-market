@@ -1,67 +1,73 @@
 import { prisma } from '@/lib/prisma';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth-guards';
+import { profileSchema } from '@/types/user';
 
-export async function DELETE(
-	req: NextRequest,
-	{ params }: { params: Promise<{ id: string }> },
-) {
+type Context = { params: Promise<{ id: string }> };
+
+export async function DELETE(_request: Request, { params }: Context) {
+	const adminCheck = await requireAdmin();
+	if (adminCheck instanceof NextResponse) return adminCheck;
+	const { id } = await params;
 	try {
-		const adminCheck = await requireAdmin();
-		if (adminCheck instanceof NextResponse) {
-			return adminCheck;
-		}
-		const userId = (await params).id;
-
-		const existingUser = await prisma.user.findUnique({
-			where: { id: userId },
+		const deleted = await prisma.$transaction(async tx => {
+			const result = await tx.user.deleteMany({
+				where: { id, isAdmin: false, orders: { none: {} } },
+			});
+			if (result.count) {
+				await tx.verificationToken.deleteMany({
+					where: { identifier: id },
+				});
+			}
+			return result.count;
 		});
-		if (!existingUser) {
+		if (!deleted) {
 			return NextResponse.json(
-				{ message: 'Utilisateur introuvable.' },
-				{ status: 404 },
+				{
+					message:
+						'Compte introuvable, administrateur ou associé à des commandes.',
+				},
+				{ status: 409 },
 			);
 		}
-
-		await prisma.user.delete({ where: { id: userId } });
-
+		return NextResponse.json({ message: 'Compte supprimé.' });
+	} catch {
 		return NextResponse.json(
-			{ message: 'Utilisateur supprimé avec succès.' },
-			{ status: 200 },
+			{ message: 'Suppression impossible.' },
+			{ status: 500 },
 		);
-	} catch (error) {
-		console.error('Erreur lors de la suppression de l’utilisateur:', error);
-		return NextResponse.json({ message: 'Erreur serveur' }, { status: 500 });
 	}
 }
 
-export async function PUT(
-	req: NextRequest,
-	{ params }: { params: Promise<{ id: string }> },
-) {
+export async function PUT(request: Request, { params }: Context) {
+	const adminCheck = await requireAdmin();
+	if (adminCheck instanceof NextResponse) return adminCheck;
+	const { id } = await params;
+	const input = profileSchema.safeParse(
+		await request.json().catch(() => null),
+	);
+	if (!input.success) {
+		return NextResponse.json(
+			{ message: 'Coordonnées invalides.' },
+			{ status: 400 },
+		);
+	}
 	try {
-		const adminCheck = await requireAdmin();
-		if (adminCheck instanceof NextResponse) {
-			return adminCheck;
-		}
-		const userId = (await params).id;
-		const { firstname, lastname, email, phone } = await req.json();
-
-		if (!firstname || !lastname || !email) {
+		const updated = await prisma.user.updateMany({
+			where: { id, isAdmin: false },
+			data: { ...input.data, phone: input.data.phone || null },
+		});
+		if (!updated.count) {
 			return NextResponse.json(
-				{ message: 'Les champs "nom" et "email" sont requis.' },
-				{ status: 400 },
+				{ message: 'Compte introuvable ou protégé.' },
+				{ status: 404 },
 			);
 		}
-
-		const updatedUser = await prisma.user.update({
-			where: { id: userId },
-			data: { firstname, lastname, email, phone },
-		});
-
-		return NextResponse.json(updatedUser, { status: 200 });
-	} catch (error) {
-		console.error('Erreur lors de la mise à jour de l’utilisateur:', error);
-		return NextResponse.json({ message: 'Erreur serveur' }, { status: 500 });
+		return NextResponse.json({ message: 'Coordonnées enregistrées.' });
+	} catch {
+		return NextResponse.json(
+			{ message: 'Enregistrement impossible.' },
+			{ status: 500 },
+		);
 	}
 }

@@ -1,96 +1,89 @@
+import { auth } from '@/lib/auth';
+import { sendMail } from '@/lib/email';
+import { CGV_VERSION } from '@/lib/legal';
+import {
+	adminOrderInput,
+	formatPrice,
+	identifier,
+	reservationInput,
+} from '@/lib/reservation';
+import { BUSINESS_INFO, SITE_URL } from '@/lib/site-seo';
 import {
 	createOrder,
 	getAllOrders,
 	getOrdersByUserId,
 } from '@/services/orderService';
-import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth-guards';
+import { after, NextResponse } from 'next/server';
+import { failure, orderFailure } from './responses';
 
 export async function GET(req: Request) {
-	const adminCheck = await requireAdmin();
-	if (adminCheck instanceof NextResponse) {
-		return adminCheck;
-	}
-
+	const session = await auth();
+	if (!session?.user?.id) return failure(401, 'Connexion requise.');
+	const userId = new URL(req.url).searchParams.get('userId');
+	if (!session.user.isAdmin && userId !== session.user.id)
+		return failure(403, 'Accès non autorisé.');
+	if (userId !== null && !identifier.safeParse(userId).success)
+		return failure(400, 'Compte invalide.');
 	try {
-		const { searchParams } = new URL(req.url);
-		const userId = searchParams.get('userId');
-
-		if (userId) {
-			const orders = await getOrdersByUserId(userId);
-			return NextResponse.json(orders, { status: 200 });
-		} else {
-			const orders = await getAllOrders();
-			return NextResponse.json(orders, { status: 200 });
-		}
-	} catch (error) {
-		console.error(error);
 		return NextResponse.json(
-			{ error: 'Failed to fetch orders' },
-			{ status: 500 },
+			userId ? await getOrdersByUserId(userId) : await getAllOrders(),
 		);
+	} catch (error) {
+		return orderFailure(error);
 	}
 }
 
-export async function POST(request: NextRequest) {
-	const adminCheck = await requireAdmin();
-	if (adminCheck instanceof NextResponse) {
-		return adminCheck;
-	}
+export async function POST(request: Request) {
+	const session = await auth();
+	if (!session?.user?.id) return failure(401, 'Connexion requise.');
+	const data: unknown = await request.json().catch(() => null);
 
 	try {
-		const {
-			userId,
-			status,
-			note,
-			orderItems,
-			firstname,
-			lastname,
-			phone,
-			email,
-			total,
-			promoCodeId,
-		} = await request.json();
-
-		if (!userId) {
-			return NextResponse.json(
-				{ message: "L'ID utilisateur est requis" },
-				{ status: 400 },
+		if (data && typeof data === 'object' && 'userId' in data) {
+			if (!session.user.isAdmin) return failure(403, 'Accès non autorisé.');
+			const adminOrder = adminOrderInput.safeParse(data);
+			if (!adminOrder.success) return failure(400, 'Commande invalide.');
+			const saved = await createOrder(
+				adminOrder.data.userId,
+				adminOrder.data,
 			);
+			return NextResponse.json(saved, { status: 201 });
 		}
 
-		// Validation des champs obligatoires
-		if (!firstname || !lastname || !email || !phone) {
-			return NextResponse.json(
-				{ message: 'Les informations de contact sont requises' },
-				{ status: 400 },
+		const reservation = reservationInput(CGV_VERSION).safeParse(data);
+		if (!reservation.success)
+			return failure(
+				400,
+				'Vérifiez votre panier et les conditions de réservation.',
 			);
-		}
-
-		// ✅ Création de la commande avec les bons noms de champs
-		const newOrder = await createOrder(
-			userId,
-			status,
-			note,
-			orderItems,
-			firstname,
-			lastname,
-			email,
-			phone,
-			total,
-			promoCodeId,
-		);
-
-		return NextResponse.json(newOrder, { status: 201 });
-	} catch (error: unknown) {
-		const errorMessage = error instanceof Error ? error.message : String(error);
-		console.error(
-			'❌ [POST] Erreur lors de la création de la commande :',
-			errorMessage,
-		);
-		return NextResponse.json(
-			{ message: 'Erreur serveur', error: errorMessage },
-			{ status: 500 },
-		);
+		const saved = await createOrder(session.user.id, reservation.data);
+		// L’envoi ne doit jamais provoquer une seconde réservation en cas d’échec SMTP.
+		after(async () => {
+			try {
+				await sendMail({
+					to: saved.customerEmail,
+					subject: `B Market • Demande de réservation n°${saved.id} reçue`,
+					text: [
+						'Nous avons reçu votre demande de réservation sans obligation d’achat. Attendez la confirmation de la boutique avant de vous déplacer.',
+						...saved.items.map(
+							item =>
+								`${item.quantity} × ${item.name} (${item.unit}) — ${formatPrice(item.quantity * item.price)}`,
+						),
+						`Total TTC estimé, remises incluses : ${formatPrice(saved.total)}.`,
+						`Retrait à ${BUSINESS_INFO.address}. Origine, allergènes, poids et prix définitif à vérifier avant tout achat sur place.`,
+						`Suivi et annulation avant préparation : ${SITE_URL}/order-history/${saved.id}`,
+						`Conditions de réservation du ${CGV_VERSION} : ${SITE_URL}/cgv`,
+						`Pour toute question, appelez le ${BUSINESS_INFO.phone}.`,
+					].join('\n\n'),
+				});
+			} catch {
+				console.error(
+					'Envoi de l’accusé de réception de réservation impossible.',
+				);
+			}
+		});
+		return NextResponse.json({ id: saved.id }, { status: 201 });
+	} catch (error) {
+		return orderFailure(error);
 	}
 }

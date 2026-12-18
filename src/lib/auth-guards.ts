@@ -3,13 +3,17 @@ import { NextResponse } from 'next/server';
 
 export async function requireAdmin() {
 	const session = await auth();
-
-	if (!session || !session.user?.isAdmin) {
+	if (!session?.user) {
 		return NextResponse.json(
-			{ message: 'Accès non autorisé' },
+			{ message: 'Authentification requise.' },
+			{ status: 401 },
+		);
+	}
+	if (!session.user.isAdmin) {
+		return NextResponse.json(
+			{ message: 'Accès administrateur requis.' },
 			{ status: 403 },
 		);
 	}
-
 	return session;
 }

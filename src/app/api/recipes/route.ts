@@ -1,5 +1,5 @@
 import { recipeQuerySchema, recipePostSchema } from '@/lib/validations/recipe';
-import { requireAdmin } from '@/lib/helpers/requireAdmin';
+import { requireAdmin } from '@/lib/auth-guards';
 import {
 	createRecipe,
 	getRecipes,
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
 	try {
 		const adminCheck = await requireAdmin();
-		if (adminCheck.error) return adminCheck.error;
+		if (adminCheck instanceof NextResponse) return adminCheck;
 
 		let body: unknown;
 		try {

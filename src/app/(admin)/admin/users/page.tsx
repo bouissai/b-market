@@ -51,6 +51,13 @@ export default function UserPage() {
 				title: 'Succès',
 				description: 'Utilisateur supprimé avec succès',
 			});
+		} else {
+			toast({
+				title: 'Suppression impossible',
+				description:
+					'Un compte administrateur ou associé à des commandes est protégé.',
+				variant: 'destructive',
+			});
 		}
 	};
 

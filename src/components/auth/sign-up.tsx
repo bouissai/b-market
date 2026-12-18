@@ -1,240 +1,118 @@
 'use client';
+
 import { Button } from '@/components/ui/button';
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardFooter,
-	CardHeader,
-	CardTitle,
-} from '@/components/ui/card';
-import {
-	Form,
-	FormControl,
-	FormField,
-	FormItem,
-	FormLabel,
-	FormMessage,
-} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useToast } from '@/hooks/use-toast';
-import { useAuthStore } from '@/store/useAuthStore';
-import { signUpSchema } from '@/types/user';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
-import type { z } from 'zod';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Label } from '@/components/ui/label';
 import { PhoneInput } from '@/components/ui/phone-input';
+import { signUpSchema } from '@/types/user';
+import { useState } from 'react';
+import { AccountPrivacyNotice } from './privacy-notice';
+import { accountRequest } from './account-request';
 
-export interface SignUpProps {
-	onSuccess?: () => void
-  }
-  
-const SignUp: React.FC<SignUpProps> = ({ onSuccess }) => {
-	const { toast } = useToast();
-	const { signUp, error, isSubmitting, setError, successMessage } =
-		useAuthStore();
+export default function SignUp() {
+	const [phone, setPhone] = useState('');
+	const [busy, setBusy] = useState(false);
+	const [message, setMessage] = useState('');
 
-	const form = useForm<z.infer<typeof signUpSchema>>({
-		resolver: zodResolver(signUpSchema),
-		defaultValues: {
-			email: '',
-			confirmEmail: '',
-			password: '',
-			confirmPassword: '',
-			firstname: '',
-			lastname: '',
-			phone: '',
-		},
-	});
-
-	const handleSubmitSignup = async (data: z.infer<typeof signUpSchema>) => {
-		setError(null);
-
-		try {
-			const success = await signUp(data);
-
-			if (success) {
-				onSuccess?.();
-				form.reset();
-				// Ne pas rediriger immédiatement, l'utilisateur doit vérifier son email
-			}
-		} catch (error: unknown) {
-			console.error('Registration Failed:', error);
+	async function submit(event: React.FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		const form = event.currentTarget;
+		const values = Object.fromEntries(new FormData(form));
+		const result = signUpSchema.safeParse({ ...values, phone });
+		if (!result.success) {
+			setMessage(result.error.issues[0].message);
+			return;
 		}
-		// Vérifiez l'erreur après que tout soit terminé
-		const currentError = useAuthStore.getState().error;
-		if (currentError) {
-			toast({
-				variant: 'destructive',
-				title: 'Inscription échouée',
-				description: currentError,
-			});
+		setMessage('');
+		setBusy(true);
+		const { email, firstname, lastname } = result.data;
+		const response = await accountRequest('/api/auth/register', {
+			email,
+			firstname,
+			lastname,
+			phone,
+		});
+		setBusy(false);
+		setMessage(response.message);
+		if (response.ok) {
+			form.reset();
+			setPhone('');
 		}
-	};
+	}
 
 	return (
-		<Card className="border shadow-sm">
-			<CardHeader className="pb-4">
-				<CardTitle className="text-xl">Inscription</CardTitle>
-				<CardDescription>
-					Créez un compte pour accéder à votre panier et vos commandes.
-				</CardDescription>
-			</CardHeader>
-			<CardContent>
-				{successMessage && (
-					<Alert className="mb-6 bg-green-50 border-green-200">
-						<CheckCircle2 className="h-4 w-4 text-green-600" />
-						<AlertDescription className="text-green-800">
-							{successMessage}
-						</AlertDescription>
-					</Alert>
-				)}
-
-				{error && (
-					<Alert className="mb-6 bg-red-50 border-red-200">
-						<AlertCircle className="h-4 w-4 text-red-600" />
-						<AlertDescription className="text-red-800">
-							{error}
-						</AlertDescription>
-					</Alert>
-				)}
-
-				<Form {...form}>
-					<form
-						onSubmit={form.handleSubmit(handleSubmitSignup)}
-						className="space-y-4">
-						{/* Champs optionnels */}
-						<div className="flex flex-row gap-4">
-							<FormField
-								control={form.control}
-								name="firstname"
-								render={({ field }) => (
-									<FormItem>
-										<FormLabel>Prénom</FormLabel>
-										<FormControl>
-											<Input placeholder="Votre prénom" {...field} />
-										</FormControl>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-							<FormField
-								control={form.control}
-								name="lastname"
-								render={({ field }) => (
-									<FormItem>
-										<FormLabel>Nom</FormLabel>
-										<FormControl>
-											<Input placeholder="Votre nom" {...field} />
-										</FormControl>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-						</div>
-
-						<FormField
-							control={form.control}
-							name="phone"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Téléphone (optionnel)</FormLabel>
-									<FormControl>
-										<PhoneInput
-											placeholder="01 23 45 67 89"
-											international={false}
-											defaultCountry="FR"
-											{...field}
-										/>
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-						{/* Champs obligatoires */}
-						<FormField
-							control={form.control}
-							name="email"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Adresse email</FormLabel>
-									<FormControl>
-										<Input placeholder="hafid@gmail.com" {...field} />
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-						<FormField
-							control={form.control}
-							name="confirmEmail"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Confirmer l&apos;adresse email</FormLabel>
-									<FormControl>
-										<Input placeholder="hafid@gmail.com" {...field} />
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-						<FormField
-							control={form.control}
-							name="password"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Mot de passe</FormLabel>
-									<FormControl>
-										<Input
-											type="password"
-											placeholder="Minimum 8 caratères..."
-											{...field}
-										/>
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-						<FormField
-							control={form.control}
-							name="confirmPassword"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Confirmer le mot de passe</FormLabel>
-									<FormControl>
-										<Input
-											type="password"
-											placeholder="Minimum 8 caratères..."
-											{...field}
-										/>
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-
-						<Button
-							type="submit"
-							className="w-full mt-2"
-							disabled={isSubmitting || !!successMessage}>
-							{isSubmitting ? 'Création en cours...' : "S'inscrire"}
-						</Button>
-					</form>
-				</Form>
-			</CardContent>
-			{successMessage && (
-				<CardFooter className="bg-gray-50 text-sm text-gray-600 p-4">
-					<p>
-						Un email de confirmation a été envoyé à l&apos;adresse indiquée.
-						Veuillez vérifier votre boîte de réception et cliquer sur le
-						lien pour activer votre compte.
-					</p>
-				</CardFooter>
+		<form method="post" onSubmit={submit} className="space-y-5 pt-4">
+			<p className="text-sm leading-relaxed text-foreground/80">
+				Vous choisirez votre mot de passe en suivant le lien envoyé par
+				e-mail.
+			</p>
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<div className="space-y-2">
+					<Label htmlFor="firstname">Prénom</Label>
+					<Input
+						className="h-11"
+						id="firstname"
+						name="firstname"
+						autoComplete="given-name"
+						maxLength={80}
+						required
+					/>
+				</div>
+				<div className="space-y-2">
+					<Label htmlFor="lastname">Nom</Label>
+					<Input
+						className="h-11"
+						id="lastname"
+						name="lastname"
+						autoComplete="family-name"
+						maxLength={80}
+						required
+					/>
+				</div>
+			</div>
+			<div className="space-y-2">
+				<Label htmlFor="email">Adresse e-mail</Label>
+				<Input
+					className="h-11"
+					id="email"
+					name="email"
+					type="email"
+					autoComplete="email"
+					required
+					maxLength={254}
+				/>
+			</div>
+			<div className="space-y-2">
+				<Label htmlFor="confirmEmail">Confirmer l’adresse e-mail</Label>
+				<Input
+					className="h-11"
+					id="confirmEmail"
+					name="confirmEmail"
+					type="email"
+					required
+					maxLength={254}
+				/>
+			</div>
+			<div className="space-y-2">
+				<Label htmlFor="phone">Téléphone (facultatif)</Label>
+				<PhoneInput
+					id="phone"
+					value={phone}
+					onChange={setPhone}
+					international={false}
+					defaultCountry="FR"
+					autoComplete="tel"
+				/>
+			</div>
+			<AccountPrivacyNotice />
+			{message && (
+				<p role="status" className="text-sm font-semibold">
+					{message}
+				</p>
 			)}
-		</Card>
+			<Button className="w-full min-h-11" type="submit" disabled={busy}>
+				{busy ? 'Envoi en cours…' : 'Recevoir mon lien d’inscription'}
+			</Button>
+		</form>
 	);
-};
-
-export default SignUp;
+}

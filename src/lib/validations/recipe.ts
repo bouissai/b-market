@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cartLine } from '@/lib/reservation';
 
 export const recipeDifficultySchema = z.enum(['facile', 'moyen', 'difficile']);
 
@@ -81,15 +82,8 @@ export const recipeQuerySchema = z.object({
 });
 
 export const bulkCartItemsSchema = z.object({
-	items: z
-		.array(
-			z.object({
-				articleId: z.string().min(1),
-				quantity: z.number().int().positive().max(99),
-			}),
-		)
-		.min(1, 'Au moins un article est requis'),
-});
+	items: z.array(cartLine).min(1).max(100),
+}).strict();
 
 export type RecipePostInput = z.infer<typeof recipePostSchema>;
 export type RecipePutInput = z.infer<typeof recipePutSchema>;

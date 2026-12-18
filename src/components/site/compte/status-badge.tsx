@@ -22,6 +22,9 @@ export const StatusBadge = ({
 		CANCELLED: { label: 'Annulée', variant: 'destructive' },
 	};
 
-	const config = statusConfig[status];
+	const config = statusConfig[status] ?? {
+		variant: 'outline',
+		label: 'À vérifier en boutique',
+	};
 	return <Badge variant={config.variant}>{config.label}</Badge>;
 };
