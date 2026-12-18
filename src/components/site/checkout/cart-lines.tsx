@@ -30,8 +30,8 @@ export function CartLines({ disabled = false }: { disabled?: boolean }) {
 							<p className="text-sm text-accent" role="alert">
 								L’unité de vente a changé. Votre ancienne sélection de{' '}
 								{displayQuantity(quantity, unitAtAdd)} est en attente.
-								Le nouveau prix est de {formatPrice(article.price!)} /{' '}
-								{article.unit}.
+								Le nouveau prix indicatif est de{' '}
+								{formatPrice(article.price!)} / {article.unit}.
 							</p>
 							<div className="flex flex-wrap gap-2">
 								<Button

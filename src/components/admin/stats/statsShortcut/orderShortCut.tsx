@@ -27,9 +27,20 @@ export function OrderShortCut() {
 						variant="outline"
 						className="w-full justify-start"
 						onClick={() => router.push('/admin/orders?status=pending')}>
-						<Clock className="mr-2 h-4 w-4" /> Commandes en attente (
+						<Clock className="mr-2 h-4 w-4" /> À confirmer (
 						{pulse?.pending ?? '…'})
 					</Button>
+					{pulse?.waiting ? (
+						<Button
+							variant="outline"
+							className="w-full justify-start"
+							onClick={() =>
+								router.push('/admin/orders?status=waiting')
+							}>
+							<Clock className="mr-2 h-4 w-4" /> Réponse client attendue
+							({pulse.waiting})
+						</Button>
+					) : null}
 					<Button
 						variant="outline"
 						className="w-full justify-start"

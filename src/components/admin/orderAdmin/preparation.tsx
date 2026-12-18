@@ -16,6 +16,7 @@ import {
 	type DeliveryState,
 } from '@/lib/order-flow';
 import { OrderActions } from './order-actions';
+import { ReportShortage } from './report-shortage';
 import { useLiveOrders } from './live-orders';
 import OrderStatusBadge from './badge';
 import OrderEditForm from './OrderEditForm';
@@ -142,6 +143,10 @@ export function Preparation({
 	const phone = phoneHref(order.customerPhone);
 	const { subtotal } = totals(order.items);
 	const active = !!steps[order.status];
+	const waiting = order.status === 'AWAITING_CUSTOMER';
+	const cancelled = order.status === 'CANCELLED';
+	const unavailable = order.unavailableItems ?? [];
+	const canReport = order.status === 'PENDING' || order.status === 'PREPARING';
 	return (
 		<article className="max-w-6xl w-full mx-auto p-4 sm:p-8 print:p-0 text-stone-900">
 			<div className="flex flex-wrap gap-3 justify-between items-center mb-8 print:hidden">
@@ -151,12 +156,14 @@ export function Preparation({
 					<ArrowLeft size={17} />
 					Commandes
 				</Link>
-				<div className="flex gap-2 items-center">
-					{active && <OrderEditForm order={order} />}
-					<Button variant="outline" onClick={() => window.print()}>
-						<Printer />
-						Imprimer le bon
-					</Button>
+				<div className="flex flex-wrap gap-2 items-center">
+					{active && <OrderEditForm key={order.version} order={order} />}
+					{!waiting && !cancelled && (
+						<Button variant="outline" onClick={() => window.print()}>
+							<Printer />
+							Imprimer le bon
+						</Button>
+					)}
 				</div>
 			</div>
 			<div className="hidden print:block mb-4">
@@ -175,6 +182,30 @@ export function Preparation({
 					timeZone: 'Europe/Paris',
 				})}
 			</p>
+			{waiting && (
+				<p
+					role="status"
+					className="my-5 border-l-4 border-violet-700 bg-violet-50 p-4 text-violet-950">
+					<strong className="block">Préparation suspendue</strong>
+					Attendez la réponse du client. S’il garde les articles
+					disponibles, cette demande reviendra dans « À confirmer ».
+				</p>
+			)}
+			{order.status === 'PENDING' && unavailable.length > 0 && (
+				<p
+					role="status"
+					className="my-5 border-l-4 border-emerald-700 bg-emerald-50 p-4 text-emerald-950">
+					Le client accepte les articles restants. Vérifiez le bon mis à
+					jour avant de confirmer la préparation.
+				</p>
+			)}
+			{cancelled && (
+				<p
+					role="status"
+					className="my-5 border-l-4 border-red-800 bg-red-50 p-4 font-bold text-red-950">
+					Commande annulée · Ne pas préparer
+				</p>
+			)}
 			<div className="grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] my-8">
 				<section className="min-w-0">
 					{order.customerNote && (
@@ -183,49 +214,91 @@ export function Preparation({
 							{order.customerNote}
 						</p>
 					)}
-					<h2 className="font-bold text-xl">Bon de préparation</h2>
-					<p className="text-stone-600 text-sm my-2 print:hidden">
-						Cochez les articles au fur et à mesure. Ces repères restent
-						sur cette page.
-					</p>
-					<ul className="divide-y border-y my-5" key={order.version}>
-						{order.items.map(i => (
-							<li key={i.id} className="break-inside-avoid">
-								<label className="grid grid-cols-[auto_1fr_auto] items-center gap-3 py-5 cursor-pointer">
-									<input
-										type="checkbox"
-										className="peer h-5 w-5 accent-emerald-700"
-									/>
-									<span className="break-words peer-checked:text-stone-500 peer-checked:line-through">
-										<strong className="block text-lg">
-											{displayQuantity(i.quantity, i.unit)} ·{' '}
-											{i.name}
-										</strong>
-										<span className="text-sm text-stone-700">
-											{formatPrice(i.price)} / {i.unit}
-										</span>
-									</span>
-									<span className="tabular-nums text-sm">
-										{formatPrice(linePrice(i.price, i.quantity))}
-									</span>
-								</label>
-							</li>
-						))}
-					</ul>
-					{subtotal > order.total && (
-						<p className="flex justify-between mb-3">
-							<span>Remise</span>
-							<span>− {formatPrice(subtotal - order.total)}</span>
-						</p>
+					{unavailable.length > 0 && (
+						<section className="mb-6 text-red-900 border border-red-200 bg-red-50 rounded-md p-4 break-inside-avoid">
+							<h2 className="font-bold">
+								Indisponible{unavailable.length > 1 ? 's' : ''} · À
+								exclure du bon
+							</h2>
+							<ul className="mt-2 text-sm space-y-1">
+								{unavailable.map(item => (
+									<li key={item.id} className="break-words">
+										{displayQuantity(item.quantity, item.unit)} ·{' '}
+										{item.name}
+									</li>
+								))}
+							</ul>
+						</section>
 					)}
-					<p className="flex justify-between gap-2 text-lg font-bold">
-						<span>Total TTC estimé</span>
-						<span>{formatPrice(order.total)}</span>
-					</p>
-					<p className="text-xs text-stone-600 mt-2">
-						Poids et prix à vérifier à la remise. Ce bon ne vaut pas
-						facture.
-					</p>
+					{order.items.length > 0 && (
+						<>
+							<div className="flex flex-wrap gap-3 justify-between items-center">
+								<h2 className="font-bold text-xl">
+									{waiting
+										? 'Articles proposés'
+										: cancelled
+											? 'Articles annulés'
+											: 'Bon de préparation'}
+								</h2>
+								{canReport && (
+									<ReportShortage key={order.version} order={order} />
+								)}
+							</div>
+							{active && (
+								<p className="text-stone-600 text-sm my-2 print:hidden">
+									Cochez les articles au fur et à mesure. Ces repères
+									restent sur cette page.
+								</p>
+							)}
+							<ul className="divide-y border-y my-5" key={order.version}>
+								{order.items.map(i => (
+									<li key={i.id} className="break-inside-avoid">
+										<label
+											className={
+												'flex items-center gap-3 py-5 ' +
+												(active ? 'cursor-pointer' : '')
+											}>
+											{active && (
+												<input
+													type="checkbox"
+													className="peer h-5 w-5 shrink-0 accent-emerald-700"
+												/>
+											)}
+											<span className="min-w-0 flex-1 break-words peer-checked:text-stone-500 peer-checked:line-through">
+												<strong className="block text-lg">
+													{displayQuantity(i.quantity, i.unit)} ·{' '}
+													{i.name}
+												</strong>
+												<span className="text-sm text-stone-700">
+													{formatPrice(i.price)} / {i.unit}
+												</span>
+											</span>
+											<span className="tabular-nums text-sm shrink-0">
+												{formatPrice(
+													linePrice(i.price, i.quantity),
+												)}
+											</span>
+										</label>
+									</li>
+								))}
+							</ul>
+							{subtotal > order.total && (
+								<p className="flex justify-between mb-3">
+									<span>Remise</span>
+									<span>− {formatPrice(subtotal - order.total)}</span>
+								</p>
+							)}
+							<p className="flex justify-between gap-2 text-lg font-bold">
+								<span>Total TTC estimé</span>
+								<span>{formatPrice(order.total)}</span>
+							</p>
+							<p className="text-xs text-stone-600 mt-2">
+								Poids et prix indicatifs. À la remise, appliquez le
+								tarif du jour et le poids réel de la découpe. Ce bon ne
+								vaut pas facture.
+							</p>
+						</>
+					)}
 					{order.note && (
 						<p className="break-words text-sm my-6 border-l-2 border-stone-400 pl-4 whitespace-pre-line">
 							<strong className="block mb-2">
@@ -235,7 +308,7 @@ export function Preparation({
 						</p>
 					)}
 				</section>
-				<aside className="border rounded-lg bg-white p-5 space-y-6 self-start break-inside-avoid lg:sticky lg:top-24 print:static print:border-0 print:p-0">
+				<aside className="min-w-0 border rounded-lg bg-white p-5 space-y-6 self-start break-inside-avoid lg:sticky lg:top-24 print:static print:border-0 print:p-0">
 					<div className="space-y-2 break-words">
 						<h2 className="font-bold text-xl">{order.customerName}</h2>
 						{phone && (
@@ -252,9 +325,13 @@ export function Preparation({
 							{order.customerEmail}
 						</a>
 					</div>
-					{active && (
+					{(active || waiting) && (
 						<div className="space-y-3 print:hidden">
-							<OrderActions order={order} allowCancel />
+							<OrderActions
+								key={order.version}
+								order={order}
+								allowCancel
+							/>
 							{order.status === 'PENDING' && (
 								<p className="text-xs leading-relaxed text-stone-600">
 									Confirmer lance la préparation et prévient le client

@@ -167,8 +167,9 @@ export default function OrderForm({ onSubmit, onCancel }: OrderFormProps) {
 					{formatPrice(total)}
 				</p>
 				<p className="text-sm text-stone-600">
-					Le client recevra un e-mail quand vous confirmerez la
-					préparation.
+					Poids demandé et tarifs indicatifs. Le montant sera calculé au
+					retrait selon la pesée et les prix du jour. Le client recevra un
+					e-mail quand vous confirmerez la préparation.
 				</p>
 				<div className="flex flex-wrap justify-end gap-2">
 					<Button

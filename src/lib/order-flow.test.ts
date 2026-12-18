@@ -10,7 +10,14 @@ import {
 } from './order-flow';
 import { orderMail } from './order-mail';
 import { countsFor, orderAge } from './order-queue';
-import { editOrderInput, reservationInput } from './reservation';
+import {
+	cancelInput,
+	decisionInput,
+	editOrderInput,
+	reservationInput,
+	shortageInput,
+	totals,
+} from './reservation';
 import type { OrderDetailsDTO } from '@/types/order';
 
 const version = '2026-12-18T02:37:40.123Z';
@@ -123,6 +130,10 @@ test('Les envois réussis et les anciens états ne peuvent pas être relancés',
 		createdAt,
 	};
 	assert.equal(deliveryState(record, 'PREPARING', now), 'sending');
+	assert.equal(
+		deliveryState({ ...record, superseded: true }, 'PREPARING', now),
+		'obsolete',
+	);
 	assert.equal(deliveryState(record, 'PREPARING', now + 121000), 'failed');
 	assert.equal(
 		deliveryState({ ...record, failedAt: createdAt }, 'READY', now),
@@ -132,6 +143,93 @@ test('Les envois réussis et les anciens états ne peuvent pas être relancés',
 		deliveryState({ ...record, sentAt: createdAt }, 'READY', now),
 		'sent',
 	);
+});
+test('La boutique ne peut pas donner son accord à la place du client', () => {
+	for (const next of [
+		undefined,
+		'PENDING',
+		'PREPARING',
+		'READY',
+		'COMPLETED',
+	] as const)
+		assert.equal(canChangeStatus('AWAITING_CUSTOMER', next), false);
+	assert.ok(canChangeStatus('AWAITING_CUSTOMER', 'CANCELLED'));
+	assert.equal(canChangeStatus('PENDING', 'AWAITING_CUSTOMER'), false);
+	const counts = countsFor([{ status: 'AWAITING_CUSTOMER', _count: 2 }]);
+	assert.equal(counts.waiting, 2);
+	assert.equal(counts.active, 2);
+	assert.equal(counts.pending + counts.ready + counts.preparing, 0);
+});
+test('Rupture, décision et annulation utilisent des demandes distinctes et datées', () => {
+	const report = { expectedVersion: version, unavailableItemIds: ['a'] };
+	assert.ok(shortageInput.safeParse(report).success);
+	for (const unavailableItemIds of [[], ['a', ' a '], ['']])
+		assert.equal(
+			shortageInput.safeParse({ ...report, unavailableItemIds }).success,
+			false,
+		);
+	assert.equal(
+		shortageInput.safeParse({ unavailableItemIds: ['a'] }).success,
+		false,
+	);
+	for (const decision of ['accept', 'decline']) {
+		assert.ok(
+			decisionInput.safeParse({ decision, expectedVersion: version })
+				.success,
+		);
+		assert.equal(decisionInput.safeParse({ decision }).success, false);
+		assert.equal(
+			decisionInput.safeParse({ decision, ...report }).success,
+			false,
+		);
+	}
+	const cancel = { status: 'CANCELLED', cancelMyReservation: true };
+	assert.ok(
+		cancelInput.safeParse({ ...cancel, expectedVersion: version }).success,
+	);
+	assert.equal(cancelInput.safeParse(cancel).success, false);
+	assert.equal(
+		cancelInput.safeParse({
+			...cancel,
+			expectedVersion: version,
+			status: 'READY',
+		}).success,
+		false,
+	);
+});
+test('La proposition distingue les indisponibles des lignes conservées et prévient le bon destinataire', () => {
+	const items = [
+		{ id: 'b', name: 'Collier', price: 12.9, unit: 'kg', quantity: 0.75 },
+	];
+	const change = {
+		...order,
+		unavailableItems: order.items,
+		items,
+		total: totals(items, 0.1).total,
+	};
+	const mail = orderMail('SHORTAGE', change);
+	assert.equal(mail.to, order.customerEmail);
+	assert.match(
+		mail.text,
+		/indisponibles[\s\S]+Entrecôte[\s\S]+Articles disponibles[\s\S]+750 g · Collier/,
+	);
+	assert.match(mail.text, /8,71/);
+	assert.doesNotMatch(mail.text, /19,90/);
+	assert.match(mail.text, /tout annuler sans frais/);
+	assert.match(mail.text, /order-history\/42/);
+	assert.match(mail.text, /indicatifs/);
+	for (const kind of ['ACCEPTED', 'DECLINED'] as const) {
+		const response = orderMail(kind, change);
+		assert.equal(
+			response.to,
+			process.env.RECIPIENT_EMAIL || 'contact@bmarket.fr',
+		);
+		assert.match(response.text, /admin\/orders\/42/);
+		assert.doesNotMatch(response.text, /client@example|Client Test|découpe/);
+	}
+	const empty = orderMail('CANCELLED', { ...change, items: [], total: 0 });
+	assert.match(empty.text, /Tous les articles demandés sont indisponibles/);
+	assert.doesNotMatch(empty.text, /Total TTC/);
 });
 test('La file des retraits respecte les commandes existantes et les numéros sont cliquables sans URI arbitraire', () => {
 	const counts = countsFor([

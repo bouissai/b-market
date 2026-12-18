@@ -47,6 +47,7 @@ export async function getStats(
 						updatedAt: true,
 						total: true,
 						items: {
+							where: { unavailable: false },
 							select: {
 								quantity: true,
 								price: true,

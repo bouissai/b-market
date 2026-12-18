@@ -12,6 +12,8 @@ export interface OrderDetailsDTO {
 	status: keyof typeof OrderStatus;
 	note: string | null;
 	promoDiscount: number | null;
+	online?: boolean;
+	unavailableItems?: OrderItemDTO[];
 	items: OrderItemDTO[];
 }
 
@@ -37,6 +39,11 @@ export type OrderSaveDTO = import('@/lib/reservation').AdminOrder;
 
 export const OrderStatus = {
 	PENDING: { status: 'En attente', color: 'pending', order: 1 },
+	AWAITING_CUSTOMER: {
+		status: 'Réponse attendue',
+		color: 'pending',
+		order: 1,
+	},
 	PREPARING: { status: 'En préparation', color: 'state', order: 2 },
 	PENDING_PAYMENT: {
 		status: 'En attente de paiement',

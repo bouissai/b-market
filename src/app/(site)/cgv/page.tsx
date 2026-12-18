@@ -1,4 +1,4 @@
-import { CGV_VERSION, getLegalDetails } from '@/lib/legal';
+import { CGV_DATE, getLegalDetails } from '@/lib/legal';
 import { BUSINESS_INFO, pageMetadata } from '@/lib/site-seo';
 import Link from 'next/link';
 import {
@@ -21,14 +21,14 @@ export default function ConditionsPage() {
 	const version = new Intl.DateTimeFormat('fr-FR', {
 		dateStyle: 'long',
 		timeZone: 'UTC',
-	}).format(new Date(CGV_VERSION));
+	}).format(new Date(CGV_DATE));
 
 	return (
 		<LegalDocument
 			title={title}
 			intro="La réservation est gratuite et sans obligation d’achat. Vous décidez sur place des produits que vous achetez et vous réglez en boutique.">
 			<p className="text-sm">
-				Version du <time dateTime={CGV_VERSION}>{version}</time>
+				Version du <time dateTime={CGV_DATE}>{version}</time> · 2ᵉ édition
 			</p>
 			<section>
 				<h2>La boutique</h2>
@@ -50,12 +50,22 @@ export default function ConditionsPage() {
 			</section>
 			<section>
 				<h2>Demander une réservation</h2>
+				<p>
+					Le catalogue, l’estimation du panier et les achats en boutique
+					sont accessibles à tous. La mise de côté en ligne est réservée
+					aux clients connus de l’équipe, après vérification de leur
+					adresse e-mail et activation individuelle par la boutique. Vous
+					pouvez en faire la demande au comptoir. La boutique peut retirer
+					cet accès, notamment en cas de réservations non retirées. Vous
+					conservez le suivi de vos demandes en cours et la possibilité d’y
+					répondre.
+				</p>
 				<ol className="list-decimal space-y-3 pl-5">
 					<li>
 						Choisissez vos <Link href="/products">produits</Link> et leurs
 						quantités. Les articles au kilo se réservent à partir de 250
 						g, par tranches de 250 g. Les pièces et les sachets restent
-						entiers. Connectez-vous pour transmettre votre demande.
+						entiers. Connectez-vous à votre compte autorisé.
 					</li>
 					<li>
 						Vérifiez le panier, les réductions éventuelles, le montant
@@ -72,6 +82,16 @@ export default function ConditionsPage() {
 						déplacer.
 					</li>
 				</ol>
+				<h3 className="font-semibold">Si un article manque</h3>
+				<p>
+					En cas de rupture partielle, la préparation est suspendue. Un
+					e-mail vous invite à consulter dans votre compte les articles
+					indisponibles et la nouvelle estimation. Vous pouvez conserver
+					les articles disponibles ou annuler toute la demande sans frais.
+					L’équipe attend votre accord avant de confirmer la sélection
+					révisée. Si tous les articles manquent, la demande est annulée et
+					vous êtes prévenu par e-mail.
+				</p>
 				<p className="mt-3">
 					Vous pouvez annuler une demande en attente depuis l’historique.
 					Pour modifier votre sélection ou annuler après confirmation,
@@ -82,11 +102,15 @@ export default function ConditionsPage() {
 			<section>
 				<h2>Prix et retrait à Fontaine</h2>
 				<p>
-					Les prix sont affichés en euros, toutes taxes comprises, selon
-					l’unité indiquée pour chaque produit. Le panier présente une
-					estimation tenant compte des quantités et du code promotionnel
-					validé. Pour un morceau vendu au poids, le prix final dépend du
-					poids net réellement pesé et du prix au kilo.
+					Les prix en ligne sont indicatifs, en euros TTC par unité de
+					vente. Ils peuvent varier selon les saisons, les arrivages et les
+					coûts d’approvisionnement. Le panier tient compte des quantités
+					demandées et du code promotionnel validé. Le poids demandé guide
+					la découpe. Le montant final dépend du poids net réellement pesé
+					et du tarif en vigueur en boutique le jour de l’achat. L’équipe
+					vous indique le prix avant votre décision. Vous pouvez refuser
+					tout ou partie des produits sans frais, notamment si le poids ou
+					le tarif diffère de l’estimation.
 				</p>
 				<p>
 					Le retrait a lieu au {BUSINESS_INFO.address}, à l’horaire convenu

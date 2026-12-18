@@ -2,6 +2,7 @@ import { compare, hash } from 'bcryptjs';
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { updateContact } from '@/services/userService';
 import { passwordChangeSchema, profileSchema } from '@/types/user';
 
 export async function PATCH(request: Request) {
@@ -19,12 +20,12 @@ export async function PATCH(request: Request) {
 
 	try {
 		if (profile.success) {
-			await prisma.user.update({
-				where: { id },
-				data: { ...profile.data, phone: profile.data.phone || null },
-				select: { id: true },
-			});
-			return NextResponse.json({ message: 'Coordonnées mises à jour.' });
+			const { message, status } = await updateContact(
+				id,
+				profile.data,
+				'owner',
+			);
+			return NextResponse.json({ message }, { status });
 		}
 		if (!change.success) {
 			return NextResponse.json(

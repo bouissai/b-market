@@ -197,6 +197,9 @@ export default function OrdersManagementContent() {
 						{key === 'active'
 							? ' · Les demandes à confirmer passent en premier.'
 							: ''}
+						{key === 'waiting' &&
+							data.orders.length > 0 &&
+							' · Préparation suspendue jusqu’à la réponse du client.'}
 					</p>
 					{data.orders.length ? (
 						<OrderTable data={data.orders} />
@@ -217,7 +220,9 @@ export default function OrdersManagementContent() {
 							<p className="text-sm text-stone-600">
 								{q
 									? 'Vérifiez le numéro ou le nom du client.'
-									: 'Les nouvelles demandes apparaissent automatiquement dans « À confirmer ».'}
+									: key === 'waiting'
+										? 'En cas de rupture, ouvrez le bon et choisissez « Signaler une rupture ».'
+										: 'Les nouvelles demandes apparaissent automatiquement dans « À confirmer ».'}
 							</p>
 							{(q || key !== 'all') && (
 								<Button
@@ -225,9 +230,9 @@ export default function OrdersManagementContent() {
 									className="mt-2"
 									onClick={() => {
 										setQ('');
-										changeQueue('issues');
+										changeQueue('all');
 									}}>
-									Vérifier les envois
+									Voir toutes les commandes
 								</Button>
 							)}
 						</div>

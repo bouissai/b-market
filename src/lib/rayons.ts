@@ -18,7 +18,7 @@ const rayons = {
 	},
 	volaille: {
 		title: 'Poulet et volaille halal à Fontaine',
-		intro: 'Réservez un poulet entier à la pièce ou choisissez vos escalopes, ailes et pilons au poids. La boutique peut vous conseiller sur les quantités pour votre repas.',
+		intro: 'Le poulet entier est vendu à la pièce, les escalopes, ailes et pilons au poids. La boutique peut vous conseiller sur les quantités pour votre repas.',
 		recipe: 'Recettes de volaille',
 	},
 	epices: {

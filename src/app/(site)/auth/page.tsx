@@ -22,8 +22,8 @@ export default function Auth() {
 			<h1 className="mb-6 text-3xl font-semibold">Mon compte</h1>
 			{target === '/checkout' && (
 				<p className="mb-5 text-muted-foreground">
-					Votre panier est conservé. Connectez-vous ou créez votre compte
-					pour vérifier votre sélection et envoyer la demande.
+					Votre panier est conservé. Connectez-vous pour le retrouver. La
+					réservation en ligne nécessite une activation par la boutique.
 				</p>
 			)}
 			<Tabs defaultValue="sign-in">

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import {
 	Dialog,
 	DialogContent,
+	DialogDescription,
 	DialogHeader,
 	DialogTitle,
 } from '@/components/ui/dialog';
@@ -19,7 +20,13 @@ import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { useToast } from '@/hooks/use-toast';
 import { useUserStore } from '@/store/useUserStore';
-import { UserPost, UserPut, registrationSchema } from '@/types/user';
+import {
+	accountPhone,
+	User,
+	UserPost,
+	UserPut,
+	registrationSchema,
+} from '@/types/user';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
@@ -27,7 +34,7 @@ import * as z from 'zod';
 const formSchema = registrationSchema;
 
 interface UserFormProps {
-	user?: UserPut | null;
+	user?: User | null;
 	onCloseAction: () => void;
 	onSaveAction: (user: UserPut | UserPost) => Promise<void>;
 }
@@ -46,7 +53,7 @@ export default function UserForm({
 			firstname: user?.firstname || '',
 			lastname: user?.lastname || '',
 			email: user?.email || '',
-			phone: user?.phone ?? '',
+			phone: accountPhone(user?.phone),
 		},
 	});
 
@@ -79,11 +86,18 @@ export default function UserForm({
 
 	return (
 		<Dialog open onOpenChange={onCloseAction}>
-			<DialogContent>
+			<DialogContent className="max-h-[94dvh] overflow-y-auto">
 				<DialogHeader>
 					<DialogTitle>
 						{user ? "Modifier l'utilisateur" : 'Ajouter un utilisateur'}
 					</DialogTitle>
+					<DialogDescription>
+						{user
+							? user.canReserve
+								? 'Si vous modifiez ces coordonnées, il faudra réautoriser les réservations en ligne sur la fiche du client.'
+								: 'L’adresse e-mail est liée au compte du client.'
+							: 'Le client recevra un lien pour activer son compte. Vous pourrez ensuite autoriser les réservations en ligne.'}
+					</DialogDescription>
 				</DialogHeader>
 				<Form {...form}>
 					<form

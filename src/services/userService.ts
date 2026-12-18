@@ -1,9 +1,15 @@
 import { hash } from 'bcryptjs';
 import type { z } from 'zod';
-import { digest, newSecret, publicAccount } from '@/lib/auth-security';
+import {
+	adminAccount,
+	contactChanged,
+	digest,
+	newSecret,
+	publicAccount,
+} from '@/lib/auth-security';
 import { sendVerificationEmail } from '@/lib/email';
 import { prisma } from '@/lib/prisma';
-import type { registrationSchema } from '@/types/user';
+import type { profileSchema, registrationSchema } from '@/types/user';
 
 export function findAccount(email: string) {
 	return prisma.user.findFirst({
@@ -14,8 +20,57 @@ export function findAccount(email: string) {
 
 export function getAllUsers() {
 	return prisma.user.findMany({
-		select: { ...publicAccount, createdAt: true },
+		select: adminAccount,
+		orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
 	});
+}
+
+export async function updateContact(
+	id: string,
+	data: z.infer<typeof profileSchema>,
+	editor: 'owner' | 'admin',
+) {
+	const previous = await prisma.user.findUnique({
+		where: editor === 'owner' ? { id } : { id, isAdmin: false },
+		select: {
+			firstname: true,
+			lastname: true,
+			phone: true,
+			canReserve: true,
+			updatedAt: true,
+		},
+	});
+	if (!previous)
+		return { status: 404, message: 'Compte introuvable ou protégé.' };
+	if (!contactChanged(previous, data))
+		return { status: 200, message: 'Coordonnées inchangées.' };
+
+	const result = await prisma.user.updateMany({
+		where: {
+			id,
+			updatedAt: previous.updatedAt,
+			isAdmin: editor === 'admin' ? false : undefined,
+		},
+		data: {
+			...data,
+			phone: data.phone || null,
+			canReserve: false,
+			updatedAt: new Date(
+				Math.max(Date.now(), previous.updatedAt.getTime() + 1),
+			),
+		},
+	});
+	if (!result.count)
+		return {
+			status: 409,
+			message: 'Le compte a changé. Actualisez la page.',
+		};
+	return {
+		status: 200,
+		message: previous.canReserve
+			? 'Coordonnées enregistrées. La boutique doit à nouveau autoriser les réservations en ligne.'
+			: 'Coordonnées mises à jour.',
+	};
 }
 
 export async function createAccount(data: z.infer<typeof registrationSchema>) {

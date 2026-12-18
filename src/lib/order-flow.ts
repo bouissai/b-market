@@ -13,6 +13,7 @@ export function canChangeStatus(
 	previous: OrderStatusKey,
 	next: OrderStatusKey | undefined,
 ) {
+	if (previous === 'AWAITING_CUSTOMER') return next === 'CANCELLED';
 	const step = steps[previous];
 	return (
 		!!step &&
@@ -23,9 +24,19 @@ export function canChangeStatus(
 export const queues = {
 	active: {
 		label: 'En cours',
-		statuses: ['PENDING', 'PREPARING', 'READY', 'PENDING_PAYMENT'],
+		statuses: [
+			'PENDING',
+			'PREPARING',
+			'READY',
+			'PENDING_PAYMENT',
+			'AWAITING_CUSTOMER',
+		],
 	},
 	pending: { label: 'À confirmer', statuses: ['PENDING'] },
+	waiting: {
+		label: 'Réponse client attendue',
+		statuses: ['AWAITING_CUSTOMER'],
+	},
 	preparing: { label: 'En préparation', statuses: ['PREPARING'] },
 	ready: { label: 'Au retrait', statuses: ['READY', 'PENDING_PAYMENT'] },
 	completed: { label: 'Retirées', statuses: ['COMPLETED'] },
@@ -44,6 +55,15 @@ export function queueKey(value?: string | null): OrderQueue {
 export const mailEvents = {
 	NEW: { status: 'PENDING', label: 'Alerte boutique' },
 	RECEIVED: { status: 'PENDING', label: 'Réception de la demande' },
+	SHORTAGE: { status: 'AWAITING_CUSTOMER', label: 'Choix demandé au client' },
+	ACCEPTED: {
+		status: 'PENDING',
+		label: 'Accord du client transmis à la boutique',
+	},
+	DECLINED: {
+		status: 'CANCELLED',
+		label: 'Refus du client transmis à la boutique',
+	},
 	PREPARING: { status: 'PREPARING', label: 'Confirmation' },
 	READY: { status: 'READY', label: 'Retrait disponible' },
 	CANCELLED: { status: 'CANCELLED', label: 'Annulation' },
@@ -62,6 +82,7 @@ export interface DeliveryState {
 export function deliveryState(
 	n: {
 		kind: string;
+		superseded?: boolean;
 		sentAt: Date | null;
 		attemptedAt: Date | null;
 		failedAt: Date | null;
@@ -71,6 +92,7 @@ export function deliveryState(
 	now = Date.now(),
 ): DeliveryState['state'] {
 	if (n.sentAt) return 'sent';
+	if (n.superseded) return 'obsolete';
 	if (!isMailEvent(n.kind) || mailEvents[n.kind].status !== status)
 		return 'obsolete';
 	if (n.failedAt || now - (n.attemptedAt ?? n.createdAt).getTime() >= 120000)

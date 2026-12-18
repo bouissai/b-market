@@ -1,14 +1,11 @@
-import { orderDTO } from './order';
 import { z } from 'zod';
 
-export interface User {
-	id: string;
-	firstname: string;
-	lastname: string;
-	email: string;
-	phone?: string | null;
-	createdAt: Date;
-	orders?: orderDTO[];
+export interface User extends UserPut {
+	createdAt: Date | string;
+	updatedAt: Date | string;
+	emailVerified: Date | string | null;
+	isAdmin: boolean;
+	canReserve: boolean;
 }
 
 export interface UserPut {
@@ -26,12 +23,10 @@ export interface UserPost {
 	phone?: string | null;
 }
 
-export interface UserDelete {
-	id: string;
-	firstname: string;
-	lastname: string;
-	email: string;
-	phone?: string | null;
+// Les anciens comptes français peuvent conserver un numéro au format national.
+export function accountPhone(value?: string | null) {
+	const compact = value?.replace(/[.\s()-]/g, '') ?? '';
+	return compact.replace(/^0([1-9]\d{8})$/, '+33$1');
 }
 
 const personName = z
@@ -61,6 +56,9 @@ export const profileSchema = z
 	.strict();
 
 export const registrationSchema = profileSchema.extend({ email });
+export const reservationAccessSchema = z
+	.object({ canReserve: z.boolean(), expectedVersion: z.iso.datetime() })
+	.strict();
 export const signUpSchema = registrationSchema
 	.extend({ confirmEmail: email })
 	.refine(data => data.email === data.confirmEmail, {

@@ -2,6 +2,10 @@ import type { OrderStatusKey } from '@/types/order';
 
 const states = {
 	PENDING: ['À confirmer', 'bg-amber-100 text-amber-950'],
+	AWAITING_CUSTOMER: [
+		'Réponse client attendue',
+		'bg-violet-100 text-violet-950',
+	],
 	PREPARING: ['En préparation', 'bg-blue-100 text-blue-900'],
 	READY: ['Prête à retirer', 'bg-emerald-100 text-emerald-900'],
 	PENDING_PAYMENT: ['À régler', 'bg-purple-100 text-purple-900'],

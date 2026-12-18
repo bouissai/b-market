@@ -11,6 +11,8 @@ export type QueueOrder = Pick<
 	| 'customerNote'
 	| 'total'
 	| 'items'
+	| 'unavailableItems'
+	| 'online'
 	| 'note'
 > & {
 	date: string;
@@ -26,6 +28,7 @@ export type OrderPulse = {
 	latest: number;
 	revision: string;
 	pending: number;
+	waiting: number;
 	preparing: number;
 	ready: number;
 	issues: number;

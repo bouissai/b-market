@@ -27,7 +27,8 @@ export function OrderActions({
 	const [busy, setBusy] = useState(false);
 	const { refresh, disconnected } = useLiveOrders();
 	const step = steps[order.status];
-	if (!step) return null;
+	if (!step && !(allowCancel && order.status === 'AWAITING_CUSTOMER'))
+		return null;
 	async function advance(status: OrderStatusKey) {
 		if (busy) return;
 		setBusy(true);
@@ -66,12 +67,12 @@ export function OrderActions({
 		}
 	}
 	const Icon =
-		step.next === 'READY'
+		step?.next === 'READY'
 			? PackageCheck
-			: step.next === 'COMPLETED'
+			: step?.next === 'COMPLETED'
 				? CheckCheck
 				: Check;
-	const action = (
+	const action = step && (
 		<Button
 			disabled={busy || disconnected}
 			className="min-h-11 whitespace-normal w-full"
@@ -132,7 +133,7 @@ export function OrderActions({
 	}
 	return (
 		<div className="space-y-2 print:hidden">
-			{step.next === 'COMPLETED' ? confirm(false) : action}
+			{step?.next === 'COMPLETED' ? confirm(false) : action}
 			{allowCancel && confirm(true)}
 		</div>
 	);

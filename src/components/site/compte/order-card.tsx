@@ -1,5 +1,4 @@
 import { linePrice, displayQuantity } from '@/lib/quantities';
-// components/OrderCard.tsx
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -22,10 +21,12 @@ type OrderCardProps = {
 };
 
 export function OrderCard({ order }: OrderCardProps) {
+	const waiting = order.status === 'AWAITING_CUSTOMER';
+	const unavailable = order.unavailableItems ?? [];
 	return (
 		<Card key={order.id} className="w-full overflow-hidden break-words">
 			<CardContent className="p-0">
-				<div className="p-6">
+				<div className="p-4 sm:p-6">
 					<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 min-w-0">
 						<div className="min-w-0">
 							<div className="flex items-center gap-2 flex-wrap">
@@ -40,19 +41,30 @@ export function OrderCard({ order }: OrderCardProps) {
 							</div>
 						</div>
 						<div className="flex items-center gap-3 flex-wrap sm:flex-nowrap">
-							<p className="font-bold whitespace-nowrap">
-								{formatPrice(order.total)}
-							</p>
+							{order.items.length > 0 && (
+								<p className="font-bold whitespace-nowrap">
+									{formatPrice(order.total)} estimés
+								</p>
+							)}
 							<Button
 								asChild
-								variant="outline"
-								size="sm"
-								className="shrink-0">
-								<Link href={`/order-history/${order.id}`}>Détails</Link>
+								variant={waiting ? 'accent' : 'outline'}
+								className="min-h-10 shrink-0">
+								<Link href={`/order-history/${order.id}`}>
+									{waiting ? 'Donner ma réponse' : 'Détails'}
+								</Link>
 							</Button>
 						</div>
 					</div>
 					<div className="text-sm min-w-0">
+						{unavailable.length > 0 && (
+							<p className="text-accent mb-2">
+								{unavailable.length === 1
+									? 'Article indisponible'
+									: 'Articles indisponibles'}{' '}
+								· {unavailable.map(item => item.name).join(', ')}
+							</p>
+						)}
 						{order.items.slice(0, 2).map((item, index) => (
 							<div
 								key={index}

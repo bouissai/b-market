@@ -1,8 +1,16 @@
 import { auth } from '@/lib/auth';
 import { notifyOrder } from '@/services/orderNotifications';
-import { cancelInput, editOrderInput, orderNumber } from '@/lib/reservation';
+import {
+	cancelInput,
+	editOrderInput,
+	orderNumber,
+	shortageInput,
+	decisionInput,
+} from '@/lib/reservation';
 import {
 	cancelReservation,
+	answerShortage,
+	reportShortage,
 	getOrderById,
 	updateOrder,
 } from '@/services/orderService';
@@ -36,12 +44,40 @@ export async function PATCH(req: Request, { params }: Context) {
 	if (!id.success) return failure(400, 'Numéro invalide.');
 	const body: unknown = await req.json().catch(() => null);
 	try {
-		if (cancelInput.safeParse(body).success) {
-			await cancelReservation(id.data, session.user.id);
+		const answer = decisionInput.safeParse(body);
+		if (answer.success) {
+			const saved = await answerShortage(
+				id.data,
+				session.user.id,
+				answer.data.expectedVersion,
+				answer.data.decision,
+			);
+			after(() => notifyOrder(saved.id));
+			return NextResponse.json(saved);
+		}
+		const cancel = cancelInput.safeParse(body);
+		if (cancel.success) {
+			await cancelReservation(
+				id.data,
+				session.user.id,
+				'expectedVersion' in cancel.data
+					? cancel.data.expectedVersion
+					: undefined,
+			);
 			after(() => notifyOrder(id.data));
 			return NextResponse.json({ id: id.data, status: 'CANCELLED' });
 		}
 		if (!session.user.isAdmin) return failure(403, 'Accès non autorisé.');
+		const shortage = shortageInput.safeParse(body);
+		if (shortage.success) {
+			const saved = await reportShortage(
+				id.data,
+				shortage.data.expectedVersion,
+				shortage.data.unavailableItemIds,
+			);
+			after(() => notifyOrder(saved.id));
+			return NextResponse.json(saved);
+		}
 		const changes = editOrderInput.safeParse(body);
 		if (!changes.success) return failure(400, 'Modifications invalides.');
 		const saved = await updateOrder(id.data, changes.data);

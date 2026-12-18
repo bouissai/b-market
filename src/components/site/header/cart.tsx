@@ -17,7 +17,10 @@ import {
 } from '@/components/ui/sheet';
 import { CartClearConfirmDialog } from '@/components/site/landingPage/cart-clear-confirm-dialog';
 import { CartLines } from '@/components/site/checkout/cart-lines';
+import { EstimateNotice } from '@/components/site/estimate-notice';
+import { loginLink } from '@/lib/login-target';
 import { formatPrice } from '@/lib/reservation';
+import { BUSINESS_INFO, PHONE_LINK } from '@/lib/site-seo';
 import { useCartStore } from '@/store/useCartStore';
 
 export function Cart({ className = '' }: { className?: string }) {
@@ -57,11 +60,34 @@ export function Cart({ className = '' }: { className?: string }) {
 					)}
 				</Button>
 			</SheetTrigger>
-			<SheetContent className="flex w-full flex-col px-5 sm:max-w-md">
+			<SheetContent className="flex w-full flex-col overflow-y-auto px-5 sm:max-w-md">
 				<SheetHeader className="pr-8 text-left">
 					<SheetTitle className="text-2xl">Votre panier</SheetTitle>
 					<SheetDescription>
-						Retrait à Fontaine, sans obligation d’achat.
+						{session?.user.canReserve ? (
+							'Retrait à Fontaine, sans obligation d’achat.'
+						) : session ? (
+							<>
+								Demandez l’accès à la réservation au comptoir. Une
+								question ? Appelez le{' '}
+								<a
+									className="whitespace-nowrap underline"
+									href={PHONE_LINK}>
+									{BUSINESS_INFO.phone}
+								</a>
+								.
+							</>
+						) : (
+							<>
+								La réservation en ligne nécessite l’accord de la
+								boutique.{' '}
+								<SheetClose asChild>
+									<Link className="underline" href="/faq#retrait">
+										Comment obtenir l’accès ?
+									</Link>
+								</SheetClose>
+							</>
+						)}
 					</SheetDescription>
 				</SheetHeader>
 				{isLoading ? (
@@ -87,7 +113,7 @@ export function Cart({ className = '' }: { className?: string }) {
 					</div>
 				) : (
 					<>
-						<div className="flex-1 overflow-y-auto">
+						<div className="min-h-36 flex-1 overflow-y-auto">
 							<CartLines />
 							<Button
 								disabled={Boolean(loadingItems.size)}
@@ -120,23 +146,41 @@ export function Cart({ className = '' }: { className?: string }) {
 								)}
 							</p>
 							<p className="text-sm text-muted-foreground">
-								Le poids et le prix définitifs sont vérifiés en
-								boutique.{' '}
+								<EstimateNotice items={cartItems} />{' '}
 								<SheetClose asChild>
 									<Link href="/cgv" className="underline">
 										Conditions de réservation et de vente
 									</Link>
 								</SheetClose>
 							</p>
-							<SheetClose asChild>
+							{loadingItems.size > 0 ? (
 								<Button
 									className="min-h-11 w-full"
-									variant="accent"
-									disabled={Boolean(loadingItems.size)}
-									asChild>
-									<Link href="/checkout">Vérifier ma réservation</Link>
+									disabled
+									variant="accent">
+									Mise à jour du panier…
 								</Button>
-							</SheetClose>
+							) : (
+								<SheetClose asChild>
+									<Button
+										className="min-h-11 w-full"
+										variant="accent"
+										asChild>
+										<Link
+											href={
+												session
+													? '/checkout'
+													: loginLink('/checkout')
+											}>
+											{!session
+												? 'Se connecter pour réserver'
+												: session.user.canReserve
+													? 'Vérifier ma réservation'
+													: 'Voir mon estimation'}
+										</Link>
+									</Button>
+								</SheetClose>
+							)}
 						</div>
 					</>
 				)}

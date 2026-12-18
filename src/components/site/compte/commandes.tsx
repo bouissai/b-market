@@ -15,12 +15,20 @@ export function Commandes({
 	const [searchTerm, setSearchTerm] = useState('');
 	const [filter, setFilter] = useState('all');
 	const query = searchTerm.trim().toLowerCase();
-	const filtered = ordersDetails.filter(
-		order =>
-			(filter === 'all' || filter === order.status) &&
-			(order.id.toString().includes(query) ||
-				order.items.some(item => item.name.toLowerCase().includes(query))),
-	);
+	const filtered = ordersDetails
+		.filter(
+			order =>
+				(filter === 'all' || filter === order.status) &&
+				(order.id.toString().includes(query) ||
+					[...order.items, ...(order.unavailableItems ?? [])].some(item =>
+						item.name.toLowerCase().includes(query),
+					)),
+		)
+		.sort(
+			(a, b) =>
+				Number(b.status === 'AWAITING_CUSTOMER') -
+				Number(a.status === 'AWAITING_CUSTOMER'),
+		);
 
 	return (
 		<>

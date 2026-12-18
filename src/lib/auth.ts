@@ -109,7 +109,9 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 				select: {
 					createdAt: true,
 					expires: true,
-					user: { select: { ...publicAccount, isAdmin: true } },
+					user: {
+						select: { ...publicAccount, isAdmin: true, canReserve: true },
+					},
 				},
 			});
 			// Auth.js efface alors le cookie et renvoie une session nulle.

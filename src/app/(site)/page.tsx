@@ -11,7 +11,7 @@ import { categoryHref, imageUrl } from '@/lib/catalogue';
 export const metadata = pageMetadata(
 	'/',
 	'Boucherie Bouissa à Fontaine · Viandes halal près de Grenoble',
-	'B Market, la boucherie halal de Hassan Bouissa au 39 bis avenue du Vercors à Fontaine. Bœuf, agneau, veau et volaille à réserver pour un retrait en boutique.',
+	'B Market, la boucherie halal de Hassan Bouissa au 39 bis avenue du Vercors à Fontaine. Bœuf, agneau, veau et volaille à la découpe. Retrait en boutique.',
 );
 
 export default async function Home() {

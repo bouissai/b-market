@@ -60,15 +60,25 @@ export default function PolitiqueConfidentialitePage() {
 					expirent après 24 heures et ne sont utilisables qu’une fois.
 				</p>
 				<p>
+					Pour limiter les préparations non retirées, la boutique
+					enregistre sur le compte si la réservation en ligne est
+					autorisée. Cette décision est prise par l’équipe au titre de son
+					intérêt légitime à limiter les pertes de denrées. Une
+					modification de vos coordonnées nécessite une nouvelle
+					vérification au comptoir. Vous pouvez demander à l’équipe de
+					revoir cette décision.
+				</p>
+				<p>
 					Dans le cadre des démarches précontractuelles de réservation,
 					nous utilisons vos coordonnées, les articles du panier, les
 					quantités, les tarifs, les remises, vos indications de découpe et
-					l’état de la réservation. Ces données permettent de vérifier les
+					l’état de la réservation, les indisponibilités et votre choix en
+					cas de rupture. Ces données permettent de vérifier les
 					disponibilités, de vous joindre et d’organiser le retrait. Nous
-					vous adressons un accusé de réception, puis un courriel lors de
-					la confirmation, de la mise à disposition ou de l’annulation de
-					votre réservation. Le site ne recueille aucune donnée de carte
-					bancaire.
+					vous adressons un accusé de réception, une demande d’accord en
+					cas de rupture partielle et un courriel lors de la confirmation,
+					de la mise à disposition ou de l’annulation de votre réservation.
+					Le site ne recueille aucune donnée de carte bancaire.
 				</p>
 				<p>
 					Nous conservons les informations du compte et son historique

@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { accountPhone } from '../types/user';
 
 // Une empreinte suffit en base pour vérifier ces secrets aléatoires de 256 bits.
 export function newSecret() {
@@ -19,3 +20,27 @@ export const publicAccount = {
 	email: true,
 	phone: true,
 } as const;
+
+export const adminAccount = {
+	...publicAccount,
+	isAdmin: true,
+	canReserve: true,
+	emailVerified: true,
+	createdAt: true,
+	updatedAt: true,
+} as const;
+
+interface Contact {
+	firstname: string;
+	lastname: string;
+	phone?: string | null;
+}
+
+// L’autorisation s’applique aux coordonnées que le commerçant a vérifiées.
+export function contactChanged(before: Contact, after: Contact) {
+	return (
+		before.firstname !== after.firstname ||
+		before.lastname !== after.lastname ||
+		accountPhone(before.phone) !== accountPhone(after.phone)
+	);
+}

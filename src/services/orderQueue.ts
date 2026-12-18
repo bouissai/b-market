@@ -9,6 +9,7 @@ import {
 import { countsFor, type OrderPulse, type QueuePage } from '@/lib/order-queue';
 import { orderNumber } from '@/lib/reservation';
 import type { OrderStatusKey } from '@/types/order';
+import { orderLines } from './orderService';
 
 function matching(q: string): Prisma.OrderWhereInput {
 	if (!q) return {};
@@ -44,6 +45,7 @@ function deliveryIssues(): Prisma.OrderWhereInput {
 			notifications: {
 				some: {
 					kind,
+					superseded: false,
 					sentAt: null,
 					OR: [
 						{ failedAt: { not: null } },
@@ -65,9 +67,9 @@ export async function orderPulse(): Promise<OrderPulse> {
 		}),
 		prisma.order.count({ where: deliveryIssues() }),
 	]);
-	const { pending, preparing, ready } = countsFor(groups);
+	const { pending, waiting, preparing, ready } = countsFor(groups);
 	return {
-		latest: groups.find(g => g.status === 'PENDING')?._max.id ?? 0,
+		latest: Math.max(0, ...groups.map(g => g._max.id ?? 0)),
 		revision:
 			groups
 				.map(g =>
@@ -77,6 +79,7 @@ export async function orderPulse(): Promise<OrderPulse> {
 			'/' +
 			issues,
 		pending,
+		waiting,
 		preparing,
 		ready,
 		issues,
@@ -99,48 +102,66 @@ export async function listQueue(
 	const pages = Math.max(1, Math.ceil(counts[key] / take));
 	const page = Math.min(requestedPage, pages);
 	const statuses = queues[key].statuses;
-	const orders = await prisma.order.findMany({
-		where:
+	const skip = (page - 1) * take;
+	const rows = (
+		where: Prisma.OrderWhereInput,
+		offset: number,
+		limit: number,
+	) =>
+		prisma.order.findMany({
+			where,
+			orderBy: {
+				id: ['active', 'pending', 'waiting', 'preparing', 'ready'].includes(
+					key,
+				)
+					? 'asc'
+					: 'desc',
+			},
+			take: limit,
+			skip: offset,
+			select: {
+				id: true,
+				firstname: true,
+				lastname: true,
+				phone: true,
+				status: true,
+				createdAt: true,
+				updatedAt: true,
+				customerNote: true,
+				online: true,
+				note: true,
+				total: true,
+				items: {
+					include: {
+						article: { select: { name: true, unit: true, image: true } },
+					},
+				},
+				notifications: { where: { sentAt: null } },
+			},
+		});
+	// Paginer dans l’ordre des actions au comptoir, même si les demandes
+	// en attente du client occupent à elles seules plusieurs pages.
+	const batches = [];
+	if (key === 'active') {
+		let start = 0;
+		for (const status of statuses) {
+			const size = groups.find(g => g.status === status)?._count ?? 0;
+			const offset = Math.max(0, skip - start);
+			const limit = Math.min(size - offset, skip + take - start);
+			if (limit > 0) batches.push(rows({ ...match, status }, offset, limit));
+			start += size;
+		}
+	} else {
+		const where =
 			key === 'issues'
 				? issueFilter
 				: {
 						...match,
 						...(statuses.length ? { status: { in: statuses } } : {}),
-					},
-		orderBy:
-			key === 'active'
-				? [{ status: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }]
-				: {
-						id: ['pending', 'preparing', 'ready'].includes(key)
-							? 'asc'
-							: 'desc',
-					},
-		take,
-		skip: (page - 1) * take,
-		select: {
-			id: true,
-			firstname: true,
-			lastname: true,
-			phone: true,
-			status: true,
-			createdAt: true,
-			updatedAt: true,
-			customerNote: true,
-			note: true,
-			total: true,
-			items: {
-				select: {
-					id: true,
-					quantity: true,
-					price: true,
-					unitAtOrder: true,
-					nameAtOrder: true,
-					article: { select: { name: true, unit: true } },
-				},
-			},
-			notifications: { where: { sentAt: null } },
-		},
-	});
+					};
+		batches.push(rows(where, skip, take));
+	}
+	const orders = (await Promise.all(batches)).flat();
 	return {
 		page,
 		pages,
@@ -155,13 +176,8 @@ export async function listQueue(
 			total: o.total,
 			note: o.note,
 			customerNote: o.customerNote,
-			items: o.items.map(i => ({
-				id: i.id,
-				quantity: i.quantity,
-				price: i.price,
-				unit: i.unitAtOrder ?? i.article.unit,
-				name: i.nameAtOrder ?? i.article.name,
-			})),
+			online: o.online,
+			...orderLines(o.items),
 			mailProblem: o.notifications.some(
 				n => deliveryState(n, o.status) === 'failed',
 			),

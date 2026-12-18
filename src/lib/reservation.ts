@@ -82,9 +82,33 @@ export const editOrderInput = z
 	.refine(
 		value => value.status || value.note !== undefined || value.updates.length,
 	);
-export const cancelInput = z
-	.object({ status: z.literal('CANCELLED') })
+export const shortageInput = z
+	.object({
+		expectedVersion: z.iso.datetime(),
+		unavailableItemIds: z
+			.array(identifier)
+			.min(1)
+			.max(100)
+			.refine(ids => new Set(ids).size === ids.length),
+	})
 	.strict();
+export const decisionInput = z
+	.object({
+		expectedVersion: z.iso.datetime(),
+		decision: z.enum(['accept', 'decline']),
+	})
+	.strict();
+export const cancelInput = z.union([
+	z
+		.object({
+			status: z.literal('CANCELLED'),
+			cancelMyReservation: z.literal(true),
+			expectedVersion: z.iso.datetime(),
+		})
+		.strict(),
+	// Ancien onglet, uniquement avant toute proposition de la boutique.
+	z.object({ status: z.literal('CANCELLED') }).strict(),
+]);
 
 export type Reservation = z.infer<ReturnType<typeof reservationInput>>;
 export type AdminOrder = z.infer<typeof adminOrderInput>;

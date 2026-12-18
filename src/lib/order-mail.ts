@@ -1,12 +1,16 @@
 import { linePrice } from '@/lib/quantities';
 import type { OrderDetailsDTO } from '@/types/order';
 import { BUSINESS_INFO, SITE_URL } from './site-seo';
-import { CGV_VERSION } from './legal';
+import { CGV_DATE } from './legal';
 import { formatPrice } from './reservation';
 import { displayQuantity, type MailEvent } from './order-flow';
 import { OPEN_DAYS, HOURS_LABEL, CLOSED_DAY } from './opening-hours';
 
 const content = {
+	SHORTAGE: [
+		'Votre choix est nécessaire',
+		'Certains articles manquent. La préparation est suspendue. Ouvrez votre réservation pour garder les articles disponibles ou tout annuler sans frais. Nous attendons votre réponse.',
+	],
 	RECEIVED: [
 		'Demande reçue',
 		'Nous avons reçu votre demande de réservation sans obligation d’achat. Nous allons vérifier la disponibilité et vous envoyer une confirmation. Attendez l’avis de retrait avant de vous déplacer.',
@@ -24,31 +28,66 @@ const content = {
 		'Votre réservation a été annulée. Aucun paiement en ligne n’a été effectué. Si vous avez une question, contactez la boutique.',
 	],
 };
+const shopAlerts = {
+	NEW: [
+		'Nouvelle réservation',
+		'Une nouvelle réservation attend votre confirmation.',
+	],
+	ACCEPTED: [
+		'Sélection acceptée',
+		'Le client souhaite garder les articles disponibles. Vérifiez le bon et confirmez la préparation.',
+	],
+	DECLINED: [
+		'Sélection refusée',
+		'Le client a annulé toute sa réservation après le signalement de rupture. Arrêtez la préparation.',
+	],
+};
 export function orderMail(kind: MailEvent, order: OrderDetailsDTO) {
 	const number = 'n°' + order.id;
-	if (kind === 'NEW') {
+	if (kind === 'NEW' || kind === 'ACCEPTED' || kind === 'DECLINED') {
+		const [title, action] = shopAlerts[kind];
 		return {
 			to: process.env.RECIPIENT_EMAIL || BUSINESS_INFO.email,
-			subject: 'B Market · Nouvelle réservation ' + number,
+			subject: 'B Market · ' + title + ' ' + number,
 			text: [
-				'Une nouvelle réservation attend votre confirmation.',
-				number + ' · ' + formatPrice(order.total) + ' TTC estimés',
-				'Ouvrez la commande pour vérifier les articles et confirmer la préparation.',
+				action,
+				kind === 'DECLINED'
+					? number
+					: number + ' · ' + formatPrice(order.total) + ' TTC estimés',
 				SITE_URL + '/admin/orders/' + order.id,
 			].join('\n\n'),
 		};
 	}
 	const [subject, intro] = content[kind];
 	const active = kind !== 'CANCELLED';
+	const unavailable = order.unavailableItems ?? [];
+	const soldOut = !active && !order.items.length && unavailable.length > 0;
+	const url = SITE_URL + '/order-history/' + order.id;
 	return {
 		to: order.customerEmail,
 		subject: 'B Market · ' + subject + ' · ' + number,
 		text: [
 			'Bonjour,',
-			intro,
+			soldOut
+				? 'Tous les articles demandés sont indisponibles. La boutique a annulé votre réservation sans frais.'
+				: intro,
 			'Réservation ' + number,
+			...(unavailable.length
+				? [
+						'Articles indisponibles pour cette réservation\n' +
+							unavailable
+								.map(
+									item =>
+										displayQuantity(item.quantity, item.unit) +
+										' · ' +
+										item.name,
+								)
+								.join('\n'),
+					]
+				: []),
 			...(active
 				? [
+						...(unavailable.length ? ['Articles disponibles'] : []),
 						order.items
 							.map(
 								item =>
@@ -61,27 +100,34 @@ export function orderMail(kind: MailEvent, order: OrderDetailsDTO) {
 							.join('\n'),
 						'Total TTC estimé, remises incluses — ' +
 							formatPrice(order.total),
-						'Retrait au ' +
-							BUSINESS_INFO.address +
-							'. ' +
-							OPEN_DAYS +
-							', ' +
-							HOURS_LABEL +
-							'. ' +
-							CLOSED_DAY +
-							'.',
-						'Vérifiez sur place les allergènes, l’origine, le poids et le prix définitif avant tout achat.',
+						'Les prix TTC sont indicatifs et peuvent varier selon les saisons et les arrivages. Le poids demandé est approximatif. Vous décidez de l’achat après vérification du tarif du jour et de la pesée en boutique.',
+						...(kind === 'SHORTAGE'
+							? []
+							: [
+									'Retrait au ' +
+										BUSINESS_INFO.address +
+										'. ' +
+										OPEN_DAYS +
+										', ' +
+										HOURS_LABEL +
+										'. ' +
+										CLOSED_DAY +
+										'.',
+								]),
+						'Vérifiez sur place les allergènes et l’origine avant tout achat.',
 					]
 				: []),
-			kind === 'RECEIVED'
-				? 'Suivi et annulation avant préparation'
-				: 'Consulter ma réservation',
-			SITE_URL + '/order-history/' + order.id,
+			kind === 'SHORTAGE'
+				? 'Donner ma réponse depuis mon compte'
+				: kind === 'RECEIVED'
+					? 'Suivi et annulation avant préparation'
+					: 'Consulter ma réservation',
+			url,
 			...(kind === 'RECEIVED'
 				? [
 						'Conditions de réservation du ' +
-							CGV_VERSION +
-							' — ' +
+							CGV_DATE +
+							' (2ᵉ édition) — ' +
 							SITE_URL +
 							'/cgv',
 					]

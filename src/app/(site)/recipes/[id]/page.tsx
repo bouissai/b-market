@@ -161,7 +161,7 @@ export default async function RecipeDetailPage({ params }: Props) {
 				</a>
 				{recipe.availableProductCount > 0 && (
 					<a href="#selection" className="shop-link">
-						Produits à réserver <ChevronDown size={16} />
+						Préparer mon panier <ChevronDown size={16} />
 					</a>
 				)}
 			</nav>

@@ -26,6 +26,7 @@ export default function OrderEditForm({ order }: { order: OrderDetailsDTO }) {
 	const router = useRouter();
 	const [note, setNote] = useState(order.note || '');
 	const [items, setItems] = useState(order.items);
+	const messageOnly = !!order.online || !!order.unavailableItems?.length;
 	function toggle(value: boolean) {
 		if (busy) return;
 		if (value) {
@@ -99,23 +100,31 @@ export default function OrderEditForm({ order }: { order: OrderDetailsDTO }) {
 		<Dialog open={open} onOpenChange={toggle}>
 			<DialogTrigger asChild>
 				<Button variant="outline" size="sm">
-					Modifier
+					{messageOnly ? 'Message au client' : 'Modifier'}
 				</Button>
 			</DialogTrigger>
 			<DialogContent className="max-w-lg max-h-[92dvh] overflow-y-auto">
 				<DialogHeader>
-					<DialogTitle>Modifier la commande n°{order.id}</DialogTitle>
+					<DialogTitle>
+						{messageOnly
+							? 'Message pour la commande'
+							: 'Modifier la commande'}{' '}
+						n°{order.id}
+					</DialogTitle>
 					<DialogDescription>
-						Les modifications apparaissent dans le compte du client.
-						L’état de la commande reste inchangé.
+						{messageOnly
+							? 'Le client peut lire ce message dans le suivi de sa réservation.'
+							: 'Les modifications apparaissent dans le compte du client.'}
 					</DialogDescription>
 				</DialogHeader>
-				<OrderItems
-					items={items}
-					original={snapshot.items}
-					onChange={setItems}
-					disabled={busy}
-				/>
+				{!messageOnly && (
+					<OrderItems
+						items={items}
+						original={snapshot.items}
+						onChange={setItems}
+						disabled={busy}
+					/>
+				)}
 				<label className="block text-sm font-semibold">
 					Message visible par le client
 					<Textarea
@@ -127,12 +136,14 @@ export default function OrderEditForm({ order }: { order: OrderDetailsDTO }) {
 					/>
 				</label>
 				<div className="flex flex-wrap items-center justify-between gap-2">
-					<strong>
-						Total estimé{' '}
-						{formatPrice(
-							totals(items, snapshot.promoDiscount ?? 0).total,
-						)}
-					</strong>
+					{!messageOnly && (
+						<strong>
+							Total estimé{' '}
+							{formatPrice(
+								totals(items, snapshot.promoDiscount ?? 0).total,
+							)}
+						</strong>
+					)}
 					<Button
 						type="button"
 						disabled={busy || !items.length}

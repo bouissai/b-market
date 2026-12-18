@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { Session } from 'next-auth';
 import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,14 +13,16 @@ import { AccountPrivacyNotice } from '@/components/auth/privacy-notice';
 import { PasswordForm } from '@/components/auth/password-form';
 import { accountRequest } from '@/components/auth/account-request';
 import { BUSINESS_INFO } from '@/lib/site-seo';
-import { profileSchema } from '@/types/user';
+import { accountPhone, profileSchema } from '@/types/user';
 
 export function PersonnalInformations({ user }: { user: Session['user'] }) {
 	const { data, status, update } = useSession();
+	const router = useRouter();
 	const [signedOut, setSignedOut] = useState('');
-	const [phone, setPhone] = useState(user.phone ?? '');
+	const [phone, setPhone] = useState(accountPhone(user.phone));
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState('');
+	const { canReserve } = user;
 
 	if (
 		signedOut ||
@@ -57,7 +60,10 @@ export function PersonnalInformations({ user }: { user: Session['user'] }) {
 		const result = await accountRequest('/api/users/me', values.data);
 		setBusy(false);
 		setMessage(result.message);
-		if (result.ok) await update();
+		if (result.ok) {
+			await update();
+			router.refresh();
+		}
 	}
 
 	return (
@@ -77,6 +83,31 @@ export function PersonnalInformations({ user }: { user: Session['user'] }) {
 					</Link>
 				)}
 			</div>
+			<section className="space-y-2 border-l-2 border-accent pl-4">
+				<h2 className="font-semibold">
+					{canReserve
+						? 'Réservation en ligne activée'
+						: 'Réservation sur autorisation'}
+				</h2>
+				{canReserve ? (
+					<p className="text-sm leading-relaxed">
+						Si vous modifiez votre nom, votre prénom ou votre numéro de
+						téléphone, la boutique devra réactiver la réservation en
+						ligne.
+					</p>
+				) : (
+					<p className="text-sm leading-relaxed">
+						Pour demander l’accès à la réservation en ligne, présentez
+						l’adresse e-mail de votre compte{' '}
+						<Link
+							href="/contact#horaires"
+							className="underline underline-offset-2">
+							au comptoir de la boucherie
+						</Link>
+						.
+					</p>
+				)}
+			</section>
 			<form method="post" onSubmit={submit} className="space-y-5">
 				<div className="grid gap-4 sm:grid-cols-2">
 					<div className="space-y-2">

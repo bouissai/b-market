@@ -1,6 +1,10 @@
 import { validQuantity, unitChanged } from '@/lib/quantities';
 import type { Prisma } from '@prisma/client';
-import { canChangeStatus, eventForChange } from '@/lib/order-flow';
+import {
+	canChangeStatus,
+	eventForChange,
+	type MailEvent,
+} from '@/lib/order-flow';
 import { prisma } from '@/lib/prisma';
 import {
 	sameCart,
@@ -25,12 +29,30 @@ const details = {
 	items: {
 		include: { article: { select: { name: true, image: true, unit: true } } },
 	},
-	promoCode: { select: { discount: true } },
 } satisfies Prisma.OrderInclude;
 
-function toDetails(
-	order: Prisma.OrderGetPayload<{ include: typeof details }>,
-): OrderDetailsDTO {
+type OrderWithItems = Prisma.OrderGetPayload<{ include: typeof details }>;
+
+export function orderLines(rows: OrderWithItems['items']) {
+	const items: OrderDetailsDTO['items'] = [];
+	const unavailableItems: OrderDetailsDTO['items'] = [];
+	for (const row of rows) {
+		const target = row.unavailable ? unavailableItems : items;
+		target.push({
+			id: row.id,
+			articleId: row.articleId,
+			quantity: row.quantity,
+			price: row.price,
+			image: row.article.image,
+			unit: row.unitAtOrder ?? row.article.unit,
+			name: row.nameAtOrder ?? row.article.name,
+		});
+	}
+	return { items, unavailableItems };
+}
+
+function toDetails(order: OrderWithItems): OrderDetailsDTO {
+	const lines = orderLines(order.items);
 	return {
 		id: order.id,
 		userId: order.userId,
@@ -43,27 +65,10 @@ function toDetails(
 		total: order.total,
 		status: order.status as OrderStatusKey,
 		note: order.note,
-		promoDiscount: order.promoCode?.discount ?? null,
-		nbArticles: order.items.length,
-		items: order.items.map(
-			({
-				id,
-				articleId,
-				article,
-				quantity,
-				price,
-				unitAtOrder,
-				nameAtOrder,
-			}) => ({
-				id,
-				articleId,
-				quantity,
-				price,
-				...article,
-				unit: unitAtOrder ?? article.unit,
-				name: nameAtOrder ?? article.name,
-			}),
-		),
+		promoDiscount: order.promoDiscountAtOrder,
+		online: order.online,
+		nbArticles: lines.items.length,
+		...lines,
 	};
 }
 
@@ -75,7 +80,7 @@ export async function getAllOrders(): Promise<orderDTO[]> {
 			lastname: true,
 			total: true,
 			status: true,
-			_count: { select: { items: true } },
+			_count: { select: { items: { where: { unavailable: false } } } },
 		},
 		orderBy: { createdAt: 'desc' },
 	});
@@ -145,6 +150,8 @@ export async function createOrder(
 					lastname: true,
 					email: true,
 					phone: true,
+					canReserve: true,
+					emailVerified: true,
 				},
 			});
 			if (!customer) throw new OrderError('Compte introuvable.', 404);
@@ -152,6 +159,11 @@ export async function createOrder(
 			// Une réservation consomme exactement le panier affiché. Une autre
 			// requête ne peut pas le réutiliser ni supprimer de nouveaux ajouts.
 			if ('termsRead' in request) {
+				if (!customer.emailVerified || !customer.canReserve)
+					throw new OrderError(
+						'La boutique doit activer la réservation en ligne sur votre compte. Votre panier est conservé.',
+						403,
+					);
 				const cart = await tx.cart.findUnique({
 					where: { userId },
 					select: {
@@ -232,7 +244,11 @@ export async function createOrder(
 			const saved = await tx.order.create({
 				data: {
 					userId,
-					...customer,
+					firstname: customer.firstname,
+					lastname: customer.lastname,
+					email: customer.email,
+					online: 'termsRead' in request,
+					promoDiscountAtOrder: promoCodeId ? discount : null,
 					phone: customer.phone ?? '',
 					status: 'PENDING',
 					note: 'note' in request ? request.note : null,
@@ -261,6 +277,118 @@ export async function createOrder(
 	);
 }
 
+// Une deuxième rupture peut demander un nouvel accord et une nouvelle confirmation.
+// Chaque type d’envoi conserve la dernière tentative pour cette réservation.
+function enqueue(orderId: number, ...kinds: MailEvent[]) {
+	return {
+		upsert: kinds.map(kind => ({
+			where: { orderId_kind: { orderId, kind } },
+			create: { kind },
+			update: {
+				createdAt: new Date(),
+				superseded: false,
+				attemptedAt: null,
+				sentAt: null,
+				failedAt: null,
+			},
+		})),
+	};
+}
+
+function nextVersion(previous: Date, expected: string) {
+	if (previous.toISOString() !== expected)
+		throw new OrderError(
+			'La réservation a changé. Actualisez-la avant de continuer.',
+		);
+	return new Date(Math.max(Date.now(), previous.getTime() + 1));
+}
+
+export async function reportShortage(
+	id: number,
+	expected: string,
+	ids: string[],
+) {
+	return prisma.$transaction(
+		async tx => {
+			const order = await tx.order.findUnique({
+				where: { id },
+				include: details,
+			});
+			if (!order) throw new OrderError('Commande introuvable.', 404);
+			const updatedAt = nextVersion(order.updatedAt, expected);
+			if (!['PENDING', 'PREPARING'].includes(order.status))
+				throw new OrderError(
+					'Le signalement est possible avant la mise à disposition, hors attente de réponse.',
+				);
+
+			const affected = await tx.orderItem.updateMany({
+				where: { orderId: id, unavailable: false, id: { in: ids } },
+				data: { unavailable: true },
+			});
+			if (!ids.length || affected.count !== ids.length)
+				throw new OrderError(
+					'Vérifiez les lignes sélectionnées sur ce bon.',
+				);
+			const remaining = order.items.filter(
+				item => !item.unavailable && !ids.includes(item.id),
+			);
+			const partial = remaining.length > 0;
+			const { total } = totals(remaining, order.promoDiscountAtOrder ?? 0);
+			// Un retour à PENDING ne doit pas réactiver les anciens e-mails en échec.
+			await tx.orderNotification.updateMany({
+				where: { orderId: id, sentAt: null },
+				data: { superseded: true },
+			});
+			const saved = await tx.order.update({
+				where: { id },
+				data: {
+					updatedAt,
+					total,
+					status: partial ? 'AWAITING_CUSTOMER' : 'CANCELLED',
+					notifications: enqueue(id, partial ? 'SHORTAGE' : 'CANCELLED'),
+				},
+				include: details,
+			});
+			return toDetails(saved);
+		},
+		{ isolationLevel: 'Serializable' },
+	);
+}
+
+export async function answerShortage(
+	id: number,
+	userId: string,
+	expected: string,
+	decision: 'accept' | 'decline',
+) {
+	return prisma.$transaction(
+		async tx => {
+			const order = await tx.order.findUnique({
+				where: { id, userId },
+				select: { status: true, updatedAt: true },
+			});
+			if (!order) throw new OrderError('Réservation introuvable.', 404);
+			const updatedAt = nextVersion(order.updatedAt, expected);
+			if (order.status !== 'AWAITING_CUSTOMER')
+				throw new OrderError('Cette réservation n’attend plus de réponse.');
+			const accepted = decision === 'accept';
+			const saved = await tx.order.update({
+				where: { id, userId },
+				data: {
+					updatedAt,
+					status: accepted ? 'PENDING' : 'CANCELLED',
+					notifications: accepted
+						? enqueue(id, 'ACCEPTED')
+						: enqueue(id, 'DECLINED', 'CANCELLED'),
+				},
+				include: details,
+			});
+			return toDetails(saved);
+		},
+		{ isolationLevel: 'Serializable' },
+	);
+}
+
 export async function updateOrder(id: number, changes: OrderChanges) {
 	return prisma.$transaction(
 		async tx => {
@@ -270,14 +398,24 @@ export async function updateOrder(id: number, changes: OrderChanges) {
 					status: true,
 					updatedAt: true,
 					total: true,
-					promoCode: { select: { discount: true } },
+					promoDiscountAtOrder: true,
+					online: true,
+					items: {
+						where: { unavailable: true },
+						select: { id: true },
+						take: 1,
+					},
 				},
 			});
 			if (!order) throw new OrderError('Commande introuvable.', 404);
 
-			if (order.updatedAt.toISOString() !== changes.expectedVersion)
+			const updatedAt = nextVersion(
+				order.updatedAt,
+				changes.expectedVersion,
+			);
+			if (changes.updates.length && (order.online || order.items.length))
 				throw new OrderError(
-					'Une autre personne a modifié cette commande. Actualisez-la avant de continuer.',
+					'Pour un article manquant, signalez une rupture sur le bon.',
 				);
 			if (!canChangeStatus(order.status as OrderStatusKey, changes.status))
 				throw new OrderError(
@@ -338,16 +476,17 @@ export async function updateOrder(id: number, changes: OrderChanges) {
 						...i,
 						unit: i.unitAtOrder ?? i.article.unit,
 					})),
-					order.promoCode?.discount,
+					order.promoDiscountAtOrder ?? undefined,
 				);
 			}
 			const saved = await tx.order.update({
 				where: { id },
 				data: {
+					updatedAt,
 					status: changes.status,
 					note: changes.note,
 					total,
-					notifications: kind ? { create: { kind } } : undefined,
+					notifications: kind ? enqueue(id, kind) : undefined,
 				},
 				include: details,
 			});
@@ -357,10 +496,21 @@ export async function updateOrder(id: number, changes: OrderChanges) {
 	);
 }
 
-export async function cancelReservation(id: number, userId: string) {
+export async function cancelReservation(
+	id: number,
+	userId: string,
+	expectedVersion?: string,
+) {
 	await prisma.$transaction(async tx => {
 		const cancelled = await tx.order.updateMany({
-			where: { id, userId, status: 'PENDING' },
+			where: {
+				id,
+				userId,
+				status: 'PENDING',
+				...(expectedVersion
+					? { updatedAt: new Date(expectedVersion) }
+					: { items: { none: { unavailable: true } } }),
+			},
 			data: { status: 'CANCELLED' },
 		});
 		if (cancelled.count !== 1)

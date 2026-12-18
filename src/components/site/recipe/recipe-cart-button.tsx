@@ -1,6 +1,8 @@
 'use client';
 import { unitStep, linePrice } from '@/lib/quantities';
 import { useState } from 'react';
+import { useSession } from 'next-auth/react';
+import { loginLink } from '@/lib/login-target';
 import Link from 'next/link';
 import {
 	Minus,
@@ -14,6 +16,7 @@ import { displayQuantity } from '@/lib/order-flow';
 import { productHref } from '@/lib/catalogue';
 import { formatPrice, totals } from '@/lib/reservation';
 import { useCartStore } from '@/store/useCartStore';
+import { EstimateNotice } from '@/components/site/estimate-notice';
 import type { RecipeIngredientDto } from '@/types/recipe';
 
 export default function RecipeCartButton({
@@ -23,6 +26,7 @@ export default function RecipeCartButton({
 	ingredients: RecipeIngredientDto[];
 	ratio: number;
 }) {
+	const { data: session } = useSession();
 	const add = useCartStore(s => s.addRecipeItems);
 	const unavailable = useCartStore(
 		s => s.owner === undefined || s.isLoading || s.showMergePopup,
@@ -80,9 +84,11 @@ export default function RecipeCartButton({
 				<ShoppingBag size={20} aria-hidden />
 				<span className="flex-1 font-bold">
 					Préparer mon panier{' '}
-					<span className="block text-xs font-normal text-stone-300 mt-1">
+					<span
+						data-nosnippet=""
+						className="block text-xs font-normal text-stone-300 mt-1">
 						{chosen.length} produit{chosen.length > 1 ? 's' : ''} ·{' '}
-						{formatPrice(total)} TTC estimés
+						Estimation TTC {formatPrice(total)}
 					</span>
 				</span>
 				<ChevronDown
@@ -96,9 +102,8 @@ export default function RecipeCartButton({
 					Produits de la recette en vente chez B Market
 				</h3>
 				<p className="text-sm my-3 leading-relaxed text-stone-300">
-					Pour couvrir les besoins de la recette, nous arrondissons les
-					poids au quart de kilo supérieur. Les pièces et sachets sont
-					vendus entiers. Réglez une quantité sur zéro pour retirer un
+					Les poids souhaités sont arrondis au quart de kilo supérieur, les
+					pièces et sachets à l’unité. Passez à zéro pour retirer un
 					produit.
 				</p>
 				<ul className="divide-y divide-white/15">
@@ -136,20 +141,37 @@ export default function RecipeCartButton({
 										<Plus size={16} />
 									</button>
 								</div>
-								<span className="text-right text-sm tabular-nums">
+								<span
+									data-nosnippet=""
+									className="text-right text-sm tabular-nums">
 									{formatPrice(linePrice(a.price, counts[i]))}
 								</span>
 							</div>
 						</li>
 					))}
 				</ul>
+				<p className="mb-4 text-sm leading-relaxed text-stone-300">
+					<EstimateNotice items={chosen} />{' '}
+					{!session?.user.canReserve && (
+						<Link
+							className="underline underline-offset-4"
+							href="/faq#retrait">
+							Qui peut réserver ?
+						</Link>
+					)}
+				</p>
 				{success ? (
 					<div className="space-y-3">
 						<p role="status" className="text-sm text-emerald-300">
 							Votre sélection a été ajoutée au panier.
 						</p>
-						<Link href="/checkout" className="shop-button w-full">
-							Vérifier mon panier <ArrowRight size={17} aria-hidden />
+						<Link
+							href={session ? '/checkout' : loginLink('/checkout')}
+							className="shop-button w-full">
+							{session
+								? 'Vérifier mon panier'
+								: 'Se connecter pour réserver'}
+							<ArrowRight size={17} aria-hidden />
 						</Link>
 					</div>
 				) : (
@@ -159,9 +181,13 @@ export default function RecipeCartButton({
 						disabled={!chosen.length || busy || unavailable}
 						className="shop-button w-full disabled:opacity-60 disabled:cursor-not-allowed">
 						<ShoppingBag size={18} aria-hidden />
-						{busy
-							? 'Ajout…'
-							: 'Ajouter au panier · ' + formatPrice(total)}
+						{busy ? (
+							'Ajout…'
+						) : (
+							<span data-nosnippet="">
+								Ajouter au panier · {formatPrice(total)}
+							</span>
+						)}
 					</button>
 				)}
 				{error && (

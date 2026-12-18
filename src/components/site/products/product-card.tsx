@@ -41,8 +41,11 @@ export function AddToCart({ article }: { article: ArticleGetDto }) {
 					onChange={q => update(article, q)}
 					allowRemove
 				/>
-				<span className="text-xs font-semibold" role="status">
-					Au panier · {formatPrice(linePrice(article.price, count))}
+				<span
+					data-nosnippet=""
+					className="text-xs font-semibold"
+					role="status">
+					Estimation · {formatPrice(linePrice(article.price, count))}
 				</span>
 			</div>
 		);

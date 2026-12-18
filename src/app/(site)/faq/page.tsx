@@ -12,7 +12,7 @@ export default function FaqPage() {
 	return (
 		<article className="shop-width !max-w-3xl py-14 md:py-20">
 			<h1 className="shop-heading mb-8">Questions fréquentes</h1>
-			<div className="divide-y [&_h2]:font-bold [&_h2]:text-xl [&_h2]:mb-3 [&_section]:py-6 [&_p]:leading-relaxed [&_p]:text-muted-foreground [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-4">
+			<div className="divide-y [&_h2]:font-bold [&_h2]:text-xl [&_h2]:mb-3 [&_section]:py-6 [&_p]:leading-relaxed [&_p]:text-muted-foreground [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-4 [&_a[href^='tel']]:whitespace-nowrap">
 				<section>
 					<h2>Où se trouve la boucherie Bouissa ?</h2>
 					<p>
@@ -24,35 +24,57 @@ export default function FaqPage() {
 						ou appelez le <a href={PHONE_LINK}>{BUSINESS_INFO.phone}</a>.
 					</p>
 				</section>
-				<section id="retrait">
+				<section id="retrait" className="scroll-mt-24">
+					<h2>Qui peut réserver en ligne ?</h2>
+					<p>
+						Tout le monde peut consulter le catalogue et estimer son
+						panier. La boutique active la réservation en ligne au cas par
+						cas pour les clients qu’elle connaît. Lors de votre passage au
+						comptoir, indiquez l’adresse e-mail de votre{' '}
+						<Link href="/auth">compte B Market</Link>. Pour une question,
+						appelez le <a href={PHONE_LINK}>{BUSINESS_INFO.phone}</a>.
+					</p>
+				</section>
+				<section>
 					<h2>Comment fonctionne le retrait en boutique ?</h2>
 					<p>
-						Choisissez vos <Link href="/products">produits</Link>, ajustez
-						les quantités dans le panier et connectez-vous pour
-						transmettre votre demande. La confirmation indique le début de
-						la préparation. Attendez l’e-mail indiquant que votre
-						réservation est prête avant de venir. Vous décidez de l’achat
-						et réglez sur place. Nous ne proposons pas de livraison par ce
-						service.
+						Une fois le service activé, connectez-vous, choisissez vos{' '}
+						<Link href="/products">produits</Link> et envoyez votre
+						demande depuis le panier. La boutique vérifie le stock et vous
+						confirme la préparation par e-mail. Attendez le message de
+						retrait avant de venir. Vous décidez de l’achat et réglez sur
+						place. Ce service ne prévoit pas de livraison.
+					</p>
+				</section>
+				<section>
+					<h2>Que se passe-t-il si un produit manque ?</h2>
+					<p>
+						La boutique vous prévient par e-mail. Dans{' '}
+						<Link href="/order-history">mes réservations</Link>, consultez
+						les produits disponibles et le nouveau total estimé. Vous
+						pouvez accepter cette sélection ou annuler toute la demande.
+						La boutique attend votre réponse avant de poursuivre. Si tous
+						les produits manquent, la demande est annulée.
 					</p>
 				</section>
 				<section>
 					<h2>Peut-on réserver moins d’un kilo ?</h2>
 					<p>
-						Oui, dès 250 g, puis par tranches de 250 g. Vous pouvez
-						ajuster le poids dans le panier et préciser la découpe
-						souhaitée. Les articles à la pièce ou en sachet se réservent à
-						l’unité.
+						Oui, dès 250 g, puis par tranches de 250 g. Ce poids guide la
+						découpe et peut varier selon le morceau. Indiquez vos
+						préférences de découpe au moment de la demande. Les pièces et
+						les sachets se réservent à l’unité.
 					</p>
 				</section>
 				<section>
 					<h2>Pourquoi le total est-il estimé ?</h2>
 					<p>
-						Pour les produits au poids, la découpe peut varier légèrement.
-						Le montant définitif dépend du poids net mesuré en boutique et
-						du prix TTC au kilo. Vous pouvez vérifier les{' '}
-						<Link href="/cgv">conditions de réservation et de vente</Link>{' '}
-						avant de vous décider.
+						Les prix TTC en ligne sont indicatifs. Ils peuvent évoluer
+						avec les saisons, les arrivages et les coûts d’achat. Au
+						retrait, vérifiez le tarif affiché en boutique et le poids net
+						après découpe. Vous pouvez refuser l’achat sans frais, même
+						après confirmation.{' '}
+						<Link href="/cgv">Conditions de réservation et de vente</Link>
 					</p>
 				</section>
 				<section id="produits">

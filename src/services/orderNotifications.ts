@@ -32,6 +32,7 @@ async function deliver(orderId: number, kind: MailEvent, retry: boolean) {
 		orderId,
 		kind,
 		order: { status: mailEvents[kind].status },
+		superseded: false,
 		sentAt: null,
 	};
 	const claimed = await prisma.orderNotification.updateMany({

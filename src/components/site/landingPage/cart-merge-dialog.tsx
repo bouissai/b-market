@@ -71,7 +71,8 @@ export function CartMergeDialog() {
 					<AlertDialogTitle>Quel panier garder ?</AlertDialogTitle>
 					<AlertDialogDescription>
 						Votre compte contient déjà des produits. Réunir les deux
-						paniers additionne les quantités d’un même article.
+						paniers additionne les quantités d’un même article. Les
+						montants TTC sont indicatifs.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<fieldset className="grid gap-2 text-sm">

@@ -8,6 +8,7 @@ declare module 'next-auth' {
 			lastname: string;
 			email: string;
 			isAdmin: boolean;
+			canReserve: boolean;
 			phone: string | null;
 		};
 	}

@@ -1,20 +1,18 @@
-import { orderDTO } from '@/types/order';
 import { User, UserPut, UserPost } from '@/types/user';
 import { create } from 'zustand';
 
 interface UserStore {
 	users: User[];
-	userOrders: orderDTO[];
-	isFetchingOrders: boolean;
+	loadFailed: boolean;
 	isLoading: boolean;
 	isSubmitting: boolean;
 	isFormOpen: boolean;
 	mode: 'new' | 'edit' | 'delete' | null;
-	selectedUser: UserPut | null;
+	selectedUser: User | null;
 	fetchUsers: () => Promise<void>;
-	fetchOrdersByUserID: (userId: string) => Promise<void>;
+	replaceUser: (user: User) => void;
 	setSelectedUser: (
-		user: UserPut | null,
+		user: User | null,
 		mode: 'new' | 'edit' | 'delete' | null,
 	) => void;
 	setIsFormOpen: (isOpen: boolean) => void;
@@ -25,8 +23,7 @@ interface UserStore {
 
 export const useUserStore = create<UserStore>((set, get) => ({
 	users: [],
-	userOrders: [],
-	isFetchingOrders: false,
+	loadFailed: false,
 	isLoading: false,
 	isSubmitting: false,
 	isFormOpen: false,
@@ -34,7 +31,7 @@ export const useUserStore = create<UserStore>((set, get) => ({
 	selectedUser: null,
 
 	fetchUsers: async () => {
-		set({ isLoading: true });
+		set({ isLoading: true, loadFailed: false });
 		try {
 			const response = await fetch('/api/users');
 			if (!response.ok) throw new Error('Accès aux comptes impossible.');
@@ -45,24 +42,14 @@ export const useUserStore = create<UserStore>((set, get) => ({
 				'Erreur lors de la récupération des utilisateurs:',
 				error,
 			);
-			set({ isLoading: false, users: [] });
+			set({ isLoading: false, users: [], loadFailed: true });
 		}
 	},
 
-	fetchOrdersByUserID: async (userId: string) => {
-		set({ isFetchingOrders: true });
-		try {
-			const response = await fetch(`/api/orders?userId=${userId}`);
-			if (!response.ok) {
-				throw new Error('Impossible de récupérer les commandes.');
-			}
-			const data = await response.json();
-			set({ userOrders: data, isFetchingOrders: false });
-		} catch (error) {
-			console.error('Erreur lors de la récupération des commandes:', error);
-			set({ isFetchingOrders: false, userOrders: [] }); // Réinitialiser en cas d'erreur
-		}
-	},
+	replaceUser: user =>
+		set(state => ({
+			users: state.users.map(entry => (entry.id === user.id ? user : entry)),
+		})),
 
 	setSelectedUser: (user, mode) => {
 		set({ selectedUser: user, mode });

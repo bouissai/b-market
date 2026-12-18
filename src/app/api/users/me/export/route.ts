@@ -12,6 +12,7 @@ export async function GET() {
 			where: { id: session.user.id },
 			select: {
 				...publicAccount,
+				canReserve: true,
 				createdAt: true,
 				emailVerified: true,
 				cart: {
@@ -26,6 +27,8 @@ export async function GET() {
 					select: {
 						id: true,
 						status: true,
+						online: true,
+						promoDiscountAtOrder: true,
 						customerNote: true,
 						note: true,
 						firstname: true,
@@ -40,6 +43,7 @@ export async function GET() {
 								price: true,
 								unitAtOrder: true,
 								nameAtOrder: true,
+								unavailable: true,
 								article,
 							},
 						},

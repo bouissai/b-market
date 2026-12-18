@@ -21,6 +21,9 @@ export function OrderTable({
 			{data.map(order => {
 				const href = '/admin/orders/' + order.id;
 				const phone = phoneHref(order.customerPhone);
+				const unavailable = order.unavailableItems ?? [];
+				const waiting = order.status === 'AWAITING_CUSTOMER';
+				const actionable = !compact && !!steps[order.status];
 				const items = order.items.map(
 					i => displayQuantity(i.quantity, i.unit) + ' ' + i.name,
 				);
@@ -48,6 +51,11 @@ export function OrderTable({
 									</time>
 								)}
 							</div>
+							{order.status === 'PENDING' && unavailable.length > 0 && (
+								<p className="text-sm font-bold text-emerald-800">
+									Sélection acceptée par le client
+								</p>
+							)}
 							<Link
 								className="text-base font-bold break-words hover:underline"
 								href={href}>
@@ -77,7 +85,17 @@ export function OrderTable({
 						</div>
 						{!compact && (
 							<div className="min-w-0 text-sm space-y-1">
+								{unavailable.length > 0 && (
+									<p className="break-words text-red-800">
+										<strong>
+											Indisponible{unavailable.length > 1 ? 's' : ''}{' '}
+											·{' '}
+										</strong>
+										{unavailable.map(i => i.name).join(', ')}
+									</p>
+								)}
 								<p className="break-words leading-6">
+									{waiting && <strong>Proposition · </strong>}
 									{items.slice(0, 3).join(' · ')}
 								</p>
 								{items.length > 3 && (
@@ -101,9 +119,16 @@ export function OrderTable({
 						)}
 						<div className="flex xl:block justify-between gap-2 items-center">
 							<span className="font-bold tabular-nums whitespace-nowrap">
-								{formatPrice(order.total)}
+								{items.length > 0 && (
+									<>
+										{formatPrice(order.total)}{' '}
+										<span className="text-xs font-normal text-stone-600">
+											estimés
+										</span>
+									</>
+								)}
 							</span>
-							{!compact && (
+							{actionable && (
 								<Link
 									href={href}
 									className="block text-sm underline underline-offset-4 py-1">
@@ -111,8 +136,8 @@ export function OrderTable({
 								</Link>
 							)}
 						</div>
-						{!compact && steps[order.status] ? (
-							<OrderActions order={order} />
+						{actionable ? (
+							<OrderActions key={order.version} order={order} />
 						) : (
 							<Link
 								className="text-sm font-bold underline underline-offset-4"

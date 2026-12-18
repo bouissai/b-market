@@ -36,8 +36,8 @@ export function HeroSection() {
 					</h1>
 					<p>
 						Chez B Market, Hassan Bouissa et son équipe préparent vos
-						viandes halal à la demande. Réservez en ligne et payez en
-						boutique.
+						viandes halal à la demande. Choisissez vos morceaux et estimez
+						votre panier.
 					</p>
 					<div className="flex flex-wrap gap-3 sm:gap-4">
 						<Link className="shop-button" href="/products">
@@ -75,8 +75,8 @@ export function HeroSection() {
 					<Link href="/faq#retrait">
 						<ShoppingBag aria-hidden />
 						<div>
-							<strong>Click &amp; Collect</strong>
-							<span>Retrait et paiement en boutique</span>
+							<strong>Réservation en ligne</strong>
+							<span>Après accord de la boutique</span>
 						</div>
 					</Link>
 				</div>

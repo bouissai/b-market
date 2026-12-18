@@ -36,6 +36,7 @@ model User {
   Authenticator Authenticator[]
 
   isAdmin Boolean @default(false)
+  canReserve Boolean @default(false)
 }
 
 model Article {
@@ -152,6 +153,8 @@ model Order {
   total         Float // potentiel rabais ou reduction donc par forcement égal au qtté * prix articles
   note          String?
   customerNote  String?
+  online        Boolean             @default(false)
+  promoDiscountAtOrder Float?
   notifications OrderNotification[]
   status        String              @default("PENDING") // "pending", "completed", etc.
   createdAt     DateTime            @default(now())
@@ -175,6 +178,7 @@ model OrderNotification {
   attemptedAt DateTime?
   sentAt      DateTime?
   failedAt    DateTime?
+  superseded  Boolean   @default(false)
 
   @@id([orderId, kind])
 }
@@ -202,6 +206,7 @@ model OrderItem {
   quantity    Float   @default(1)
   unitAtOrder String?
   nameAtOrder String?
+  unavailable Boolean @default(false)
   price       Float // potentiel rabais ou reduction donc par forcement égal au qtté * prix articles
 
   @@unique([orderId, articleId])

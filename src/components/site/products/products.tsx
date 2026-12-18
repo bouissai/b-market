@@ -9,7 +9,8 @@ import { AddToCart } from './product-card';
 export function Price({ article }: { article: ArticleGetDto }) {
 	const reference = unitPrice(article.price, article.unit);
 	return (
-		<div>
+		<div data-nosnippet="">
+			<p className="text-xs text-muted-foreground">Prix indicatif TTC</p>
 			<p className="font-bold text-lg">
 				{formatPrice(article.price)}{' '}
 				<small className="text-sm font-normal text-muted-foreground">

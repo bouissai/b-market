@@ -2,7 +2,6 @@
 
 import UserForm from '@/components/admin/userAdmin/userForm';
 import { UserTable } from '@/components/admin/userAdmin/userTable';
-import { Loading } from '@/components/loading';
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -14,16 +13,17 @@ import {
 	AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Plus, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUserStore } from '@/store/useUserStore';
-import { UserDelete, UserPost, UserPut } from '@/types/user';
+import { UserPost, UserPut } from '@/types/user';
 import { useEffect } from 'react';
 
 export default function UserPage() {
 	const { toast } = useToast();
 	const {
 		users,
+		loadFailed,
 		isLoading,
 		selectedUser,
 		mode,
@@ -39,10 +39,6 @@ export default function UserPage() {
 	useEffect(() => {
 		fetchUsers();
 	}, [fetchUsers]);
-
-	if (isLoading) {
-		return <Loading />;
-	}
 
 	const handleDelete = async () => {
 		const success = await deleteUser();
@@ -62,40 +58,55 @@ export default function UserPage() {
 	};
 
 	return (
-		<div className="p-6">
-			<Card>
-				<CardHeader className="flex flex-row items-center justify-between">
-					<CardTitle>Gestion des Utilisateurs</CardTitle>
+		<div className="px-4 sm:px-7 lg:px-9 py-7 space-y-6 max-w-[1550px] w-full mx-auto">
+			<header className="flex flex-wrap gap-4 items-center justify-between">
+				<div>
+					<h1 className="text-3xl tracking-tight font-extrabold">
+						Clients et comptes
+					</h1>
+					<p className="text-sm text-stone-700 mt-2">
+						Autorisez la réservation en ligne après avoir vérifié
+						l’identité du client au comptoir.
+					</p>
+				</div>
+				<div className="flex gap-2 flex-wrap">
 					<Button
+						variant="outline"
+						size="icon"
+						className="h-11 w-11"
+						onClick={fetchUsers}
+						disabled={isLoading}
+						aria-label="Actualiser les comptes">
+						<RefreshCw aria-hidden />
+					</Button>
+					<Button
+						className="min-h-11"
 						onClick={() => {
 							setIsFormOpen(true);
 							setSelectedUser(null, 'new');
 						}}>
-						Ajouter un utilisateur
+						<Plus aria-hidden /> Nouveau client
 					</Button>
-				</CardHeader>
-				<CardContent>
-					<UserTable
-						data={users}
-						onEdit={(user: UserPut) => {
-							setIsFormOpen(true);
-							setSelectedUser(user, 'edit');
-						}}
-						onDelete={(user: UserDelete) => {
-							setSelectedUser(
-								{
-									id: user.id,
-									firstname: user.firstname,
-									lastname: user.lastname,
-									email: user.email,
-									phone: user.phone || '',
-								},
-								'delete',
-							);
-						}}
-					/>
-				</CardContent>
-			</Card>
+				</div>
+			</header>
+			{loadFailed ? (
+				<p role="alert">
+					Impossible de charger les comptes.{' '}
+					<button className="underline" onClick={fetchUsers}>
+						Réessayer
+					</button>
+				</p>
+			) : (
+				<UserTable
+					data={users}
+					loading={isLoading}
+					onEdit={user => {
+						setIsFormOpen(true);
+						setSelectedUser(user, 'edit');
+					}}
+					onDelete={user => setSelectedUser(user, 'delete')}
+				/>
+			)}
 
 			{isFormOpen && (
 				<UserForm
@@ -119,11 +130,11 @@ export default function UserPage() {
 				}}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>
-							Êtes-vous sûr de vouloir supprimer cet utilisateur ?
-						</AlertDialogTitle>
-						<AlertDialogDescription>
-							Cette action ne peut pas être annulée.
+						<AlertDialogTitle>Supprimer ce compte ?</AlertDialogTitle>
+						<AlertDialogDescription className="break-words">
+							La suppression du compte de {selectedUser?.firstname}{' '}
+							{selectedUser?.lastname} ({selectedUser?.email}) est
+							définitive.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>

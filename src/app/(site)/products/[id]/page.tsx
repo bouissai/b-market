@@ -1,7 +1,6 @@
 import { getRecipesForArticle } from '@/services/recipeService';
 import RecipeGrid from '@/components/site/recipe/recipe-grid';
 import { breadcrumbs } from '@/lib/site-seo';
-import { formatPrice } from '@/lib/reservation';
 import { isByWeight } from '@/lib/quantities';
 import { ProductImage, Price } from '@/components/site/products/products';
 import { AddToCart } from '@/components/site/products/product-card';
@@ -47,18 +46,12 @@ export async function generateMetadata({ params }: Props) {
 	return pageMetadata(
 		productHref(a.id),
 		a.name + ' à Fontaine',
-		[
-			a.name,
-			'à',
-			formatPrice(a.price),
-			'TTC',
-			isByWeight(a.unit)
-				? 'le kilo, dès 250 g.'
-				: a.unit === 'pièce'
-					? 'la pièce.'
-					: 'pour ' + a.unit + '.',
-			'Réservez chez B Market, boucherie Bouissa à Fontaine près de Grenoble. Retrait en boutique.',
-		].join(' '),
+		a.name +
+			' chez B Market, boucherie Bouissa à Fontaine près de Grenoble. ' +
+			(isByWeight(a.unit)
+				? 'Prix indicatif au kilo et découpe dès 250 g.'
+				: 'Prix indicatif et conseils du boucher.') +
+			' Retrait en boutique.',
 		a.image === '/images/no-img.png' ? undefined : a.image,
 	);
 }
@@ -76,36 +69,25 @@ export default async function ProductDetail({ params }: Props) {
 					{ name: a.name, path: productHref(a.id) },
 				])}
 			/>
+			{/* Les tarifs sont des estimations. Une offre chiffrée donnerait
+			    aux moteurs de recherche un prix de vente potentiellement périmé. */}
 			<StructuredData
 				data={{
 					'@context': 'https://schema.org',
-					'@type': 'Product',
+					'@type': 'ItemPage',
 					name: a.name,
-					category: a.categoryName,
+					keywords: a.categoryName,
 					url,
-					description: a.description || undefined,
+					inLanguage: 'fr-FR',
+					publisher: { '@id': SITE_URL + '/#boutique' },
 					image:
 						a.image === '/images/no-img.png'
 							? undefined
 							: new URL(a.image, SITE_URL).href,
-					offers: {
-						'@type': 'Offer',
-						url,
-						price: a.price,
-						priceCurrency: 'EUR',
-						availability: 'https://schema.org/InStoreOnly',
-						seller: { '@id': SITE_URL + '/#boutique' },
-						priceSpecification: {
-							'@type': 'UnitPriceSpecification',
-							priceCurrency: 'EUR',
-							price: a.price,
-							valueAddedTaxIncluded: true,
-							referenceQuantity: {
-								'@type': 'QuantitativeValue',
-								value: 1,
-								unitText: a.unit,
-							},
-						},
+					mainEntity: {
+						'@type': 'Thing',
+						name: a.name,
+						description: a.description || undefined,
 					},
 				}}
 			/>
@@ -124,9 +106,12 @@ export default async function ProductDetail({ params }: Props) {
 						</p>
 					)}
 					<p className="text-sm leading-relaxed text-muted-foreground">
-						Prix TTC. Le lot, le poids et le prix définitif sont vérifiés
-						en boutique. Pour connaître l’origine, la composition et les
-						allergènes du lot disponible, appelez le{' '}
+						Le prix varie selon les saisons et les arrivages.{' '}
+						{isByWeight(a.unit)
+							? 'Indiquez le poids souhaité. La découpe peut varier. Le montant dépend du poids net et du prix au kilo affiché en boutique le jour du retrait.'
+							: 'Le tarif affiché en boutique le jour du retrait s’applique.'}{' '}
+						Pour connaître le prix du jour, l’origine, la composition et
+						les allergènes du lot, appelez le{' '}
 						<a className="underline" href={PHONE_LINK}>
 							{BUSINESS_INFO.phone}
 						</a>
@@ -134,10 +119,10 @@ export default async function ProductDetail({ params }: Props) {
 					</p>
 					<AddToCart article={a} />
 					<p className="text-sm text-muted-foreground">
-						Réservation sans engagement. Achat et retrait en boutique
-						uniquement.{' '}
-						<Link href="/cgv" className="underline">
-							Conditions de retrait
+						Réservation en ligne après accord de la boutique, sans
+						obligation d’achat.{' '}
+						<Link href="/faq#retrait" className="underline">
+							Comment réserver ?
 						</Link>
 					</p>
 				</div>

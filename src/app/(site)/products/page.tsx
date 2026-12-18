@@ -56,7 +56,7 @@ export async function generateMetadata({
 			(category
 				? 'le rayon ' + rayonName(category)
 				: 'les viandes et épices') +
-			' de la boucherie Bouissa à Fontaine, près de Grenoble. Prix TTC, découpe et retrait chez B Market.',
+			' de la boucherie Bouissa à Fontaine, près de Grenoble. Prix TTC indicatifs, découpe et retrait chez B Market.',
 		photo === '/images/no-img.png' ? undefined : photo,
 	);
 	return q ? { ...meta, robots: { index: false, follow: true } } : meta;
@@ -191,11 +191,11 @@ export default async function ProductsPage({ searchParams }: Props) {
 				</div>
 			)}
 			<p className="mt-5 text-muted-foreground max-w-3xl">
-				Les articles au kilo se réservent par tranches de 250 g, dès 250 g.{' '}
-				Prix TTC, selon le poids réel en boutique. Vérifiez l’origine et les
-				allergènes avant achat.{' '}
-				<Link className="underline" href="/faq#produits">
-					En savoir plus
+				Choisissez le poids souhaité par tranches de 250 g. Les prix TTC
+				sont indicatifs et varient selon les saisons et les arrivages. Le
+				tarif du jour et la pesée en boutique déterminent le total.{' '}
+				<Link className="underline" href="/faq#retrait">
+					Qui peut réserver en ligne ?
 				</Link>
 			</p>
 			<nav

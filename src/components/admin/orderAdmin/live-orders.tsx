@@ -129,6 +129,9 @@ export function LiveOverview() {
 					{pulse
 						? pulse.pending +
 							' à confirmer · ' +
+							(pulse.waiting
+								? pulse.waiting + ' en attente du client · '
+								: '') +
 							pulse.preparing +
 							' en préparation · ' +
 							pulse.ready +
