@@ -47,7 +47,7 @@ test('réservation liée à la session et à la version des conditions lues', ()
 });
 
 test('les quantités et identifiants sont bornés et le panier correspond à la sélection', () => {
-	for (const quantity of [-1, 0, 1.5, 100, '5'])
+	for (const quantity of [-1, 0, 0.1, 0.125, 1.6, 100, '5'])
 		assert.equal(
 			cartLines.safeParse([{ articleId: 'a', quantity }]).success,
 			false,

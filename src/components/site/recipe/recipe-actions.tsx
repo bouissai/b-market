@@ -14,14 +14,15 @@ export default function RecipeActions({ title }: RecipeActionsProps) {
 	};
 
 	const handleShare = async () => {
-		const url = window.location.href;
+		const url = new URL(window.location.pathname, window.location.origin)
+			.href;
 
 		if (navigator.share) {
 			try {
 				await navigator.share({ title, url });
 				return;
-			} catch {
-				// L'utilisateur a annulé ou erreur — fallback copie
+			} catch (error) {
+				if (error instanceof Error && error.name === 'AbortError') return;
 			}
 		}
 
@@ -29,7 +30,8 @@ export default function RecipeActions({ title }: RecipeActionsProps) {
 			await navigator.clipboard.writeText(url);
 			toast({
 				title: 'Lien copié',
-				description: 'Le lien de la recette a été copié dans le presse-papiers.',
+				description:
+					'Le lien de la recette a été copié dans le presse-papiers.',
 			});
 		} catch {
 			toast({
@@ -45,7 +47,7 @@ export default function RecipeActions({ title }: RecipeActionsProps) {
 			<Button
 				variant="outline"
 				size="sm"
-				className="gap-1"
+				className="gap-2 min-h-10 text-sm"
 				onClick={handlePrint}
 				aria-label="Imprimer la recette">
 				<Printer className="h-4 w-4" aria-hidden="true" />
@@ -54,7 +56,7 @@ export default function RecipeActions({ title }: RecipeActionsProps) {
 			<Button
 				variant="outline"
 				size="sm"
-				className="gap-1"
+				className="gap-2 min-h-10 text-sm"
 				onClick={handleShare}
 				aria-label="Partager la recette">
 				<Share2 className="h-4 w-4" aria-hidden="true" />

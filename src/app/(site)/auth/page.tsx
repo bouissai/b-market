@@ -3,26 +3,29 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SignIn from '@/components/auth/sign-in';
 import SignUp from '@/components/auth/sign-up';
-import { useAuthStore } from '@/store/useAuthStore';
+import { loginTarget } from '@/lib/login-target';
 import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 
 export default function Auth() {
 	const { data: session } = useSession();
 	const router = useRouter();
+	const target = useSearchParams().get('retour');
 	useEffect(() => {
 		if (!session?.user) return;
-		const { redirectPath, setRedirectPath } = useAuthStore.getState();
-		setRedirectPath(null);
-		router.replace(
-			redirectPath === '/checkout' ? '/checkout' : '/account-infos',
-		);
-	}, [session, router]);
+		router.replace(loginTarget(target, !!session.user.isAdmin));
+	}, [session, router, target]);
 
 	return (
 		<div className="mx-auto max-w-lg px-5 py-20">
 			<h1 className="mb-6 text-3xl font-semibold">Mon compte</h1>
+			{target === '/checkout' && (
+				<p className="mb-5 text-muted-foreground">
+					Votre panier est conservé. Connectez-vous ou créez votre compte
+					pour vérifier votre sélection et envoyer la demande.
+				</p>
+			)}
 			<Tabs defaultValue="sign-in">
 				<TabsList className="grid h-auto w-full grid-cols-2">
 					<TabsTrigger
@@ -40,7 +43,7 @@ export default function Auth() {
 					<SignIn />
 				</TabsContent>
 				<TabsContent value="sign-up">
-					<SignUp />
+					<SignUp fromCart={target === '/checkout'} />
 				</TabsContent>
 			</Tabs>
 		</div>

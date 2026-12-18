@@ -1,6 +1,9 @@
 import { prisma } from '@/lib/prisma';
 import { parseCsv, toCsv } from '@/lib/csv';
-import { recipePostSchema, type RecipePostInput } from '@/lib/validations/recipe';
+import {
+	recipePostSchema,
+	type RecipePostInput,
+} from '@/lib/validations/recipe';
 import { z } from 'zod';
 
 const ARTICLE_HEADERS = [
@@ -27,6 +30,7 @@ const RECIPE_HEADERS = [
 	'tags',
 	'featured',
 	'forEvents',
+	'nutritionPerServing',
 	'calories',
 	'protein',
 	'carbs',
@@ -144,14 +148,18 @@ export async function importArticlesCsv(
 	const categories = await prisma.category.findMany({
 		select: { id: true, name: true },
 	});
-	const categoryById = new Map(categories.map(category => [category.id, category]));
+	const categoryById = new Map(
+		categories.map(category => [category.id, category]),
+	);
 	const categoryByName = new Map(
 		categories.map(category => [category.name.toLowerCase(), category]),
 	);
 	const existingArticles = await prisma.article.findMany({
 		select: { id: true, name: true },
 	});
-	const existingById = new Map(existingArticles.map(article => [article.id, article]));
+	const existingById = new Map(
+		existingArticles.map(article => [article.id, article]),
+	);
 	const existingNameSet = new Set(
 		existingArticles.map(article => article.name.toLowerCase()),
 	);
@@ -194,7 +202,10 @@ export async function importArticlesCsv(
 		const nameKey = data.name.toLowerCase();
 
 		if (id && seenIds.has(id)) {
-			errors.push({ row: rowNumber, message: `Identifiant dupliqué: ${id}` });
+			errors.push({
+				row: rowNumber,
+				message: `Identifiant dupliqué: ${id}`,
+			});
 			rows.push({
 				row: rowNumber,
 				action: 'skip',
@@ -298,8 +309,10 @@ export async function importArticlesCsv(
 	}
 
 	return {
-		created: operations.filter(operation => operation.action === 'create').length,
-		updated: operations.filter(operation => operation.action === 'update').length,
+		created: operations.filter(operation => operation.action === 'create')
+			.length,
+		updated: operations.filter(operation => operation.action === 'update')
+			.length,
 		skipped: rows.filter(row => row.action === 'skip').length,
 		errors,
 		rows,
@@ -330,6 +343,7 @@ export async function exportRecipesCsv() {
 			tags: recipe.tags.join(', '),
 			featured: recipe.featured,
 			forEvents: recipe.forEvents,
+			nutritionPerServing: recipe.nutritionPerServing,
 			calories: recipe.calories ?? '',
 			protein: recipe.protein ?? '',
 			carbs: recipe.carbs ?? '',
@@ -358,7 +372,8 @@ export function recipeCsvTemplate() {
 		{
 			id: '',
 			title: 'Bavette aux échalotes',
-			description: 'Recette simple pour valoriser une belle pièce de viande.',
+			description:
+				'Recette simple pour valoriser une belle pièce de viande.',
 			image: '/images/no-img.png',
 			category: 'plat-principal',
 			prepTime: '15',
@@ -368,6 +383,7 @@ export function recipeCsvTemplate() {
 			tags: 'boeuf, rapide',
 			featured: 'false',
 			forEvents: 'false',
+			nutritionPerServing: 'false',
 			calories: '',
 			protein: '',
 			carbs: '',
@@ -384,11 +400,17 @@ function parseJsonArray(value: string, row: number, label: string) {
 	try {
 		const parsed: unknown = JSON.parse(value);
 		if (!Array.isArray(parsed)) {
-			return { value: null, error: `Ligne ${row}: ${label} doit être un tableau JSON.` };
+			return {
+				value: null,
+				error: `Ligne ${row}: ${label} doit être un tableau JSON.`,
+			};
 		}
 		return { value: parsed, error: null };
 	} catch {
-		return { value: null, error: `Ligne ${row}: ${label} n'est pas un JSON valide.` };
+		return {
+			value: null,
+			error: `Ligne ${row}: ${label} n'est pas un JSON valide.`,
+		};
 	}
 }
 
@@ -400,12 +422,19 @@ export async function importRecipesCsv(
 	const errors: Array<{ row: number; message: string }> = parsed.errors.map(
 		message => ({ row: 0, message }),
 	);
-	assertHeaders(parsed.headers, RECIPE_HEADERS, errors);
+	// Les exports antérieurs à la vérification des portions restent importables.
+	assertHeaders(
+		parsed.headers,
+		RECIPE_HEADERS.filter(h => h !== 'nutritionPerServing'),
+		errors,
+	);
 
 	const existingRecipes = await prisma.recipe.findMany({
 		select: { id: true, title: true },
 	});
-	const existingById = new Map(existingRecipes.map(recipe => [recipe.id, recipe]));
+	const existingById = new Map(
+		existingRecipes.map(recipe => [recipe.id, recipe]),
+	);
 	const existingTitleSet = new Set(
 		existingRecipes.map(recipe => recipe.title.toLowerCase()),
 	);
@@ -425,13 +454,33 @@ export async function importRecipesCsv(
 		const titleKey = title.toLowerCase();
 
 		if (id && seenIds.has(id)) {
-			errors.push({ row: rowNumber, message: `Identifiant dupliqué: ${id}` });
-			rows.push({ row: rowNumber, action: 'skip', id, title, ingredientCount: 0, stepCount: 0 });
+			errors.push({
+				row: rowNumber,
+				message: `Identifiant dupliqué: ${id}`,
+			});
+			rows.push({
+				row: rowNumber,
+				action: 'skip',
+				id,
+				title,
+				ingredientCount: 0,
+				stepCount: 0,
+			});
 			return;
 		}
 		if (seenTitles.has(titleKey)) {
-			errors.push({ row: rowNumber, message: `Titre dupliqué dans le fichier: ${title}` });
-			rows.push({ row: rowNumber, action: 'skip', id: id ?? '', title, ingredientCount: 0, stepCount: 0 });
+			errors.push({
+				row: rowNumber,
+				message: `Titre dupliqué dans le fichier: ${title}`,
+			});
+			rows.push({
+				row: rowNumber,
+				action: 'skip',
+				id: id ?? '',
+				title,
+				ingredientCount: 0,
+				stepCount: 0,
+			});
 			return;
 		}
 
@@ -443,12 +492,24 @@ export async function importRecipesCsv(
 			rowNumber,
 			'ingredients_json',
 		);
-		const steps = parseJsonArray(row.steps_json ?? '', rowNumber, 'steps_json');
+		const steps = parseJsonArray(
+			row.steps_json ?? '',
+			rowNumber,
+			'steps_json',
+		);
 
 		if (ingredients.error || steps.error) {
-			if (ingredients.error) errors.push({ row: rowNumber, message: ingredients.error });
+			if (ingredients.error)
+				errors.push({ row: rowNumber, message: ingredients.error });
 			if (steps.error) errors.push({ row: rowNumber, message: steps.error });
-			rows.push({ row: rowNumber, action: 'skip', id: id ?? '', title, ingredientCount: 0, stepCount: 0 });
+			rows.push({
+				row: rowNumber,
+				action: 'skip',
+				id: id ?? '',
+				title,
+				ingredientCount: 0,
+				stepCount: 0,
+			});
 			return;
 		}
 
@@ -467,6 +528,7 @@ export async function importRecipesCsv(
 				.filter(Boolean),
 			featured: parseBoolean(row.featured ?? ''),
 			forEvents: parseBoolean(row.forEvents ?? ''),
+			nutritionPerServing: parseBoolean(row.nutritionPerServing ?? ''),
 			calories: parseOptionalNumber(row.calories ?? ''),
 			protein: parseOptionalNumber(row.protein ?? ''),
 			carbs: parseOptionalNumber(row.carbs ?? ''),
@@ -478,9 +540,18 @@ export async function importRecipesCsv(
 		if (!payload.success) {
 			errors.push({
 				row: rowNumber,
-				message: payload.error.issues.map(issue => issue.message).join(', '),
+				message: payload.error.issues
+					.map(issue => issue.message)
+					.join(', '),
 			});
-			rows.push({ row: rowNumber, action: 'skip', id: id ?? '', title, ingredientCount: 0, stepCount: 0 });
+			rows.push({
+				row: rowNumber,
+				action: 'skip',
+				id: id ?? '',
+				title,
+				ingredientCount: 0,
+				stepCount: 0,
+			});
 			return;
 		}
 
@@ -491,7 +562,14 @@ export async function importRecipesCsv(
 				message:
 					'Une recette existe déjà avec ce titre. Exportez les recettes pour récupérer son id avant mise à jour.',
 			});
-			rows.push({ row: rowNumber, action: 'skip', id: id ?? '', title, ingredientCount: 0, stepCount: 0 });
+			rows.push({
+				row: rowNumber,
+				action: 'skip',
+				id: id ?? '',
+				title,
+				ingredientCount: 0,
+				stepCount: 0,
+			});
 			return;
 		}
 
@@ -522,20 +600,23 @@ export async function importRecipesCsv(
 					tags: operation.data.tags,
 					featured: operation.data.featured,
 					forEvents: operation.data.forEvents,
+					nutritionPerServing: operation.data.nutritionPerServing ?? false,
 					calories: operation.data.calories ?? null,
 					protein: operation.data.protein ?? null,
 					carbs: operation.data.carbs ?? null,
 					fat: operation.data.fat ?? null,
 					ingredients: {
-						create: operation.data.ingredients.map((ingredient, position) => ({
-							name: ingredient.name,
-							displayQuantity: ingredient.displayQuantity,
-							position: position + 1,
-							articleId: ingredient.articleId ?? null,
-							cartQuantity: ingredient.articleId
-								? (ingredient.cartQuantity ?? null)
-								: null,
-						})),
+						create: operation.data.ingredients.map(
+							(ingredient, position) => ({
+								name: ingredient.name,
+								displayQuantity: ingredient.displayQuantity,
+								position: position + 1,
+								articleId: ingredient.articleId ?? null,
+								cartQuantity: ingredient.articleId
+									? (ingredient.cartQuantity ?? null)
+									: null,
+							}),
+						),
 					},
 					steps: {
 						create: operation.data.steps.map((step, position) => ({
@@ -566,8 +647,10 @@ export async function importRecipesCsv(
 	}
 
 	return {
-		created: operations.filter(operation => operation.action === 'create').length,
-		updated: operations.filter(operation => operation.action === 'update').length,
+		created: operations.filter(operation => operation.action === 'create')
+			.length,
+		updated: operations.filter(operation => operation.action === 'update')
+			.length,
 		skipped: rows.filter(row => row.action === 'skip').length,
 		errors,
 		rows,

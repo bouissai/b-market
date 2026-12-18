@@ -1,3 +1,4 @@
+import { loginLink } from '@/lib/login-target';
 import { notFound, redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { orderNumber } from '@/lib/reservation';
@@ -16,7 +17,8 @@ export default async function OrderDetailPage({
 	params: Promise<{ orderId: string }>;
 }) {
 	const session = await auth();
-	if (!session?.user?.id) redirect('/auth');
+	if (!session?.user?.id)
+		redirect(loginLink('/order-history/' + (await params).orderId));
 	const id = orderNumber.safeParse((await params).orderId);
 	if (!id.success) notFound();
 	const order = await getOrderById(id.data, session.user.id);

@@ -13,10 +13,11 @@ import {
 import { cartLine } from '@/lib/reservation';
 
 const item = cartLine.extend(cartIdentity);
+const newItem = item.extend({ unit: cartLine.shape.articleId.optional() });
 export async function POST(req: Request) {
 	const owner = await cartOwner();
 	if (owner instanceof NextResponse) return owner;
-	const body = item.safeParse(await req.json().catch(() => null));
+	const body = newItem.safeParse(await req.json().catch(() => null));
 	if (!body.success) return invalidCart();
 	if (body.data.userId !== owner) return forbiddenCart();
 	try {
@@ -24,6 +25,7 @@ export async function POST(req: Request) {
 			owner,
 			body.data.articleId,
 			body.data.quantity,
+			body.data.unit,
 		);
 		return changed ? NextResponse.json({ ok: true }) : invalidCart();
 	} catch (error) {

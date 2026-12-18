@@ -32,7 +32,9 @@ type RecipeWithRelations = Prisma.RecipeGetPayload<{
 	include: typeof recipeInclude;
 }>;
 
-function mapIngredient(ingredient: RecipeWithRelations['ingredients'][number]): RecipeIngredientDto {
+function mapIngredient(
+	ingredient: RecipeWithRelations['ingredients'][number],
+): RecipeIngredientDto {
 	const article = ingredient.article;
 	return {
 		id: ingredient.id,
@@ -42,7 +44,8 @@ function mapIngredient(ingredient: RecipeWithRelations['ingredients'][number]): 
 		articleId: ingredient.articleId,
 		cartQuantity: ingredient.cartQuantity,
 		available: ingredient.articleId !== null && article !== null,
-		article: article ? {
+		article: article
+			? {
 					id: article.id,
 					name: article.name,
 					unit: article.unit,
@@ -63,9 +66,13 @@ function mapNutrition(recipe: RecipeWithRelations): RecipeNutritionDto | null {
 	return Object.keys(nutrition).length > 0 ? nutrition : null;
 }
 
-function mapRecipeCard(recipe: RecipeWithRelations): RecipeCardDto {
+const cardInclude = {
+	ingredients: { select: { articleId: true, name: true } },
+} satisfies Prisma.RecipeInclude;
+type CardRow = Prisma.RecipeGetPayload<{ include: typeof cardInclude }>;
+function mapRecipeCard(recipe: CardRow): RecipeCardDto {
 	const availableProductCount = recipe.ingredients.filter(
-		i => i.articleId !== null && i.article !== null,
+		i => i.articleId !== null,
 	).length;
 
 	return {
@@ -81,6 +88,7 @@ function mapRecipeCard(recipe: RecipeWithRelations): RecipeCardDto {
 		tags: recipe.tags,
 		featured: recipe.featured,
 		forEvents: recipe.forEvents,
+		ingredientNames: recipe.ingredients.map(i => i.name),
 		ingredientCount: recipe.ingredients.length,
 		availableProductCount,
 	};
@@ -98,6 +106,7 @@ function mapRecipeDetail(recipe: RecipeWithRelations): RecipeDetailDto {
 			}),
 		),
 		nutrition: mapNutrition(recipe),
+		nutritionPerServing: recipe.nutritionPerServing,
 		createdAt: recipe.createdAt.toISOString(),
 		updatedAt: recipe.updatedAt.toISOString(),
 	};
@@ -139,8 +148,12 @@ export async function getRecipes(
 	const [recipes, total] = await Promise.all([
 		prisma.recipe.findMany({
 			where,
-			include: recipeInclude,
-			orderBy: [{ featured: 'desc' }, { updatedAt: 'desc' }],
+			include: cardInclude,
+			orderBy: [
+				{ featured: 'desc' },
+				{ updatedAt: 'desc' },
+				{ title: 'asc' },
+			],
 			...(filters.limit ? { take: filters.limit } : {}),
 		}),
 		prisma.recipe.count({ where }),
@@ -152,7 +165,9 @@ export async function getRecipes(
 	};
 }
 
-export async function getRecipeById(id: string): Promise<RecipeDetailDto | null> {
+export async function getRecipeById(
+	id: string,
+): Promise<RecipeDetailDto | null> {
 	const recipe = await prisma.recipe.findUnique({
 		where: { id },
 		include: recipeInclude,
@@ -160,6 +175,16 @@ export async function getRecipeById(id: string): Promise<RecipeDetailDto | null>
 
 	if (!recipe) return null;
 	return mapRecipeDetail(recipe);
+}
+
+export async function getRecipesForArticle(articleId: string) {
+	const rows = await prisma.recipe.findMany({
+		where: { ingredients: { some: { articleId } } },
+		include: cardInclude,
+		orderBy: [{ featured: 'desc' }, { title: 'asc' }],
+		take: 3,
+	});
+	return rows.map(mapRecipeCard);
 }
 
 export async function getRelatedRecipes(
@@ -175,15 +200,25 @@ export async function getRelatedRecipes(
 
 	const candidates = await prisma.recipe.findMany({
 		where: { id: { not: recipeId } },
-		include: recipeInclude,
+		include: cardInclude,
 		orderBy: { updatedAt: 'desc' },
 	});
 
 	const scored = candidates
 		.map(recipe => {
 			let score = 0;
-			const commonTags = recipe.tags.filter(tag => current.tags.includes(tag));
-			score += commonTags.length * 3;
+			const commonTags = recipe.tags.filter(tag =>
+				current.tags.includes(tag),
+			);
+			score += commonTags.filter(t => t !== 'halal').length * 3;
+			if (
+				commonTags.some(t =>
+					['poulet', 'boeuf', 'bœuf', 'agneau', 'veau'].includes(
+						t.toLowerCase(),
+					),
+				)
+			)
+				score += 8;
 			if (recipe.category === current.category) score += 2;
 			if (recipe.difficulty === current.difficulty) score += 1;
 			return { recipe, score };
@@ -225,7 +260,9 @@ function normalizePositions<T extends { position: number }>(items: T[]): T[] {
 	return items.map((item, index) => ({ ...item, position: index + 1 }));
 }
 
-export async function createRecipe(data: RecipePostDto): Promise<RecipeDetailDto> {
+export async function createRecipe(
+	data: RecipePostDto,
+): Promise<RecipeDetailDto> {
 	const articleError = await validateArticleIds(data.ingredients);
 	if (articleError) {
 		throw new Error(articleError);
@@ -247,6 +284,7 @@ export async function createRecipe(data: RecipePostDto): Promise<RecipeDetailDto
 			tags: data.tags,
 			featured: data.featured,
 			forEvents: data.forEvents,
+			nutritionPerServing: data.nutritionPerServing ?? false,
 			calories: data.calories ?? null,
 			protein: data.protein ?? null,
 			carbs: data.carbs ?? null,
@@ -273,7 +311,9 @@ export async function createRecipe(data: RecipePostDto): Promise<RecipeDetailDto
 	return mapRecipeDetail(recipe);
 }
 
-export async function updateRecipe(data: RecipePutDto): Promise<RecipeDetailDto> {
+export async function updateRecipe(
+	data: RecipePutDto,
+): Promise<RecipeDetailDto> {
 	const existing = await prisma.recipe.findUnique({
 		where: { id: data.id },
 		include: { ingredients: true, steps: true },
@@ -309,6 +349,7 @@ export async function updateRecipe(data: RecipePutDto): Promise<RecipeDetailDto>
 				tags: data.tags,
 				featured: data.featured,
 				forEvents: data.forEvents,
+				nutritionPerServing: data.nutritionPerServing ?? false,
 				calories: data.calories ?? null,
 				protein: data.protein ?? null,
 				carbs: data.carbs ?? null,
@@ -319,7 +360,9 @@ export async function updateRecipe(data: RecipePutDto): Promise<RecipeDetailDto>
 						displayQuantity: ing.displayQuantity,
 						position: ing.position,
 						articleId: ing.articleId ?? null,
-						cartQuantity: ing.articleId ? (ing.cartQuantity ?? null) : null,
+						cartQuantity: ing.articleId
+							? (ing.cartQuantity ?? null)
+							: null,
 					})),
 				},
 				steps: {

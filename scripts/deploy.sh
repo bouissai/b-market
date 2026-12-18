@@ -42,14 +42,22 @@ const assert = require('node:assert/strict');
 const origin = 'http://127.0.0.1:3000';
 async function verify() {
   assert.ok(process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET);
-  for (const path of ['/', '/products', '/sitemap.xml', '/auth', '/cgv']) {
+  for (const path of ['/', '/products', '/recipes', '/contact', '/sitemap.xml', '/auth', '/cgv', '/mentions-legales']) {
     const response = await fetch(origin+path, {redirect:'manual',signal:AbortSignal.timeout(15000)});
     assert.equal(response.status, 200, path);
     const body = await response.text();
     if (path === '/sitemap.xml') assert.ok(body.includes('<urlset') && body.includes('/products'), path);
     else assert.ok(response.headers.get('content-security-policy')?.includes('nonce-'), path);
+    if (path === '/') assert.ok(body.includes('Boucherie Bouissa') && body.includes('/images/comptoir-bouissa.webp'));
     if (path === '/auth') assert.ok(response.headers.get('x-robots-tag')?.includes('noindex'));
   }
+  for(const path of ['/favicon.ico','/icon.png','/images/b-market.svg','/images/rayon-boeuf.webp']){
+    const response=await fetch(origin+path,{method:'HEAD',redirect:'manual',signal:AbortSignal.timeout(10000)});
+    assert.equal(response.status,200,path);
+    assert.ok(response.headers.get('content-type')?.startsWith('image/'),path);
+  }
+  const admin=await fetch(origin+'/api/admin/orders',{redirect:'manual',signal:AbortSignal.timeout(10000)});
+  assert.equal(admin.status,401);
 }
 verify().catch(()=>{console.error('Vérification de la version échouée');process.exitCode=1;});
 NODE

@@ -1,5 +1,6 @@
 import { BUSINESS_INFO, pageMetadata, PHONE_LINK } from '@/lib/site-seo';
 import Link from 'next/link';
+import { OPEN_DAYS, HOURS_LABEL, CLOSED_DAY } from '@/lib/opening-hours';
 
 export const metadata = pageMetadata(
 	'/faq',
@@ -12,15 +13,36 @@ export default function FaqPage() {
 		<article className="shop-width !max-w-3xl py-14 md:py-20">
 			<h1 className="shop-heading mb-8">Questions fréquentes</h1>
 			<div className="divide-y [&_h2]:font-bold [&_h2]:text-xl [&_h2]:mb-3 [&_section]:py-6 [&_p]:leading-relaxed [&_p]:text-muted-foreground [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-4">
+				<section>
+					<h2>Où se trouve la boucherie Bouissa ?</h2>
+					<p>
+						B Market, la boucherie halal de Hassan Bouissa, se situe au{' '}
+						{BUSINESS_INFO.address}, près de Grenoble. Retrouvez{' '}
+						<Link href="/contact#horaires">
+							les horaires et l’itinéraire
+						</Link>{' '}
+						ou appelez le <a href={PHONE_LINK}>{BUSINESS_INFO.phone}</a>.
+					</p>
+				</section>
 				<section id="retrait">
 					<h2>Comment fonctionne le retrait en boutique ?</h2>
 					<p>
 						Choisissez vos <Link href="/products">produits</Link>, ajustez
 						les quantités dans le panier et connectez-vous pour
-						transmettre votre demande. Attendez la confirmation de la
-						boutique avant de venir au {BUSINESS_INFO.address}. Vous
-						décidez de l’achat et réglez sur place. Nous ne proposons pas
-						de livraison par ce service.
+						transmettre votre demande. La confirmation indique le début de
+						la préparation. Attendez l’e-mail indiquant que votre
+						réservation est prête avant de venir. Vous décidez de l’achat
+						et réglez sur place. Nous ne proposons pas de livraison par ce
+						service.
+					</p>
+				</section>
+				<section>
+					<h2>Peut-on réserver moins d’un kilo ?</h2>
+					<p>
+						Oui, dès 250 g, puis par tranches de 250 g. Vous pouvez
+						ajuster le poids dans le panier et préciser la découpe
+						souhaitée. Les articles à la pièce ou en sachet se réservent à
+						l’unité.
 					</p>
 				</section>
 				<section>
@@ -54,10 +76,9 @@ export default function FaqPage() {
 					</p>
 				</section>
 				<section>
-					<h2>Quels sont les horaires de la boucherie ?</h2>
+					<h2>Quels sont les horaires de la boucherie Bouissa ?</h2>
 					<p>
-						Du mardi au dimanche, de 9 h à 13 h et de 15 h à 19 h 30. La
-						boutique est fermée le lundi. Retrouvez{' '}
+						{OPEN_DAYS}, {HOURS_LABEL}. {CLOSED_DAY}. Retrouvez{' '}
 						<Link href="/contact">l’itinéraire et les coordonnées</Link>.
 					</p>
 				</section>

@@ -7,7 +7,7 @@ export const metadata = pageMetadata(
 	'/events',
 	'Traiteur halal et événements près de Grenoble',
 	'Mariage, repas de famille ou réception à Grenoble et Fontaine. Choisissez vos viandes et demandez un devis personnalisé à la boucherie B Market.',
-	'/images/experiences.png',
+	'/images/experiences.webp',
 );
 
 export default function EventsPage() {
@@ -22,9 +22,9 @@ export default function EventsPage() {
 				</p>
 				<Image
 					loading="eager"
-					src="/images/experiences.png"
-					width={1000}
-					height={550}
+					src="/images/experiences.webp"
+					width={1600}
+					height={893}
 					alt="Volaille et brochettes prêtes à cuire"
 					sizes="(max-width:1024px) 90vw, 45vw"
 					className="rounded-lg w-full"

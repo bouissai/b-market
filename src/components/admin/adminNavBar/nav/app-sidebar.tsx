@@ -11,6 +11,8 @@ import {
 	User,
 } from 'lucide-react';
 import { NavMain } from '@/components/admin/adminNavBar/nav/nav-main';
+import { Brand } from '@/components/brand';
+import Link from 'next/link';
 import { NavUser } from '@/components/admin/adminNavBar/nav/nav-user';
 import { Button } from '@/components/ui/button';
 import {
@@ -41,37 +43,43 @@ export function AppSidebar({ ...props }) {
 			url: '/admin',
 			icon: Home,
 		},
+		{ title: 'Commandes', url: '/admin/orders', icon: ShoppingBag },
 		{
-			title: 'Gestion des articles',
+			title: 'Produits',
 			url: '/admin/article',
 			icon: Beef,
 		},
 		{
-			title: 'Gestion des recettes',
+			title: 'Recettes',
 			url: '/admin/recipes',
 			icon: ChefHat,
 		},
 		{
-			title: 'Gestion des catégories',
+			title: 'Rayons',
 			url: '/admin/category',
 			icon: ChartBarStacked,
 		},
+
 		{
-			title: 'Gestion des commandes',
-			url: '/admin/orders',
-			icon: ShoppingBag,
-		},
-		{
-			title: 'Gestion des utilisateurs',
+			title: 'Clients et comptes',
 			url: '/admin/users',
 			icon: User,
 		},
 	];
 
 	return (
-		<Sidebar variant="inset" collapsible="icon" {...props}>
+		<Sidebar
+			variant="inset"
+			collapsible="offcanvas"
+			className="print:hidden"
+			{...props}>
 			<SidebarHeader>
-				<NavUser user={user} />
+				<Link
+					href="/"
+					className="p-3 block"
+					aria-label="Voir le site B Market">
+					<Brand ink />
+				</Link>
 			</SidebarHeader>
 			<Separator />
 
@@ -79,7 +87,8 @@ export function AppSidebar({ ...props }) {
 				<NavMain items={navItems} />
 			</SidebarContent>
 			<SidebarFooter>
-				<Button onClick={handleSignOut} aria-label="Se déconnecter">
+				<NavUser user={user} />
+				<Button onClick={handleSignOut}>
 					<LogOutIcon />
 					Déconnexion
 				</Button>

@@ -1,3 +1,4 @@
+import { linePrice, displayQuantity } from '@/lib/quantities';
 // components/OrderCard.tsx
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -57,10 +58,11 @@ export function OrderCard({ order }: OrderCardProps) {
 								key={index}
 								className="flex justify-between items-start gap-2 py-1">
 								<span className="truncate min-w-0">
-									{item.quantity} × {item.name}
+									{displayQuantity(item.quantity, item.unit)} ·{' '}
+									{item.name}
 								</span>
 								<span className="whitespace-nowrap">
-									{formatPrice(item.price * item.quantity)}
+									{formatPrice(linePrice(item.price, item.quantity))}
 								</span>
 							</div>
 						))}

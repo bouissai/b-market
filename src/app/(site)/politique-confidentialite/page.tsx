@@ -42,11 +42,11 @@ export default function PolitiqueConfidentialitePage() {
 					nous demandez.
 				</p>
 				<p>
-					Les messages sont transmis par courriel à la boutique. Leur
-					conservation est limitée au traitement de la demande et au suivi
-					des échanges, sous réserve d’une vente ou d’un litige. Évitez
-					d’inclure des informations médicales ou les coordonnées d’autres
-					personnes dans un message.
+					Les messages sont transmis à la boutique par la messagerie IONOS.
+					Leur conservation est limitée au traitement de la demande et au
+					suivi des échanges, sous réserve d’une vente ou d’un litige.
+					Évitez d’inclure des informations médicales ou les coordonnées
+					d’autres personnes dans un message.
 				</p>
 			</section>
 			<section>
@@ -62,10 +62,13 @@ export default function PolitiqueConfidentialitePage() {
 				<p>
 					Dans le cadre des démarches précontractuelles de réservation,
 					nous utilisons vos coordonnées, les articles du panier, les
-					quantités, les tarifs, les remises et l’état de la réservation.
-					Ces données permettent de vérifier les disponibilités, de vous
-					joindre et d’organiser le retrait. Le site ne recueille aucune
-					donnée de carte bancaire.
+					quantités, les tarifs, les remises, vos indications de découpe et
+					l’état de la réservation. Ces données permettent de vérifier les
+					disponibilités, de vous joindre et d’organiser le retrait. Nous
+					vous adressons un accusé de réception, puis un courriel lors de
+					la confirmation, de la mise à disposition ou de l’annulation de
+					votre réservation. Le site ne recueille aucune donnée de carte
+					bancaire.
 				</p>
 				<p>
 					Nous conservons les informations du compte et son historique
@@ -132,9 +135,20 @@ export default function PolitiqueConfidentialitePage() {
 				<p>
 					Vous pouvez nous demander les lieux de traitement et une copie
 					des garanties applicables en cas de transfert hors de l’Espace
-					économique européen. Si vous suivez un lien vers une carte, un
-					avis ou un réseau social, le site externe applique ses propres
-					règles de confidentialité.
+					économique européen. La page de contact peut consulter les
+					horaires de l’établissement via Google Maps. La requête est
+					envoyée par notre serveur sans transmettre votre adresse IP ou
+					vos coordonnées à Google. Consultez les{' '}
+					<a href="https://www.google.com/help/terms_maps/">
+						conditions de Google Maps
+					</a>{' '}
+					et les{' '}
+					<a href="https://policies.google.com/privacy?hl=fr">
+						règles de confidentialité de Google
+					</a>
+					. Si vous suivez un lien vers une carte, un avis ou un réseau
+					social, le site externe applique ses propres règles de
+					confidentialité.
 				</p>
 			</section>
 			<section id="droits">

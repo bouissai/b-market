@@ -1,3 +1,5 @@
+import { Brand } from '@/components/brand';
+import { HOURS_LABEL, OPEN_DAYS, CLOSED_DAY } from '@/lib/opening-hours';
 import {
 	BUSINESS_INFO,
 	MAP_LINK,
@@ -13,7 +15,9 @@ export function FooterSite() {
 			<div className="shop-width">
 				<div className="grid gap-8 md:grid-cols-3 py-12 leading-loose">
 					<div className="grid justify-items-start">
-						<strong className="text-foreground text-lg">B Market</strong>
+						<Link href="/" className="mb-3">
+							<Brand />
+						</Link>
 						<a href={MAP_LINK} rel="noreferrer" target="_blank">
 							{BUSINESS_INFO.address}
 						</a>
@@ -27,10 +31,16 @@ export function FooterSite() {
 							Horaires de la boutique
 						</strong>
 						<p>
-							Du mardi au dimanche
-							<br />9 h – 13 h et 15 h – 19 h 30
+							{OPEN_DAYS}
+							<br />
+							{HOURS_LABEL}
 						</p>
-						<p>Fermé le lundi</p>
+						<p>
+							{CLOSED_DAY}.{' '}
+							<Link href="/contact#horaires" className="underline">
+								Cette semaine
+							</Link>
+						</p>
 					</div>
 					<div>
 						<strong className="text-foreground text-lg">

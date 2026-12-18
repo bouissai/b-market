@@ -15,16 +15,34 @@ export async function GET() {
 				createdAt: true,
 				emailVerified: true,
 				cart: {
-					select: { cartItems: { select: { quantity: true, article } } },
+					select: {
+						cartItems: {
+							select: { quantity: true, unitAtAdd: true, article },
+						},
+					},
 				},
 				orders: {
 					orderBy: { createdAt: 'desc' },
 					select: {
 						id: true,
 						status: true,
+						customerNote: true,
+						note: true,
+						firstname: true,
+						lastname: true,
+						phone: true,
+						email: true,
 						total: true,
 						createdAt: true,
-						items: { select: { quantity: true, price: true, article } },
+						items: {
+							select: {
+								quantity: true,
+								price: true,
+								unitAtOrder: true,
+								nameAtOrder: true,
+								article,
+							},
+						},
 					},
 				},
 			},

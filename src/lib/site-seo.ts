@@ -1,3 +1,4 @@
+import { HOURS, DAYS } from './opening-hours';
 import type { Metadata } from 'next';
 
 export const SITE_URL = 'https://bmarket.fr';
@@ -35,22 +36,10 @@ export const PUBLIC_ROUTES = [
 ];
 
 export const PHONE_LINK = 'tel:+33438861565';
-export const MAP_LINK =
-	'https://www.google.com/maps/search/?api=1&query=' +
-	encodeURIComponent(BUSINESS_INFO.name + ' ' + BUSINESS_INFO.address);
+export const MAP_LINK = 'https://www.google.com/maps?cid=16162639084201931500';
 
-export const HOURS = [
-	{ opens: '09:00', closes: '13:00' },
-	{ opens: '15:00', closes: '19:30' },
-];
-export const DAYS = [
-	'Tuesday',
-	'Wednesday',
-	'Thursday',
-	'Friday',
-	'Saturday',
-	'Sunday',
-];
+export const ACCESS_LINK =
+	'https://acceslibre.beta.gouv.fr/app/38-fontaine/a/boucherie/erp/b-market-par-hassan-bouissa/';
 export const SOCIAL_LINKS = [
 	'https://www.instagram.com/bmarket_38/',
 	'https://www.facebook.com/boucherieimene/',
@@ -85,14 +74,21 @@ export const localBusiness = {
 	'@context': 'https://schema.org',
 	'@type': 'GroceryStore',
 	'@id': SITE_URL + '/#boutique',
-	name: BUSINESS_INFO.name,
+	name: 'B MARKET par Hassan BOUISSA',
 	legalName: BUSINESS_INFO.legalName,
-	alternateName: BUSINESS_INFO.alternateName,
+	alternateName: [
+		'B Market',
+		'Boucherie Bouissa',
+		BUSINESS_INFO.alternateName,
+	],
 	url: SITE_URL,
-	image: SITE_URL + '/images/viandes.png',
+	image: [
+		SITE_URL + '/images/comptoir-bouissa.webp',
+		SITE_URL + '/images/cote-de-boeuf.webp',
+	],
 	logo: SITE_URL + '/images/logo_bmarket.png',
 	description:
-		'Boucherie halal à Fontaine près de Grenoble. Découpe à la demande, préparations maison, épicerie et retrait en boutique.',
+		'B Market, boucherie halal de Hassan Bouissa à Fontaine près de Grenoble. Découpe à la demande, préparations maison, épicerie et retrait en boutique.',
 	telephone: PHONE_LINK.slice(4),
 	email: BUSINESS_INFO.email,
 	address: {
@@ -110,5 +106,36 @@ export const localBusiness = {
 		...period,
 	})),
 	hasMap: MAP_LINK,
-	sameAs: SOCIAL_LINKS,
+	sameAs: [
+		...SOCIAL_LINKS,
+		MAP_LINK,
+		ACCESS_LINK,
+		'https://www.grenoble.cci.fr/entreprise/38600/fontaine/49389880300025/imene',
+	],
 };
+
+export const website = {
+	'@context': 'https://schema.org',
+	'@type': 'WebSite',
+	'@id': SITE_URL + '/#site',
+	name: 'B Market',
+	alternateName: ['Boucherie Bouissa', 'B MARKET par Hassan BOUISSA'],
+	url: SITE_URL + '/',
+	inLanguage: 'fr-FR',
+	publisher: { '@id': localBusiness['@id'] },
+};
+
+export function breadcrumbs(items: { name: string; path: string }[]) {
+	return {
+		'@context': 'https://schema.org',
+		'@type': 'BreadcrumbList',
+		itemListElement: [{ name: 'B Market', path: '/' }, ...items].map(
+			({ name, path }, i) => ({
+				'@type': 'ListItem',
+				position: i + 1,
+				name,
+				item: SITE_URL + path,
+			}),
+		),
+	};
+}

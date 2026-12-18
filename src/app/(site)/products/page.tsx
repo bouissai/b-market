@@ -1,7 +1,22 @@
+import { cache } from 'react';
+import { StructuredData } from '@/components/site/structured-data';
+import { rayon, rayonName } from '@/lib/rayons';
+import { normalizeWords } from '@/lib/kitchen';
 import { ProductCard } from '@/components/site/products/products';
-import { catalogueParams, categoryHref } from '@/lib/catalogue';
+import {
+	catalogueParams,
+	categoryHref,
+	imageUrl,
+	productHref,
+} from '@/lib/catalogue';
 import { prisma } from '@/lib/prisma';
-import { BUSINESS_INFO, pageMetadata, PHONE_LINK } from '@/lib/site-seo';
+import {
+	BUSINESS_INFO,
+	pageMetadata,
+	PHONE_LINK,
+	breadcrumbs,
+	SITE_URL,
+} from '@/lib/site-seo';
 import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -12,33 +27,44 @@ type Props = {
 	searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 const perPage = 12;
+const getCategories = cache(async () =>
+	prisma.category
+		.findMany({
+			where: { articles: { some: {} } },
+			orderBy: { name: 'asc' },
+			select: { id: true, name: true, image: true },
+		})
+		.catch(() => null),
+);
 
 export async function generateMetadata({
 	searchParams,
 }: Props): Promise<Metadata> {
 	const { category, page, q } = catalogueParams(await searchParams);
+	const selected = category
+		? (await getCategories())?.find(c => c.name === category)
+		: undefined;
+	const info = rayon(category);
+	const photo = imageUrl(selected?.image);
 	const subject = category
-		? category + ' à Fontaine'
-		: 'Nos produits de boucherie halal à Fontaine';
+		? info?.title || rayonName(category) + ' à Fontaine'
+		: 'Boucherie halal à Fontaine · Viandes et épicerie';
 	const meta = pageMetadata(
 		categoryHref(category, page),
 		subject + (page > 1 ? ' – page ' + page : ''),
-		'Consultez les prix TTC ' +
-			(category ? 'du rayon ' + category : 'des viandes et de l’épicerie') +
-			' chez B Market, près de Grenoble. Réservation gratuite et retrait en boutique.',
+		'Retrouvez ' +
+			(category
+				? 'le rayon ' + rayonName(category)
+				: 'les viandes et épices') +
+			' de la boucherie Bouissa à Fontaine, près de Grenoble. Prix TTC, découpe et retrait chez B Market.',
+		photo === '/images/no-img.png' ? undefined : photo,
 	);
 	return q ? { ...meta, robots: { index: false, follow: true } } : meta;
 }
 
 export default async function ProductsPage({ searchParams }: Props) {
 	const { q, category, page } = catalogueParams(await searchParams);
-	const categories = await prisma.category
-		.findMany({
-			where: { articles: { some: {} } },
-			orderBy: { name: 'asc' },
-			select: { id: true, name: true, image: true },
-		})
-		.catch(() => null);
+	const categories = await getCategories();
 	if (!categories)
 		return (
 			<div className="shop-width py-20">
@@ -56,16 +82,24 @@ export default async function ProductsPage({ searchParams }: Props) {
 	const selected = categories.find(c => c.name === category);
 	if (category && !selected) notFound();
 	const where: Prisma.ArticleWhereInput = { categoryId: selected?.id };
+	const info = rayon(category);
 	if (q) {
-		const words = Array.from(
-			new Set([q, q.replace(/œ/gi, 'oe'), q.replace(/oe/gi, 'œ')]),
-		);
-		where.OR = words.map(word => ({
-			name: {
-				contains: word.replace(/[\\_%]/g, '\\$&'),
-				mode: 'insensitive',
-			},
-		}));
+		// La recherche ne dépend ni de la casse ni des accents du clavier.
+		const terms = normalizeWords(q).split(' ').filter(Boolean);
+		const names = await prisma.article.findMany({
+			where,
+			select: { id: true, name: true, category: { select: { name: true } } },
+		});
+		where.id = {
+			in: names
+				.filter(a => {
+					const fullName = normalizeWords(a.name + ' ' + a.category.name);
+					return (
+						terms.length && terms.every(word => fullName.includes(word))
+					);
+				})
+				.map(a => a.id),
+		};
 	}
 	const [articles, total] = await Promise.all([
 		prisma.article.findMany({
@@ -89,8 +123,40 @@ export default async function ProductsPage({ searchParams }: Props) {
 	if (page > 1 && page > pages) notFound();
 	return (
 		<section className="shop-width pt-12 pb-20">
+			{!q && (
+				<StructuredData
+					data={breadcrumbs([
+						{ name: 'Nos produits', path: '/products' },
+						...(selected
+							? [
+									{
+										name: rayonName(category),
+										path: categoryHref(category),
+									},
+								]
+							: []),
+					])}
+				/>
+			)}
+			{!q && (
+				<StructuredData
+					data={{
+						'@context': 'https://schema.org',
+						'@type': 'ItemList',
+						name: info?.title || 'Produits de B Market',
+						numberOfItems: total,
+						itemListElement: articles.map((a, i) => ({
+							'@type': 'ListItem',
+							position: (page - 1) * perPage + i + 1,
+							url: SITE_URL + productHref(a.id),
+						})),
+					}}
+				/>
+			)}
 			<div className="flex flex-wrap items-center justify-between gap-5">
-				<h1 className="shop-heading">{selected?.name || 'Nos produits'}</h1>
+				<h1 className="shop-heading">
+					{rayonName(category) || 'Nos produits'}
+				</h1>
 				<form
 					action="/products"
 					role="search"
@@ -101,11 +167,11 @@ export default async function ProductsPage({ searchParams }: Props) {
 					<input
 						key={q}
 						type="search"
-						aria-label="Rechercher un produit"
+						aria-label="Rechercher un produit ou un rayon"
 						name="q"
 						maxLength={80}
 						defaultValue={q}
-						placeholder="Rechercher un produit"
+						placeholder="Un produit, un rayon…"
 						className="bg-transparent px-4 py-3 flex-1 min-w-0"
 					/>
 					<button
@@ -116,7 +182,16 @@ export default async function ProductsPage({ searchParams }: Props) {
 					</button>
 				</form>
 			</div>
+			{info && (
+				<div className="mt-5 max-w-3xl space-y-3">
+					<p className="leading-relaxed">{info.intro}</p>
+					<Link className="shop-link" href={info.href}>
+						{info.recipe} →
+					</Link>
+				</div>
+			)}
 			<p className="mt-5 text-muted-foreground max-w-3xl">
+				Les articles au kilo se réservent par tranches de 250 g, dès 250 g.{' '}
 				Prix TTC, selon le poids réel en boutique. Vérifiez l’origine et les
 				allergènes avant achat.{' '}
 				<Link className="underline" href="/faq#produits">
@@ -137,7 +212,7 @@ export default async function ProductsPage({ searchParams }: Props) {
 								? 'bg-accent text-accent-foreground'
 								: 'bg-secondary hover:text-accent')
 						}>
-						{name.replace(/boeuf/i, 'Bœuf') || 'Tout voir'}
+						{rayonName(name) || 'Tout voir'}
 					</Link>
 				))}
 			</nav>
@@ -159,10 +234,11 @@ export default async function ProductsPage({ searchParams }: Props) {
 				</p>
 			)}
 			<div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-				{articles.map(item => {
+				{articles.map((item, index) => {
 					const group = categories.find(c => c.id === item.categoryId);
 					return (
 						<ProductCard
+							preload={index === 0}
 							key={item.id}
 							article={{
 								...item,

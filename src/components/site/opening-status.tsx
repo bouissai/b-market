@@ -1,16 +1,24 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { openingStatus } from '@/lib/opening-hours';
+import { openingStatus, type Calendar } from '@/lib/opening-hours';
 
-export function OpeningStatus({ initial }: { initial: string }) {
-	const [status, setStatus] = useState(() => openingStatus(new Date(initial)));
+export function OpeningStatus({
+	initial,
+	calendar,
+}: {
+	initial: string;
+	calendar?: Calendar;
+}) {
+	const [status, setStatus] = useState(() =>
+		openingStatus(new Date(initial), calendar),
+	);
 	useEffect(() => {
-		const update = () => setStatus(openingStatus(new Date()));
+		const update = () => setStatus(openingStatus(new Date(), calendar));
 		update();
 		const interval = setInterval(update, 30000);
 		return () => clearInterval(interval);
-	}, []);
+	}, [calendar]);
 	return (
 		<span className="inline-flex items-center gap-2">
 			<span

@@ -1,28 +1,34 @@
-import { AppSidebar } from "@/components/admin/adminNavBar/nav/app-sidebar";
-import { AdminBreadcrumb } from "@/components/breadcrumbs";
-import { ModeToggle } from "@/components/mode-toogle";
-import { Separator } from "@/components/ui/separator";
-import { SidebarInset, SidebarProvider, SidebarTrigger, } from "@/components/ui/sidebar";
-import { Toaster } from "@/components/ui/toaster";
-
-export function AdminNavBar({
-    children,
-}: Readonly<{
-    children: React.ReactNode;
-}>) {
-    return (
-        <SidebarProvider>
-            <AppSidebar />
-            <SidebarInset>
-                <header className="flex px-4 h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12">
-                        <SidebarTrigger className="-ml-1" />
-                        <ModeToggle />
-                        <Separator orientation="vertical" className="mr-2 h-4" />
-                        <AdminBreadcrumb />
-                </header>
-                <main>{children}</main>
-                <Toaster />
-            </SidebarInset>
-        </SidebarProvider>
-    );
+import { AppSidebar } from './nav/app-sidebar';
+import { AdminBreadcrumb } from '@/components/breadcrumbs';
+import {
+	SidebarInset,
+	SidebarProvider,
+	SidebarTrigger,
+} from '@/components/ui/sidebar';
+import { LiveOrders, QueueShortcut } from '../orderAdmin/live-orders';
+import Link from 'next/link';
+export function AdminNavBar({ children }: { children: React.ReactNode }) {
+	return (
+		<LiveOrders>
+			<SidebarProvider className="print:block">
+				<AppSidebar />
+				<SidebarInset className="min-w-0 print:m-0 print:block print:shadow-none">
+					<header className="sticky top-0 z-10 flex min-h-16 border-b px-4 items-center gap-3 bg-background/95 backdrop-blur-md print:hidden">
+						<SidebarTrigger
+							aria-label="Menu de la boutique"
+							className="h-10 w-10 -ml-2"
+						/>
+						<div className="hidden lg:block">
+							<AdminBreadcrumb />
+						</div>
+						<Link href="/admin" className="font-bold lg:hidden">
+							B Market
+						</Link>
+						<QueueShortcut />
+					</header>
+					{children}
+				</SidebarInset>
+			</SidebarProvider>
+		</LiveOrders>
+	);
 }

@@ -2,13 +2,9 @@ import type { RecipeNutritionDto } from '@/types/recipe';
 
 type RecipeNutritionProps = {
 	nutrition: RecipeNutritionDto;
-	servings: number;
 };
 
-export default function RecipeNutrition({
-	nutrition,
-	servings,
-}: RecipeNutritionProps) {
+export default function RecipeNutrition({ nutrition }: RecipeNutritionProps) {
 	const fields = [
 		{ key: 'calories' as const, label: 'Calories', unit: 'kcal' },
 		{ key: 'protein' as const, label: 'Protéines', unit: 'g' },
@@ -23,8 +19,7 @@ export default function RecipeNutrition({
 			className="grid grid-cols-2 sm:grid-cols-4 gap-4"
 			aria-label="Valeurs nutritionnelles">
 			{fields.map(field => {
-				const total = nutrition[field.key]!;
-				const perServing = Math.round(total / servings);
+				const perServing = nutrition[field.key]!;
 				return (
 					<div
 						key={field.key}

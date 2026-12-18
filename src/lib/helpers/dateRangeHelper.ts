@@ -1,81 +1,40 @@
-import { startOfMonth, startOfWeek, startOfYear, subDays, endOfDay } from "date-fns";
-import { resetToMidnight } from "./statsHelpers";
-import { DateRange, StatsPeriod } from "@/types/stats";
+import { calendarDay, parisClock } from '../opening-hours';
+import type { DateRange, StatsPeriod } from '@/types/stats';
 
-export function calculateDateRanges(period: StatsPeriod): {
-    current: DateRange;
-    previous: DateRange;
-} | null {
-    const today = new Date();
-    
-    switch (period) {
-        case "today": {
-            const startDate = resetToMidnight(today);
-            const endDate = endOfDay(today);
-            return {
-                current: { startDate, endDate },
-                previous: {
-                    startDate: resetToMidnight(subDays(today, 1)),
-                    endDate: endOfDay(subDays(today, 1))
-                }
-            };
-        }
-        
-        case "week": {
-            const startDate = resetToMidnight(startOfWeek(today, { weekStartsOn: 1 }));
-            const endDate = endOfDay(today);
-            
-            // Calcul du nombre de jours depuis le début de la semaine
-            const daysSinceStartOfWeek = Math.floor(
-                (today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)
-            );
-            
-            const previousEndDate = endOfDay(subDays(startDate, 1));
-            const previousStartDate = resetToMidnight(subDays(previousEndDate, daysSinceStartOfWeek));
-            
-            return {
-                current: { startDate, endDate },
-                previous: { startDate: previousStartDate, endDate: previousEndDate }
-            };
-        }
-        
-        case "month": {
-            const startDate = resetToMidnight(startOfMonth(today));
-            const endDate = endOfDay(today);
-            
-            // Calcul du nombre de jours depuis le début du mois
-            const daysSinceStartOfMonth = Math.floor(
-                (today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)
-            );
-            
-            const previousEndDate = endOfDay(subDays(startDate, 1));
-            const previousStartDate = resetToMidnight(subDays(previousEndDate, daysSinceStartOfMonth));
-            
-            return {
-                current: { startDate, endDate },
-                previous: { startDate: previousStartDate, endDate: previousEndDate }
-            };
-        }
-        
-        case "year": {
-            const startDate = resetToMidnight(startOfYear(today));
-            const endDate = endOfDay(today);
-            
-            // Calcul du nombre de jours depuis le début de l'année
-            const daysSinceStartOfYear = Math.floor(
-                (today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)
-            );
-            
-            const previousEndDate = endOfDay(subDays(startDate, 1));
-            const previousStartDate = resetToMidnight(subDays(previousEndDate, daysSinceStartOfYear));
-            
-            return {
-                current: { startDate, endDate },
-                previous: { startDate: previousStartDate, endDate: previousEndDate }
-            };
-        }
-        
-        default:
-            return null;
-    }
-} 
+function midnight(day: string) {
+	const utc = new Date(day + 'T00:00:00Z');
+	// À 00:00 UTC, l'heure civile à Paris donne le décalage de minuit,
+	// y compris les dimanches de changement d'heure.
+	return new Date(
+		utc.getTime() - Number(parisClock(utc).time.slice(0, 2)) * 3600000,
+	);
+}
+export function calculateDateRanges(
+	period: StatsPeriod,
+	now = new Date(),
+): { current: DateRange; previous: DateRange } | null {
+	const { day } = parisClock(now);
+	const { index } = calendarDay(day, 0);
+	const start =
+		period === 'today'
+			? day
+			: period === 'week'
+				? calendarDay(day, -((index + 6) % 7)).date
+				: period === 'month'
+					? day.slice(0, 7) + '-01'
+					: period === 'year'
+						? day.slice(0, 4) + '-01-01'
+						: null;
+	if (!start) return null;
+	const startDate = midnight(start);
+	const endDate = new Date(midnight(calendarDay(day, 1).date).getTime() - 1);
+	const length =
+		Math.round((Date.parse(day) - Date.parse(start)) / 86400000) + 1;
+	return {
+		current: { startDate, endDate },
+		previous: {
+			startDate: midnight(calendarDay(start, -length).date),
+			endDate: new Date(startDate.getTime() - 1),
+		},
+	};
+}

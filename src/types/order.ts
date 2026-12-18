@@ -1,37 +1,9 @@
-import { z } from 'zod';
-
-const OrderItemSchema = z.object({
-	articleId: z.string().nonempty("L'identifiant de l'article est requis"),
-	articleName: z.string().nonempty("Le nom de l'article est requis"),
-	price: z.number().nonnegative('Le prix doit être un nombre non négatif'),
-	quantity: z
-		.number()
-		.int()
-		.positive('La quantité doit être un entier positif')
-		.max(99),
-	unit: z.string().nonempty("L'unité est requise"),
-});
-
-export const OrderSchema = z.object({
-	userId: z.string().nonempty("L'identifiant de l'utilisateur est requis"),
-	firstname: z.string(),
-	lastname: z.string(),
-	email: z.string().email("L'adresse email est invalide"),
-	phone: z.string(),
-	total: z.number().nonnegative('Le total doit être un nombre non négatif'),
-	note: z.string(),
-	promoCodeId: z.string().nullable(),
-	items: z.array(OrderItemSchema).nonempty('Au moins un article est requis'),
-});
-
-export type OrderFormValues = z.infer<typeof OrderSchema>;
-
-export type OrderItemSchema = z.infer<typeof OrderItemSchema>;
-
 export interface OrderDetailsDTO {
 	id: number;
 	userId: string;
 	customerName: string;
+	version: string;
+	customerNote: string | null;
 	customerEmail: string;
 	customerPhone?: string;
 	nbArticles: number;

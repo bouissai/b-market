@@ -1,8 +1,9 @@
+import { lineCents } from '@/lib/quantities';
 import { z } from 'zod';
 import { OrderStatus, type OrderStatusKey } from '@/types/order';
 
 export const identifier = z.string().trim().min(1).max(128);
-export const quantity = z.number().int().min(1).max(99);
+export const quantity = z.number().min(0.25).max(99).multipleOf(0.25);
 export const orderNumber = z
 	.string()
 	.regex(/^[1-9]\d{0,9}$/)
@@ -28,6 +29,7 @@ export function reservationInput(version: string) {
 			orderItems: reservationLines,
 			total: amount,
 			promoCode: promoInput.shape.code.nullable(),
+			customerNote: z.string().trim().max(400).optional(),
 			termsRead: z.literal(true),
 			termsVersion: z.literal(version),
 		})
@@ -48,6 +50,7 @@ export const adminOrderInput = z
 
 export const editOrderInput = z
 	.object({
+		expectedVersion: z.iso.datetime(),
 		status: z
 			.enum(
 				Object.keys(OrderStatus) as [OrderStatusKey, ...OrderStatusKey[]],
@@ -126,7 +129,7 @@ export function totals(
 	discount = 0,
 ) {
 	const subtotal = items.reduce(
-		(sum, item) => sum + Math.round(item.price * 100) * item.quantity,
+		(sum, item) => sum + lineCents(item.price, item.quantity),
 		0,
 	);
 	const reduction = Math.min(

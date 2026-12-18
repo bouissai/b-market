@@ -1,6 +1,6 @@
 'use client';
 import { Menu, Phone, X } from 'lucide-react';
-import Image from 'next/image';
+import { Brand } from '@/components/brand';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
@@ -37,17 +37,10 @@ export function HeaderSite() {
 			<div className="shop-width flex items-center justify-between gap-4">
 				<Link
 					href="/"
-					aria-label="B Market, accueil"
+					aria-label="B Market, boucherie Bouissa, accueil"
 					onClick={() => setOpen(false)}
 					className="shrink-0">
-					<Image
-						alt="B Market, boucherie et épicerie"
-						src="/images/logo_bmarket.png"
-						width={70}
-						height={70}
-						preload
-						className="shop-logo rounded-full"
-					/>
+					<Brand />
 				</Link>
 				<nav
 					aria-label="Navigation principale"

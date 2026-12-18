@@ -44,6 +44,7 @@ export type RecipeCardDto = {
 	tags: string[];
 	featured: boolean;
 	forEvents: boolean;
+	ingredientNames?: string[];
 	ingredientCount: number;
 	availableProductCount: number;
 };
@@ -52,6 +53,7 @@ export type RecipeDetailDto = RecipeCardDto & {
 	ingredients: RecipeIngredientDto[];
 	steps: RecipeStepDto[];
 	nutrition: RecipeNutritionDto | null;
+	nutritionPerServing?: boolean;
 	createdAt: string;
 	updatedAt: string;
 };
@@ -83,6 +85,7 @@ export type RecipePostDto = {
 	tags: string[];
 	featured: boolean;
 	forEvents: boolean;
+	nutritionPerServing?: boolean;
 	calories?: number | null;
 	protein?: number | null;
 	carbs?: number | null;

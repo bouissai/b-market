@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { AccountPrivacyNotice } from './privacy-notice';
 import { accountRequest } from './account-request';
 
-export default function SignUp() {
+export default function SignUp({ fromCart = false }: { fromCart?: boolean }) {
 	const [phone, setPhone] = useState('');
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState('');
@@ -44,7 +44,9 @@ export default function SignUp() {
 		<form method="post" onSubmit={submit} className="space-y-5 pt-4">
 			<p className="text-sm leading-relaxed text-foreground/80">
 				Vous choisirez votre mot de passe en suivant le lien envoyé par
-				e-mail.
+				e-mail.{' '}
+				{fromCart &&
+					'Ouvrez ce lien dans ce navigateur pour retrouver votre panier.'}
 			</p>
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div className="space-y-2">

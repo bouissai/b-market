@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { cartLine } from '@/lib/reservation';
+import { cartLines } from '@/lib/reservation';
 
 export const recipeDifficultySchema = z.enum(['facile', 'moyen', 'difficile']);
 
 export const recipeIngredientInputSchema = z
 	.object({
 		id: z.string().optional(),
-		name: z.string().min(1, 'Le nom de l\'ingrédient est requis'),
+		name: z.string().min(1, "Le nom de l'ingrédient est requis"),
 		displayQuantity: z.string().min(1, 'La quantité affichée est requise'),
 		position: z.number().int().positive('La position doit être positive'),
 		articleId: z.string().nullable().optional(),
@@ -18,7 +18,7 @@ export const recipeIngredientInputSchema = z
 				ctx.addIssue({
 					code: z.ZodIssueCode.custom,
 					message:
-						'La quantité panier doit être un entier strictement positif lorsqu\'un article est lié',
+						"La quantité panier doit être un entier strictement positif lorsqu'un article est lié",
 					path: ['cartQuantity'],
 				});
 			}
@@ -34,22 +34,32 @@ export const recipeIngredientInputSchema = z
 
 export const recipeStepInputSchema = z.object({
 	id: z.string().optional(),
-	description: z.string().min(1, 'Le texte de l\'étape est requis'),
+	description: z.string().min(1, "Le texte de l'étape est requis"),
 	position: z.number().int().positive('La position doit être positive'),
 });
 
 export const recipePostSchema = z.object({
 	title: z.string().min(1, 'Le titre est requis'),
 	description: z.string().min(1, 'La description est requise'),
-	image: z.string().min(1, 'L\'image est requise'),
+	image: z.string().min(1, "L'image est requise"),
 	category: z.string().min(1, 'La catégorie est requise'),
-	prepTime: z.number().int().min(0, 'Le temps de préparation doit être positif ou nul'),
-	cookTime: z.number().int().min(0, 'Le temps de cuisson doit être positif ou nul'),
-	servings: z.number().int().positive('Le nombre de portions doit être strictement positif'),
+	prepTime: z
+		.number()
+		.int()
+		.min(0, 'Le temps de préparation doit être positif ou nul'),
+	cookTime: z
+		.number()
+		.int()
+		.min(0, 'Le temps de cuisson doit être positif ou nul'),
+	servings: z
+		.number()
+		.int()
+		.positive('Le nombre de portions doit être strictement positif'),
 	difficulty: recipeDifficultySchema,
 	tags: z.array(z.string()).default([]),
 	featured: z.boolean().default(false),
 	forEvents: z.boolean().default(false),
+	nutritionPerServing: z.boolean().optional(),
 	calories: z.number().int().positive().nullable().optional(),
 	protein: z.number().int().positive().nullable().optional(),
 	carbs: z.number().int().positive().nullable().optional(),
@@ -57,11 +67,13 @@ export const recipePostSchema = z.object({
 	ingredients: z
 		.array(recipeIngredientInputSchema)
 		.min(1, 'Au moins un ingrédient est requis'),
-	steps: z.array(recipeStepInputSchema).min(1, 'Au moins une étape est requise'),
+	steps: z
+		.array(recipeStepInputSchema)
+		.min(1, 'Au moins une étape est requise'),
 });
 
 export const recipePutSchema = recipePostSchema.extend({
-	id: z.string().min(1, 'L\'identifiant est requis'),
+	id: z.string().min(1, "L'identifiant est requis"),
 });
 
 export const recipeQuerySchema = z.object({
@@ -81,9 +93,11 @@ export const recipeQuerySchema = z.object({
 	limit: z.coerce.number().int().positive().max(100).optional(),
 });
 
-export const bulkCartItemsSchema = z.object({
-	items: z.array(cartLine).min(1).max(100),
-}).strict();
+export const bulkCartItemsSchema = z
+	.object({
+		items: cartLines.refine(items => items.length > 0),
+	})
+	.strict();
 
 export type RecipePostInput = z.infer<typeof recipePostSchema>;
 export type RecipePutInput = z.infer<typeof recipePutSchema>;

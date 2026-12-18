@@ -8,6 +8,7 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import { BUSINESS_INFO, MAP_LINK } from '@/lib/site-seo';
+import { OPEN_DAYS } from '@/lib/opening-hours';
 import { OpeningStatus } from '../opening-status';
 
 export function HeroSection() {
@@ -26,16 +27,17 @@ export function HeroSection() {
 				<div className="shop-width relative">
 					<div className="hero-location">
 						<MapPin size={17} aria-hidden />
-						Fontaine, près de Grenoble
+						Près de Grenoble · Isère
 					</div>
 					<h1>
-						Votre boucherie
+						Boucherie Bouissa
 						<br />
-						halal artisanale
+						<span>à Fontaine</span>
 					</h1>
 					<p>
-						Viandes fraîches, découpes sur mesure et préparations maison.
-						Réservez en ligne et retirez vos produits chez B Market.
+						Chez B Market, Hassan Bouissa et son équipe préparent vos
+						viandes halal à la demande. Réservez en ligne et payez en
+						boutique.
 					</p>
 					<div className="flex flex-wrap gap-3 sm:gap-4">
 						<Link className="shop-button" href="/products">
@@ -60,7 +62,7 @@ export function HeroSection() {
 							<strong>
 								<OpeningStatus initial={new Date().toISOString()} />
 							</strong>
-							<span>Du mardi au dimanche</span>
+							<span>{OPEN_DAYS}</span>
 						</div>
 					</Link>
 					<a href={MAP_LINK} target="_blank" rel="noopener noreferrer">

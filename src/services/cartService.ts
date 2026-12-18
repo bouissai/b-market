@@ -1,3 +1,4 @@
+import { validQuantity, unitChanged } from '@/lib/quantities';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import type { CartGetDto } from '@/types/cart';
@@ -18,6 +19,7 @@ export async function getCartByUserId(
 			cartItems: {
 				select: {
 					quantity: true,
+					unitAtAdd: true,
 					article: {
 						select: {
 							id: true,
@@ -38,9 +40,25 @@ export async function clearCartByUserId(userId: string) {
 	await prisma.cartItem.deleteMany({ where: { cart: { userId } } });
 }
 
-export async function replaceCartByUserId(userId: string, items: Items) {
+export async function replaceCartByUserId(
+	userId: string,
+	items: Array<Items[number] & { unitAtAdd?: string }>,
+) {
 	return prisma.$transaction(
 		async tx => {
+			const articles = await tx.article.findMany({
+				where: { id: { in: items.map(i => i.articleId) } },
+				select: { id: true, unit: true },
+			});
+			const units = new Map(articles.map(a => [a.id, a.unit]));
+			if (
+				items.some(
+					i =>
+						!units.has(i.articleId) ||
+						!validQuantity(i.quantity, units.get(i.articleId)),
+				)
+			)
+				return null;
 			const cart = await tx.cart.upsert({
 				where: { userId },
 				create: { userId },
@@ -53,6 +71,7 @@ export async function replaceCartByUserId(userId: string, items: Items) {
 						cartId: cart.id,
 						articleId: item.articleId,
 						quantity: item.quantity,
+						unitAtAdd: item.unitAtAdd ?? units.get(item.articleId),
 						createdAt: new Date(Date.now() - index),
 					})),
 				});
@@ -84,24 +103,44 @@ export async function addRecipeItems(
 			);
 			const articles = await tx.article.findMany({
 				where: { id: { in: [...grouped.keys()] } },
-				select: { id: true, name: true },
+				select: { id: true, name: true, unit: true },
 			});
-			const names = new Map(
-				articles.map(article => [article.id, article.name]),
-			);
+			const byId = new Map(articles.map(article => [article.id, article]));
 			const result: BulkCartResult = { added: [], skipped: [], errors: [] };
 			for (const [articleId, quantity] of grouped) {
-				const name = names.get(articleId);
+				const article = byId.get(articleId);
 				const total = (quantities.get(articleId) ?? 0) + quantity;
-				if (!name) {
+				if (!article) {
 					result.errors.push({
 						articleId,
 						reason: 'Article introuvable.',
 					});
 				} else if (
-					total > 99 ||
-					(!quantities.has(articleId) && quantities.size >= 100)
+					unitChanged(
+						cart.cartItems.find(i => i.articleId === articleId)
+							?.unitAtAdd,
+						article.unit,
+					)
 				) {
+					result.errors.push({
+						articleId,
+						reason:
+							'L’unité de ' +
+							article.name +
+							' a changé. Vérifiez votre panier.',
+					});
+				} else if (
+					!validQuantity(quantity, article.unit) ||
+					!validQuantity(total, article.unit)
+				) {
+					result.errors.push({
+						articleId,
+						reason:
+							'Quantité invalide pour ' +
+							article.name +
+							'. Vérifiez votre panier.',
+					});
+				} else if (!quantities.has(articleId) && quantities.size >= 100) {
 					result.errors.push({
 						articleId,
 						reason: 'Capacité maximale du panier dépassée.',
@@ -109,11 +148,16 @@ export async function addRecipeItems(
 				} else {
 					await tx.cartItem.upsert({
 						where: { cartId_articleId: { cartId: cart.id, articleId } },
-						create: { cartId: cart.id, articleId, quantity },
-						update: { quantity: total },
+						create: {
+							cartId: cart.id,
+							articleId,
+							quantity,
+							unitAtAdd: article.unit,
+						},
+						update: { quantity: total, unitAtAdd: article.unit },
 					});
 					quantities.set(articleId, total);
-					result.added.push({ articleId, quantity, name });
+					result.added.push({ articleId, quantity, name: article.name });
 				}
 			}
 			return result;

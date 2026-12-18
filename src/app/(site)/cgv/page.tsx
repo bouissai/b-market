@@ -53,7 +53,9 @@ export default function ConditionsPage() {
 				<ol className="list-decimal space-y-3 pl-5">
 					<li>
 						Choisissez vos <Link href="/products">produits</Link> et leurs
-						quantités. Connectez-vous pour transmettre votre demande.
+						quantités. Les articles au kilo se réservent à partir de 250
+						g, par tranches de 250 g. Les pièces et les sachets restent
+						entiers. Connectez-vous pour transmettre votre demande.
 					</li>
 					<li>
 						Vérifiez le panier, les réductions éventuelles, le montant
@@ -64,8 +66,10 @@ export default function ConditionsPage() {
 						Retrouvez la référence et le suivi dans votre{' '}
 						<Link href="/order-history">historique</Link>.
 						L’enregistrement de la demande ne garantit pas la
-						disponibilité des articles. Attendez la confirmation de la
-						boutique avant de vous déplacer.
+						disponibilité des articles. La boutique vous prévient par
+						e-mail à la confirmation, dès que la réservation est prête et
+						en cas d’annulation. Attendez l’avis de retrait avant de vous
+						déplacer.
 					</li>
 				</ol>
 				<p className="mt-3">

@@ -106,15 +106,20 @@ export default function MentionsLegalesPage() {
 						.
 					</p>
 				)}
+				<p>
+					IONOS SARL assure aussi la messagerie de la boutique. B Market
+					utilise <a href="https://cloudinary.com/tou">Cloudinary</a> pour
+					stocker et distribuer les photos du catalogue et des recettes.
+				</p>
 				{storage && <p className="whitespace-pre-line">{storage}</p>}
 			</section>
 			<Mediation />
 			<section>
 				<h2>Utilisation du site</h2>
 				<p>
-					L’image de la côte de bœuf en couverture est une illustration
-					générée par intelligence artificielle. La découpe et l’aspect des
-					produits en boutique peuvent varier.
+					Les visuels de couverture et de rayons ont été générés par
+					intelligence artificielle. La photo du comptoir a été retouchée.
+					La découpe et l’aspect des produits en boutique peuvent varier.
 				</p>
 				<p>
 					Avant de réutiliser un texte, une photographie ou un logo

@@ -1,4 +1,6 @@
+import { validQuantity, unitChanged } from '@/lib/quantities';
 import type { Prisma } from '@prisma/client';
+import { canChangeStatus, eventForChange } from '@/lib/order-flow';
 import { prisma } from '@/lib/prisma';
 import {
 	sameCart,
@@ -34,6 +36,8 @@ function toDetails(
 		userId: order.userId,
 		customerName: [order.firstname, order.lastname].join(' '),
 		customerEmail: order.email,
+		version: order.updatedAt.toISOString(),
+		customerNote: order.customerNote,
 		customerPhone: order.phone,
 		date: order.createdAt,
 		total: order.total,
@@ -41,13 +45,25 @@ function toDetails(
 		note: order.note,
 		promoDiscount: order.promoCode?.discount ?? null,
 		nbArticles: order.items.length,
-		items: order.items.map(({ id, articleId, article, quantity, price }) => ({
-			id,
-			articleId,
-			quantity,
-			price,
-			...article,
-		})),
+		items: order.items.map(
+			({
+				id,
+				articleId,
+				article,
+				quantity,
+				price,
+				unitAtOrder,
+				nameAtOrder,
+			}) => ({
+				id,
+				articleId,
+				quantity,
+				price,
+				...article,
+				unit: unitAtOrder ?? article.unit,
+				name: nameAtOrder ?? article.name,
+			}),
+		),
 	};
 }
 
@@ -95,7 +111,7 @@ export async function getOrdersByUserId(
 }
 
 function checkedTotal(
-	items: { price: number; quantity: number }[],
+	items: { price: number; quantity: number; unit: string }[],
 	discount?: number,
 ) {
 	if (
@@ -105,8 +121,7 @@ function checkedTotal(
 			item =>
 				!Number.isFinite(item.price) ||
 				item.price < 0 ||
-				item.quantity < 1 ||
-				item.quantity > 99,
+				!validQuantity(item.quantity, item.unit),
 		)
 	) {
 		throw new OrderError('Articles ou quantités invalides.');
@@ -141,12 +156,27 @@ export async function createOrder(
 					where: { userId },
 					select: {
 						id: true,
-						cartItems: { select: { articleId: true, quantity: true } },
+						cartItems: {
+							select: {
+								articleId: true,
+								quantity: true,
+								unitAtAdd: true,
+								article: { select: { unit: true } },
+							},
+						},
 					},
 				});
 				if (!cart || !sameCart(request.orderItems, cart.cartItems))
 					throw new OrderError(
 						'Le panier a changé. Vérifiez vos articles et votre historique.',
+					);
+				if (
+					cart.cartItems.some(item =>
+						unitChanged(item.unitAtAdd, item.article.unit),
+					)
+				)
+					throw new OrderError(
+						'Une unité de vente a changé. Choisissez à nouveau la quantité dans votre panier.',
 					);
 				const removed = await tx.cartItem.deleteMany({
 					where: { cartId: cart.id },
@@ -159,16 +189,19 @@ export async function createOrder(
 				where: {
 					id: { in: request.orderItems.map(item => item.articleId) },
 				},
-				select: { id: true, price: true },
+				select: { id: true, price: true, unit: true, name: true },
 			});
-			const prices = new Map(
-				articles.map(article => [article.id, article.price]),
-			);
+			const byId = new Map(articles.map(article => [article.id, article]));
 			const items = request.orderItems.map(({ articleId, quantity }) => {
-				const price = prices.get(articleId);
-				if (price === undefined)
-					throw new OrderError('Un article est indisponible.');
-				return { articleId, quantity, price };
+				const article = byId.get(articleId);
+				if (!article) throw new OrderError('Un article est indisponible.');
+				return {
+					articleId,
+					quantity,
+					price: article.price,
+					unit: article.unit,
+					nameAtOrder: article.name,
+				};
 			});
 
 			const promoRef =
@@ -203,9 +236,22 @@ export async function createOrder(
 					phone: customer.phone ?? '',
 					status: 'PENDING',
 					note: 'note' in request ? request.note : null,
+					customerNote:
+						'customerNote' in request
+							? request.customerNote || null
+							: null,
+					notifications:
+						'termsRead' in request
+							? { create: [{ kind: 'NEW' }, { kind: 'RECEIVED' }] }
+							: undefined,
 					total,
 					promoCodeId,
-					items: { create: items },
+					items: {
+						create: items.map(({ unit, ...item }) => ({
+							...item,
+							unitAtOrder: unit,
+						})),
+					},
 				},
 				include: details,
 			});
@@ -220,17 +266,33 @@ export async function updateOrder(id: number, changes: OrderChanges) {
 		async tx => {
 			const order = await tx.order.findUnique({
 				where: { id },
-				select: { total: true, promoCode: { select: { discount: true } } },
+				select: {
+					status: true,
+					updatedAt: true,
+					total: true,
+					promoCode: { select: { discount: true } },
+				},
 			});
 			if (!order) throw new OrderError('Commande introuvable.', 404);
 
+			if (order.updatedAt.toISOString() !== changes.expectedVersion)
+				throw new OrderError(
+					'Une autre personne a modifié cette commande. Actualisez-la avant de continuer.',
+				);
+			if (!canChangeStatus(order.status as OrderStatusKey, changes.status))
+				throw new OrderError(
+					'Cette étape ne correspond plus à l’état de la commande.',
+				);
+			const kind = eventForChange(order.status, changes.status);
 			for (const change of changes.updates) {
 				if (change.action === 'add') {
 					const article = await tx.article.findUnique({
 						where: { id: change.articleId },
-						select: { id: true, price: true },
+						select: { id: true, price: true, unit: true, name: true },
 					});
 					if (!article) throw new OrderError('Article introuvable.', 404);
+					if (!validQuantity(change.quantity, article.unit))
+						throw new OrderError('Quantité invalide pour cet article.');
 					await tx.orderItem.upsert({
 						where: {
 							orderId_articleId: { orderId: id, articleId: article.id },
@@ -241,6 +303,8 @@ export async function updateOrder(id: number, changes: OrderChanges) {
 							articleId: article.id,
 							quantity: change.quantity,
 							price: article.price,
+							unitAtOrder: article.unit,
+							nameAtOrder: article.name,
 						},
 					});
 				} else {
@@ -262,13 +326,29 @@ export async function updateOrder(id: number, changes: OrderChanges) {
 			if (changes.updates.length) {
 				const items = await tx.orderItem.findMany({
 					where: { orderId: id },
-					select: { price: true, quantity: true },
+					select: {
+						price: true,
+						quantity: true,
+						unitAtOrder: true,
+						article: { select: { unit: true } },
+					},
 				});
-				total = checkedTotal(items, order.promoCode?.discount);
+				total = checkedTotal(
+					items.map(i => ({
+						...i,
+						unit: i.unitAtOrder ?? i.article.unit,
+					})),
+					order.promoCode?.discount,
+				);
 			}
 			const saved = await tx.order.update({
 				where: { id },
-				data: { status: changes.status, note: changes.note, total },
+				data: {
+					status: changes.status,
+					note: changes.note,
+					total,
+					notifications: kind ? { create: { kind } } : undefined,
+				},
 				include: details,
 			});
 			return toDetails(saved);
@@ -278,19 +358,17 @@ export async function updateOrder(id: number, changes: OrderChanges) {
 }
 
 export async function cancelReservation(id: number, userId: string) {
-	const cancelled = await prisma.order.updateMany({
-		where: { id, userId, status: 'PENDING' },
-		data: { status: 'CANCELLED' },
+	await prisma.$transaction(async tx => {
+		const cancelled = await tx.order.updateMany({
+			where: { id, userId, status: 'PENDING' },
+			data: { status: 'CANCELLED' },
+		});
+		if (cancelled.count !== 1)
+			throw new OrderError(
+				'Cette réservation ne peut plus être annulée en ligne. Contactez la boutique.',
+			);
+		await tx.orderNotification.create({
+			data: { orderId: id, kind: 'CANCELLED' },
+		});
 	});
-	if (cancelled.count !== 1)
-		throw new OrderError(
-			'Cette réservation ne peut plus être annulée en ligne. Contactez la boutique.',
-		);
-}
-
-export async function deleteOrder(id: number) {
-	await prisma.$transaction([
-		prisma.orderItem.deleteMany({ where: { orderId: id } }),
-		prisma.order.delete({ where: { id } }),
-	]);
 }

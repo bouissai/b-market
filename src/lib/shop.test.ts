@@ -50,7 +50,7 @@ test('Les unités de référence sont indiquées pour les petites quantités', (
 test('Les horaires suivent Paris en été et en hiver, y compris le lundi et la pause', () => {
 	const status = (iso: string) => openingStatus(new Date(iso));
 	assert.equal(status('2026-12-18T08:00:00Z').open, true);
-	assert.equal(status('2026-12-18T12:00:00Z').label, 'Ouvre à 15 h');
+	assert.equal(status('2026-12-18T12:00:00Z').label, 'Ouvre à 15 h 30');
 	assert.equal(status('2026-12-20T18:30:00Z').label, 'Ouvre mardi à 9 h');
 	assert.equal(status('2026-12-21T11:00:00Z').open, false);
 	assert.equal(status('2026-07-14T07:00:00Z').open, true);
@@ -127,4 +127,30 @@ test('Les quotas par route et client expirent après quinze minutes', () => {
 	assert.equal(wait('/api/contact', 'second', 2000), 0);
 	assert.equal(wait('/api/orders', 'first', 2000), 0);
 	assert.equal(wait('/api/contact', 'first', 900000), 0);
+});
+
+test('Les horaires et le nom de la boutique sont déclarés dans le référencement local', () => {
+	assert.equal(localBusiness.name, 'B MARKET par Hassan BOUISSA');
+	assert.ok(localBusiness.alternateName.includes('Boucherie Bouissa'));
+	assert.equal(
+		localBusiness.hasMap,
+		'https://www.google.com/maps?cid=16162639084201931500',
+	);
+	const slots = localBusiness.openingHoursSpecification;
+	assert.deepEqual(
+		slots.map(({ opens, closes }) => [opens, closes]),
+		[
+			['09:00', '12:30'],
+			['15:30', '19:00'],
+		],
+	);
+	for (const s of slots)
+		assert.deepEqual(s.dayOfWeek, [
+			'Tuesday',
+			'Wednesday',
+			'Thursday',
+			'Friday',
+			'Saturday',
+			'Sunday',
+		]);
 });

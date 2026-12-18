@@ -1,99 +1,128 @@
 'use client';
-
-import { DataTable } from '@/components/admin/table/dataTable';
-import { Button } from '@/components/ui/button';
-import { orderDTO, OrderStatus } from '@/types/order';
-import { ColumnDef } from '@tanstack/react-table';
-import { ArrowUpDown } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { ArrowUpRight, Phone, MailWarning } from 'lucide-react';
+import { formatPrice } from '@/lib/reservation';
+import { displayQuantity, phoneHref, steps } from '@/lib/order-flow';
+import { type QueueOrder, orderAge } from '@/lib/order-queue';
+import { useLiveOrders } from './live-orders';
+import { OrderActions } from './order-actions';
 import OrderStatusBadge from './badge';
 
-interface OrderTableProps {
-	data: orderDTO[];
-	onEdit: (Order: orderDTO) => void;
-	onDelete: (Order: orderDTO) => void;
-}
-
-export function OrderTable({ data }: OrderTableProps) {
-	const router = useRouter();
-
-	function handleRowClick(row: orderDTO): void {
-		router.push(`/admin/orders/${row.id}`);
-	}
-
-	const columns: ColumnDef<orderDTO>[] = [
-		{
-			accessorKey: 'id',
-			header: 'Numéro de commande',
-		},
-		{
-			accessorFn: row => row.customerName,
-			id: 'customerName',
-			header: 'Client',
-			cell: ({ row }) => row.original.customerName,
-			enableColumnFilter: true,
-			filterFn: (row, _columnId, value) => {
-				const customerName: string = row.getValue('customerName'); // On récupère la valeur correcte
-				return customerName.toLowerCase().includes(value.toLowerCase());
-			},
-		},
-		{
-			accessorKey: 'nbArticles',
-			header: `Nombre d'articles `,
-			cell: ({ row }) => row.original.nbArticles,
-			filterFn: (row, value) => {
-				return row.original.nbArticles.toString() === value;
-			},
-		},
-		{
-			accessorKey: 'total',
-			header: 'Prix total',
-			cell: ({ row }) => row.original.total.toFixed(2) + ' €',
-			filterFn: (row, value) => {
-				return row.original.total.toString() === value;
-			},
-		},
-		{
-			accessorKey: 'status',
-			header: ({ column }) => {
-				return (
-					<Button
-						variant="ghost"
-						onClick={() =>
-							column.toggleSorting(column.getIsSorted() === 'asc')
-						}
-						className="-ml-4">
-						Status
-						<ArrowUpDown className="ml-2 h-4 w-4" />
-					</Button>
-				);
-			},
-			cell: ({ row }) => {
-				return <OrderStatusBadge status={row.original.status} />;
-			},
-			sortingFn: (rowA, rowB) => {
-				const statusA = rowA.original.status;
-				const statusB = rowB.original.status;
-
-				return (
-					(OrderStatus[statusA]?.order ?? 0) -
-					(OrderStatus[statusB]?.order ?? 0)
-				);
-			},
-			filterFn: (row, _columnId, value) => {
-				if (!value) return true;
-				return row.original.status === value;
-			},
-		},
-	];
-
+export function OrderTable({
+	data,
+	compact = false,
+}: {
+	data: QueueOrder[];
+	compact?: boolean;
+}) {
+	const { lastCheck } = useLiveOrders();
 	return (
-		<DataTable
-			columns={columns}
-			data={data}
-			filterColumn="customerName"
-			filterPlaceholder="Filtrer par client..."
-			onRowClick={row => handleRowClick(row)}
-		/>
+		<ul className="divide-y border-y">
+			{data.map(order => {
+				const href = '/admin/orders/' + order.id;
+				const phone = phoneHref(order.customerPhone);
+				const items = order.items.map(
+					i => displayQuantity(i.quantity, i.unit) + ' ' + i.name,
+				);
+				return (
+					<li
+						key={order.id}
+						className={
+							'grid items-center gap-4 py-5 ' +
+							(compact
+								? 'sm:grid-cols-[1fr_auto_auto]'
+								: 'xl:grid-cols-[minmax(12rem,1fr)_minmax(14rem,1.3fr)_auto_11rem]')
+						}>
+						<div className="min-w-0">
+							<div className="flex items-center gap-2 flex-wrap mb-1.5">
+								<OrderStatusBadge status={order.status} />
+								{lastCheck > 0 && (
+									<time
+										dateTime={order.date}
+										title={new Date(order.date).toLocaleString(
+											'fr-FR',
+											{ timeZone: 'Europe/Paris' },
+										)}
+										className="text-xs text-stone-600">
+										{orderAge(order.date, lastCheck)}
+									</time>
+								)}
+							</div>
+							<Link
+								className="text-base font-bold break-words hover:underline"
+								href={href}>
+								#{order.id} · {order.customerName}{' '}
+								<ArrowUpRight
+									className="inline"
+									size={16}
+									aria-hidden
+								/>
+							</Link>
+							{!compact && phone && (
+								<a
+									href={phone}
+									className="mt-1 flex w-fit items-center gap-2 py-1 text-sm text-stone-700 hover:underline">
+									<Phone size={14} aria-hidden />
+									{order.customerPhone}
+								</a>
+							)}
+							{order.mailProblem && (
+								<Link
+									className="mt-1 flex items-center gap-2 text-red-800 text-sm font-bold underline"
+									href={href + '#envois'}>
+									<MailWarning size={16} />
+									Envoi à vérifier
+								</Link>
+							)}
+						</div>
+						{!compact && (
+							<div className="min-w-0 text-sm space-y-1">
+								<p className="break-words leading-6">
+									{items.slice(0, 3).join(' · ')}
+								</p>
+								{items.length > 3 && (
+									<Link href={href} className="underline">
+										Voir les {items.length} lignes
+									</Link>
+								)}
+								{order.customerNote && (
+									<p className="px-3 py-2 bg-amber-50 rounded break-words text-amber-950">
+										<strong>Découpe · </strong>
+										{order.customerNote}
+									</p>
+								)}
+								{order.note && (
+									<p className="break-words text-stone-700">
+										<strong>Boutique · </strong>
+										{order.note}
+									</p>
+								)}
+							</div>
+						)}
+						<div className="flex xl:block justify-between gap-2 items-center">
+							<span className="font-bold tabular-nums whitespace-nowrap">
+								{formatPrice(order.total)}
+							</span>
+							{!compact && (
+								<Link
+									href={href}
+									className="block text-sm underline underline-offset-4 py-1">
+									Détail et bon
+								</Link>
+							)}
+						</div>
+						{!compact && steps[order.status] ? (
+							<OrderActions order={order} />
+						) : (
+							<Link
+								className="text-sm font-bold underline underline-offset-4"
+								href={href}>
+								Voir la commande
+							</Link>
+						)}
+					</li>
+				);
+			})}
+		</ul>
 	);
 }

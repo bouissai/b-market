@@ -1,3 +1,4 @@
+import { isByWeight, linePrice } from '@/lib/quantities';
 import { imageUrl, productHref, unitPrice } from '@/lib/catalogue';
 import { formatPrice } from '@/lib/reservation';
 import { type ArticleGetDto } from '@/types/article';
@@ -12,9 +13,14 @@ export function Price({ article }: { article: ArticleGetDto }) {
 			<p className="font-bold text-lg">
 				{formatPrice(article.price)}{' '}
 				<small className="text-sm font-normal text-muted-foreground">
-					/ {article.unit}
+					/ {isByWeight(article.unit) ? 'kg' : article.unit}
 				</small>
 			</p>
+			{isByWeight(article.unit) && (
+				<p className="text-muted-foreground text-sm">
+					{formatPrice(linePrice(article.price, 0.25))} les 250 g
+				</p>
+			)}
 			{reference && (
 				<p className="text-muted-foreground text-sm">
 					{formatPrice(reference.price)} / {reference.unit}
@@ -27,9 +33,11 @@ export function Price({ article }: { article: ArticleGetDto }) {
 export function ProductImage({
 	article,
 	fallback,
+	preload = false,
 }: {
 	article: ArticleGetDto;
 	fallback?: string | null;
+	preload?: boolean;
 }) {
 	const image = imageUrl(article.image);
 	const generic = image === '/images/no-img.png';
@@ -38,6 +46,7 @@ export function ProductImage({
 		<div className="relative aspect-[5/4] rounded-lg bg-card overflow-hidden">
 			<ShopImage
 				src={src}
+				preload={preload}
 				alt={generic ? '' : article.name}
 				fill
 				sizes="(max-width: 640px) 90vw, (max-width: 1000px) 47vw, 32vw"
@@ -55,16 +64,22 @@ export function ProductImage({
 }
 
 export function ProductCard({
+	preload = false,
 	article,
 	fallback,
 }: {
 	article: ArticleGetDto;
 	fallback?: string | null;
+	preload?: boolean;
 }) {
 	return (
 		<article className="flex flex-col gap-3">
 			<Link href={productHref(article.id)} className="group">
-				<ProductImage article={article} fallback={fallback} />
+				<ProductImage
+					preload={preload}
+					article={article}
+					fallback={fallback}
+				/>
 				<h2 className="mt-4 font-bold text-xl group-hover:text-accent">
 					{article.name}
 				</h2>

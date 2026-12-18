@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
-import { SITE_URL } from './site-seo';
+import { z } from 'zod';
+import { BUSINESS_INFO, SITE_URL } from './site-seo';
 
 interface Mail {
 	to: string;
@@ -17,6 +18,7 @@ export async function sendMail(message: Mail) {
 	} = process.env;
 	const port = Number(process.env.EMAIL_SERVER_PORT);
 	if (
+		!z.email().safeParse(message.to).success ||
 		!host ||
 		!user ||
 		!pass ||
@@ -33,13 +35,18 @@ export async function sendMail(message: Mail) {
 		auth: { user, pass },
 		secure: port === 465,
 		requireTLS: true,
+		tls: { minVersion: 'TLSv1.2' },
 		disableFileAccess: true,
 		disableUrlAccess: true,
 		connectionTimeout: 10000,
 		greetingTimeout: 10000,
 		socketTimeout: 15000,
 	});
-	await transport.sendMail({ from, ...message });
+	const replyTo =
+		message.replyTo || process.env.RECIPIENT_EMAIL || BUSINESS_INFO.email;
+	if (!z.email().safeParse(replyTo).success)
+		throw new Error('Adresse de réponse invalide.');
+	await transport.sendMail({ ...message, from, replyTo });
 }
 
 export async function sendVerificationEmail({

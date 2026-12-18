@@ -1,12 +1,24 @@
+import { validQuantity, unitChanged } from '@/lib/quantities';
 import { prisma } from '@/lib/prisma';
 
 export async function addOrUpdateCartItem(
 	userId: string,
 	articleId: string,
 	quantity: number,
+	shownUnit?: string,
 ) {
 	return prisma.$transaction(
 		async tx => {
+			const article = await tx.article.findUnique({
+				where: { id: articleId },
+				select: { unit: true },
+			});
+			if (
+				!article ||
+				unitChanged(shownUnit, article.unit) ||
+				!validQuantity(quantity, article.unit)
+			)
+				return false;
 			const cart = await tx.cart.upsert({
 				where: { userId },
 				create: { userId },
@@ -21,8 +33,13 @@ export async function addOrUpdateCartItem(
 				return false;
 			await tx.cartItem.upsert({
 				where,
-				create: { cartId: cart.id, articleId, quantity },
-				update: { quantity },
+				create: {
+					cartId: cart.id,
+					articleId,
+					quantity,
+					unitAtAdd: article.unit,
+				},
+				update: { quantity, unitAtAdd: article.unit },
 			});
 			return true;
 		},

@@ -73,6 +73,7 @@ export function proxy(req: NextRequest) {
 	const headers = new Headers(req.headers);
 	headers.set('Content-Security-Policy', csp);
 	headers.set('x-nonce', nonce);
+	headers.set('x-bmarket-path', path);
 	const res = NextResponse.next({ request: { headers } });
 	res.headers.set('Content-Security-Policy', csp);
 	if (privatePath.test(path)) {

@@ -1,57 +1,37 @@
-import { OrderTable } from "@/components/admin/orderAdmin/orderTable";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { useOrderStore } from "@/store/useOrderStore";
-import { StatsResponse } from "@/types/stats";
-import { Clock, RefreshCw } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-
-
-interface StatsTableProps {
-    stats: StatsResponse | null,
-    handleRefresh: () => Promise<void>
-}
-
-
-export function OrderTableStats({ stats }: StatsTableProps) {
-    const { orders, fetchOrders, init } = useOrderStore()
-    const router = useRouter()
-    
-    useEffect(() => {
-        init();
-    }, [init]);
-
-    return (
-        <Card className="col-span-1 lg:col-span-2">
-            <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                    <CardTitle>Commandes récentes</CardTitle>
-                    <CardDescription>{stats?.ordersByStatus.find((o) => o.status === "PENDING")?.count || 0} commandes en attente</CardDescription>
-                </div>
-                <Button variant="outline" size="sm" onClick={() => router.push("/admin/orders")}>
-                    Toutes les voirs
-                </Button>
-            </CardHeader>
-
-            <CardContent>
-
-                <OrderTable
-                    data={orders}
-                    onEdit={() => { }}
-                    onDelete={() => { }}
-                />
-
-            </CardContent>
-            <CardFooter className="border-t pt-4 flex justify-between">
-                <div className="text-sm text-muted-foreground">
-                    Mise à jour <Clock className="h-3 w-3 inline mr-1" /> il y a quelques minutes
-                </div>
-                <Button variant="ghost" size="sm" onClick={fetchOrders}>
-                    <RefreshCw className="h-4 w-4 mr-2" /> Actualiser
-                </Button>
-            </CardFooter>
-        </Card>
-
-    )
+'use client';
+import { OrderTable } from '@/components/admin/orderAdmin/orderTable';
+import {
+	useOrderQueue,
+	useLiveOrders,
+} from '@/components/admin/orderAdmin/live-orders';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import Link from 'next/link';
+export function OrderTableStats() {
+	const { data, failed } = useOrderQueue('all', '', 1);
+	const { refresh } = useLiveOrders();
+	return (
+		<Card className="lg:col-span-2 min-w-0">
+			<CardHeader className="flex flex-row items-baseline flex-wrap justify-between gap-2">
+				<CardTitle>Commandes récentes</CardTitle>
+				<Link href="/admin/orders?status=all" className="text-sm underline">
+					Tout voir
+				</Link>
+			</CardHeader>
+			<CardContent>
+				{failed ? (
+					<button className="underline" onClick={refresh}>
+						Recharger les commandes
+					</button>
+				) : !data ? (
+					<p>Chargement…</p>
+				) : data.orders.length ? (
+					<OrderTable compact data={data.orders.slice(0, 5)} />
+				) : (
+					<p className="text-sm text-stone-700">
+						Aucune commande enregistrée.
+					</p>
+				)}
+			</CardContent>
+		</Card>
+	);
 }

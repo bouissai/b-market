@@ -1,5 +1,6 @@
 'use client';
 
+import { unitChanged } from '@/lib/quantities';
 import { ShoppingBag, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
@@ -24,6 +25,7 @@ export function Cart({ className = '' }: { className?: string }) {
 	const owner = session?.user?.id ?? null;
 	const {
 		totalCartItems,
+		cartItems,
 		totalPrice,
 		fetchCartItems,
 		clearCart,
@@ -44,7 +46,7 @@ export function Cart({ className = '' }: { className?: string }) {
 					variant="link"
 					size="icon"
 					className={`relative ${className}`}
-					aria-label={`Ouvrir le panier (${totalCartItems} article${totalCartItems > 1 ? 's' : ''})`}>
+					aria-label={`Ouvrir le panier (${totalCartItems} référence${totalCartItems > 1 ? 's' : ''})`}>
 					<ShoppingBag aria-hidden="true" />
 					{totalCartItems > 0 && (
 						<span
@@ -106,8 +108,16 @@ export function Cart({ className = '' }: { className?: string }) {
 							<p
 								className="flex justify-between gap-3 font-semibold"
 								aria-live="polite">
-								<span>Total TTC estimé</span>
-								<span>{formatPrice(totalPrice)}</span>
+								{cartItems.some(i =>
+									unitChanged(i.unitAtAdd, i.article.unit),
+								) ? (
+									<span>Quantité à vérifier</span>
+								) : (
+									<>
+										<span>Total TTC estimé</span>
+										<span>{formatPrice(totalPrice)}</span>
+									</>
+								)}
 							</p>
 							<p className="text-sm text-muted-foreground">
 								Le poids et le prix définitifs sont vérifiés en

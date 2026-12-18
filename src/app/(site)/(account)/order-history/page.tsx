@@ -1,3 +1,4 @@
+import { loginLink } from '@/lib/login-target';
 import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { getOrdersByUserId } from '@/services/orderService';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default async function OrderHistoryPage() {
 	const session = await auth();
-	if (!session?.user?.id) redirect('/auth');
+	if (!session?.user?.id) redirect(loginLink('/order-history'));
 	const orders = await getOrdersByUserId(session.user.id);
 	return (
 		<div className="mx-auto max-w-3xl px-5 py-12">

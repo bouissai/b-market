@@ -1,3 +1,9 @@
+import {
+	unitStep,
+	validQuantity,
+	isByWeight,
+	unitChanged,
+} from '@/lib/quantities';
 import { create } from 'zustand';
 import { z } from 'zod';
 import { toast } from '@/hooks/use-toast';
@@ -47,7 +53,10 @@ const itemsSchema = z
 			}),
 		}),
 	)
-	.max(100);
+	.max(100)
+	.refine(items =>
+		items.every(i => validQuantity(i.quantity, i.article.unit)),
+	);
 
 function saveLocal(items: CartItem[]) {
 	try {
@@ -91,15 +100,14 @@ export function lineItems(items: CartItem[]) {
 }
 
 function cartState(cartItems: CartItem[]) {
-	const totalCartItems = cartItems.reduce(
-		(sum, item) => sum + item.quantity,
-		0,
-	);
+	const totalCartItems = cartItems.length;
 	const { total } = totals(
-		cartItems.map(item => ({
-			price: item.article.price!,
-			quantity: item.quantity,
-		})),
+		cartItems
+			.filter(i => !unitChanged(i.unitAtAdd, i.article.unit))
+			.map(item => ({
+				price: item.article.price!,
+				quantity: item.quantity,
+			})),
 	);
 	return {
 		cartItems,
@@ -139,7 +147,11 @@ function notifyError(error: unknown) {
 async function replaceCart(userId: string, items: CartItem[]) {
 	const data = await request('/replace', 'PATCH', {
 		userId,
-		cartItems: lineItems(items),
+		cartItems: items.map(i => ({
+			articleId: i.article.id,
+			quantity: i.quantity,
+			unitAtAdd: i.unitAtAdd ?? i.article.unit,
+		})),
 	});
 	saveLocal([]);
 	return data.cartItems as CartItem[];
@@ -212,7 +224,12 @@ export const useCartStore = create<CartStore>((set, get) => ({
 		const previous = get().cartItems.find(
 			line => line.article.id === article.id,
 		);
-		await get().updateQuantity(article, (previous?.quantity ?? 0) + 1);
+		await get().updateQuantity(
+			article,
+			(unitChanged(previous?.article.unit, article.unit)
+				? 0
+				: (previous?.quantity ?? 0)) + unitStep(article.unit),
+		);
 	},
 
 	addRecipeItems: async items => {
@@ -237,7 +254,12 @@ export const useCartStore = create<CartStore>((set, get) => ({
 				const count =
 					(updated.get(articleId)?.quantity ?? 0) + item.quantity;
 				if (
-					!quantity.safeParse(count).success ||
+					unitChanged(
+						updated.get(articleId)?.article.unit,
+						item.article.unit,
+					) ||
+					!validQuantity(item.quantity, item.article.unit) ||
+					!validQuantity(count, item.article.unit) ||
 					(!updated.has(articleId) && updated.size >= 100)
 				) {
 					result.errors.push({
@@ -275,8 +297,12 @@ export const useCartStore = create<CartStore>((set, get) => ({
 			});
 			return;
 		}
-		if (count !== 0 && !quantity.safeParse(count).success) {
-			toast({ title: 'Choisissez une quantité comprise entre 1 et 99.' });
+		if (count !== 0 && !validQuantity(count, article.unit)) {
+			toast({
+				title: isByWeight(article.unit)
+					? 'Choisissez un poids de 250 g à 99 kg par tranches de 250 g.'
+					: 'Choisissez une quantité entière comprise entre 1 et 99.',
+			});
 			return;
 		}
 		set({ loadingItems: new Set([...loadingItems, articleId]) });
@@ -285,7 +311,7 @@ export const useCartStore = create<CartStore>((set, get) => ({
 				await request('/items', count ? 'POST' : 'DELETE', {
 					userId: owner,
 					articleId,
-					...(count && { quantity: count }),
+					...(count && { quantity: count, unit: article.unit }),
 				});
 				if (owner === get().owner) await get().fetchCartItems();
 			} else {

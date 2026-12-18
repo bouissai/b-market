@@ -1,3 +1,8 @@
+import { getRecipesForArticle } from '@/services/recipeService';
+import RecipeGrid from '@/components/site/recipe/recipe-grid';
+import { breadcrumbs } from '@/lib/site-seo';
+import { formatPrice } from '@/lib/reservation';
+import { isByWeight } from '@/lib/quantities';
 import { ProductImage, Price } from '@/components/site/products/products';
 import { AddToCart } from '@/components/site/products/product-card';
 import { StructuredData } from '@/components/site/structured-data';
@@ -42,8 +47,18 @@ export async function generateMetadata({ params }: Props) {
 	return pageMetadata(
 		productHref(a.id),
 		a.name + ' à Fontaine',
-		(a.description || a.name + ' au rayon ' + a.categoryName).slice(0, 110) +
-			' • Prix TTC et retrait en boucherie à Fontaine.',
+		[
+			a.name,
+			'à',
+			formatPrice(a.price),
+			'TTC',
+			isByWeight(a.unit)
+				? 'le kilo, dès 250 g.'
+				: a.unit === 'pièce'
+					? 'la pièce.'
+					: 'pour ' + a.unit + '.',
+			'Réservez chez B Market, boucherie Bouissa à Fontaine près de Grenoble. Retrait en boutique.',
+		].join(' '),
 		a.image === '/images/no-img.png' ? undefined : a.image,
 	);
 }
@@ -51,8 +66,16 @@ export async function generateMetadata({ params }: Props) {
 export default async function ProductDetail({ params }: Props) {
 	const { article: a, fallback } = await getProduct((await params).id);
 	const url = SITE_URL + productHref(a.id);
+	const recipes = await getRecipesForArticle(a.id);
 	return (
 		<article className="shop-width py-12 md:py-16">
+			<StructuredData
+				data={breadcrumbs([
+					{ name: 'Nos produits', path: '/products' },
+					{ name: a.categoryName, path: categoryHref(a.categoryName) },
+					{ name: a.name, path: productHref(a.id) },
+				])}
+			/>
 			<StructuredData
 				data={{
 					'@context': 'https://schema.org',
@@ -90,7 +113,7 @@ export default async function ProductDetail({ params }: Props) {
 				Rayon {a.categoryName}
 			</Link>
 			<div className="grid md:grid-cols-2 gap-10 lg:gap-16">
-				<ProductImage article={a} fallback={fallback} />
+				<ProductImage preload article={a} fallback={fallback} />
 				<div className="space-y-6 self-center">
 					<h1 className="shop-heading">{a.name}</h1>
 					<Price article={a} />
@@ -117,6 +140,12 @@ export default async function ProductDetail({ params }: Props) {
 					</p>
 				</div>
 			</div>
+			{recipes.length > 0 && (
+				<section className="mt-14 pt-10 border-t border-white/15 print:hidden">
+					<h2 className="shop-heading mb-8">Cuisiner ce produit</h2>
+					<RecipeGrid recipes={recipes} />
+				</section>
+			)}
 		</article>
 	);
 }

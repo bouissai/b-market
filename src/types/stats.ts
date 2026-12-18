@@ -1,52 +1,52 @@
-export type StatsPeriod = "today" | "week" | "month" | "year" | null;
+export type StatsPeriod = 'today' | 'week' | 'month' | 'year' | null;
 export interface DateRange {
-  startDate: Date;
-  endDate: Date;
+	startDate: Date;
+	endDate: Date;
 }
 
-
-
 export interface StatsResponse {
-  period: StatsPeriod;
-  totalOrders: number;
-  totalRevenue: number;
-  ordersByStatus: OrderStatusStats[];
-  topProducts: ProductStats[];
-  topRevenueProducts: ProductStats[];
-  topCategories: CategoryStats[];
-  averageOrderValue: number;
-  revenueGrowth: number | null;
-  ordersGrowth: number | null;
-  uniqueCustomers: number;
-  revenueByPeriod: RevenueByPeriodItem[]; // Nouvelle propriété
+	period: StatsPeriod;
+	totalOrders: number;
+	pickups: number;
+	totalRevenue: number;
+	ordersByStatus: OrderStatusStats[];
+	topProducts: ProductStats[];
+	topRevenueProducts: ProductStats[];
+	topCategories: CategoryStats[];
+	averageOrderValue: number;
+	revenueGrowth: number | null;
+	ordersGrowth: number | null;
+	uniqueCustomers: number;
+	revenueByPeriod: RevenueByPeriodItem[]; // Nouvelle propriété
 }
 
 export interface OrderStatusStats {
-  status: string;
-  count: number;
+	status: string;
+	count: number;
 }
 
 export interface ProductStats {
-  id: string;
-  name: string;
-  price: number;
-  image: string;
-  categoryName: string;
-  totalQuantity: number;
-  totalRevenue: number;
+	id: string;
+	name: string;
+	price: number;
+	image: string;
+	categoryName: string;
+	unit: string;
+	totalQuantity: number;
+	totalRevenue: number;
 }
 
 export interface CategoryStats {
-  name: string;
-  totalRevenue: number;
+	name: string;
+	totalRevenue: number;
 }
 
 export interface DayOfWeekStats {
-  day: string;
-  count: number;
+	day: string;
+	count: number;
 }
 
 export interface RevenueByPeriodItem {
-  name: string;
-  revenue: number;
+	name: string;
+	revenue: number;
 }

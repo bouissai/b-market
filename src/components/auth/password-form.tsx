@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { loginLink } from '@/lib/login-target';
+import { useCartStore } from '@/store/useCartStore';
 import { passwordChangeSchema, verificationSchema } from '@/types/user';
 import { accountRequest } from './account-request';
 
@@ -19,6 +21,10 @@ export function PasswordForm({
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState('');
 	const [done, setDone] = useState(false);
+	const guestCart = useCartStore(
+		state => state.owner === null && state.cartItems.length > 0,
+	);
+	const resume = Boolean(token && guestCart);
 
 	async function submit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -60,7 +66,11 @@ export function PasswordForm({
 			<div className="space-y-5">
 				<p role="status">{message}</p>
 				<Button asChild>
-					<Link href="/auth">Se connecter</Link>
+					<Link href={resume ? loginLink('/checkout') : '/auth'}>
+						{resume
+							? 'Me connecter et retrouver mon panier'
+							: 'Se connecter'}
+					</Link>
 				</Button>
 			</div>
 		);

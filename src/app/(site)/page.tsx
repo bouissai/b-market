@@ -4,14 +4,14 @@ import { ArrowUpRight, ArrowRight } from 'lucide-react';
 import { HeroSection } from '@/components/site/landingPage/hero-section';
 import { ShopImage } from '@/components/site/shop-image';
 import { StructuredData } from '@/components/site/structured-data';
-import { localBusiness, pageMetadata } from '@/lib/site-seo';
+import { localBusiness, pageMetadata, website } from '@/lib/site-seo';
 import { prisma } from '@/lib/prisma';
 import { categoryHref, imageUrl } from '@/lib/catalogue';
 
 export const metadata = pageMetadata(
 	'/',
-	'Boucherie halal à Fontaine près de Grenoble',
-	'Découvrez B Market à Fontaine. Bœuf, agneau, volaille, découpes sur mesure et préparations maison. Réservez vos produits pour un retrait en boutique.',
+	'Boucherie Bouissa à Fontaine · Viandes halal près de Grenoble',
+	'B Market, la boucherie halal de Hassan Bouissa au 39 bis avenue du Vercors à Fontaine. Bœuf, agneau, veau et volaille à réserver pour un retrait en boutique.',
 );
 
 export default async function Home() {
@@ -29,6 +29,7 @@ export default async function Home() {
 	return (
 		<>
 			<StructuredData data={localBusiness} />
+			<StructuredData data={website} />
 			<HeroSection />
 			{categories.length > 0 && (
 				<section
@@ -47,13 +48,7 @@ export default async function Home() {
 							<Link
 								key={category.id}
 								href={categoryHref(category.name)}
-								className={
-									category.image?.includes(
-										'res.cloudinary.com/ddqrywesr/',
-									)
-										? 'cut with-banner'
-										: 'cut'
-								}>
+								className="cut">
 								<ShopImage
 									alt=""
 									src={imageUrl(category.image)}
@@ -73,7 +68,7 @@ export default async function Home() {
 			<section className="shop-width chef-feature">
 				<div className="relative overflow-hidden rounded-lg aspect-[4/3]">
 					<Image
-						src="/images/viandes.png"
+						src="/images/comptoir-bouissa.webp"
 						alt="Découpe de la viande derrière le comptoir de B Market à Fontaine"
 						fill
 						sizes="(min-width:768px) 48vw, 92vw"
@@ -81,11 +76,15 @@ export default async function Home() {
 					/>
 				</div>
 				<div>
-					<h2 className="shop-heading">Au comptoir de B Market</h2>
+					<h2 className="shop-heading">
+						Au comptoir de la boucherie Bouissa
+					</h2>
 					<p>
-						Une épaule d’agneau à partager, un rôti à ficeler ou des
-						brochettes pour toute la famille ? Nos bouchers vous
-						conseillent sur le morceau, la quantité et la cuisson.
+						Au 39 bis avenue du Vercors, à Fontaine, on vous conseille
+						selon votre menu. Une épaule d’agneau à partager, un rôti à
+						ficeler ou des brochettes pour toute la famille ?
+						Indiquez-nous le nombre de convives et le mode de cuisson
+						prévu.
 					</p>
 					<Link className="shop-link" href="/recipes">
 						Parcourir les recettes <ArrowRight size={18} aria-hidden />

@@ -1,95 +1,175 @@
 'use client';
-
-import { Button } from '@/components/ui/button';
-import { useToast } from '@/hooks/use-toast';
+import { unitStep, linePrice } from '@/lib/quantities';
+import { useState } from 'react';
+import Link from 'next/link';
+import {
+	Minus,
+	Plus,
+	ShoppingBag,
+	ArrowRight,
+	ChevronDown,
+} from 'lucide-react';
+import { shoppingList } from '@/lib/kitchen';
+import { displayQuantity } from '@/lib/order-flow';
+import { productHref } from '@/lib/catalogue';
+import { formatPrice, totals } from '@/lib/reservation';
 import { useCartStore } from '@/store/useCartStore';
 import type { RecipeIngredientDto } from '@/types/recipe';
-import type { ArticleGetDto } from '@/types/article';
-import { ShoppingCart } from 'lucide-react';
-import { useState } from 'react';
-
-type RecipeCartButtonProps = {
-	ingredients: RecipeIngredientDto[];
-};
 
 export default function RecipeCartButton({
 	ingredients,
-}: RecipeCartButtonProps) {
-	const { addRecipeItems } = useCartStore();
-	const { toast } = useToast();
-	const [isLoading, setIsLoading] = useState(false);
-
-	const availableIngredients = ingredients.filter(
-		i => i.available && i.article && i.cartQuantity,
+	ratio,
+}: {
+	ingredients: RecipeIngredientDto[];
+	ratio: number;
+}) {
+	const add = useCartStore(s => s.addRecipeItems);
+	const unavailable = useCartStore(
+		s => s.owner === undefined || s.isLoading || s.showMergePopup,
 	);
-	const totalIngredients = ingredients.length;
-	const availableCount = availableIngredients.length;
-
-	const handleAddToCart = async () => {
-		if (availableCount === 0 || isLoading) return;
-
-		setIsLoading(true);
+	const list = shoppingList(ingredients, ratio);
+	const [counts, setCounts] = useState(() =>
+		list.map(line => Math.min(line.quantity, 99)),
+	);
+	const [busy, setBusy] = useState(false);
+	const [success, setSuccess] = useState(false);
+	const [error, setError] = useState('');
+	if (!list.length) return null;
+	const chosen = list
+		.map(({ article }, i) => ({ article, quantity: counts[i] }))
+		.filter(p => p.quantity > 0);
+	const total = totals(
+		chosen.map(p => ({ price: p.article.price, quantity: p.quantity })),
+	).total;
+	function change(index: number, n: number) {
+		setCounts(counts.map((v, i) => (i === index ? n : v)));
+		setSuccess(false);
+		setError('');
+	}
+	async function submit() {
+		if (!chosen.length || unavailable || busy || success) return;
+		setBusy(true);
+		setError('');
 		try {
-			const items = availableIngredients.map(ing => ({
-				article: {
-					id: ing.article!.id,
-					name: ing.article!.name,
-					unit: ing.article!.unit,
-					price: ing.article!.price,
-					image: ing.article!.image,
-					description: '',
-					categoryId: '',
-					categoryName: ing.article!.categoryName,
-				} satisfies ArticleGetDto,
-				quantity: ing.cartQuantity!,
-			}));
-
-			const result = await addRecipeItems(items);
-
-			const unavailable = ingredients.filter(i => !i.available);
-
-			let description = '';
-			if (result.added.length > 0) {
-				description += result.added
-					.map(a => `${a.name} (×${a.quantity})`)
-					.join(', ');
-			}
-			if (unavailable.length > 0) {
-				description += `\nNon ajoutés : ${unavailable.map(i => i.name).join(', ')}`;
-			}
-			if (result.errors.length > 0) {
-				description += `\nErreurs : ${result.errors.map(e => e.reason).join(', ')}`;
-			}
-
-			toast({
-				title:
-					result.added.length > 0
-						? 'Produits ajoutés au panier'
-						: 'Aucun produit ajouté',
-				description: description || undefined,
-			});
+			const result = await add(chosen);
+			if (result.errors.length || result.skipped.length) {
+				const added = result.added.map(a => a.articleId);
+				setCounts(
+					counts.map((n, i) =>
+						added.includes(list[i].article.id) ? 0 : n,
+					),
+				);
+				setError(
+					(added.length ? 'Ajout partiel. ' : '') +
+						(result.errors[0]?.reason ||
+							'Vérifiez les articles de votre panier.'),
+				);
+			} else if (result.added.length) setSuccess(true);
+			else setError('Aucun article ajouté. Vérifiez votre panier.');
+		} catch {
+			setError('Vérifiez votre panier avant de réessayer.');
 		} finally {
-			setIsLoading(false);
+			setBusy(false);
 		}
-	};
-
+	}
 	return (
-		<div className="print:hidden">
-			<Button
-				className="w-full mt-6 gap-2"
-				onClick={handleAddToCart}
-				disabled={availableCount === 0 || isLoading}
-				aria-busy={isLoading}>
-				<ShoppingCart className="h-4 w-4" aria-hidden="true" />
-				{isLoading
-					? 'Ajout en cours...'
-					: 'Ajouter les produits disponibles au panier'}
-			</Button>
-			<p className="text-xs text-muted-foreground text-center mt-2">
-				{availableCount > 0
-					? `${availableCount} produit${availableCount > 1 ? 's' : ''} disponible${availableCount > 1 ? 's' : ''} sur ${totalIngredients} ingrédient${totalIngredients > 1 ? 's' : ''}`
-					: 'Aucun ingrédient de cette recette n\'est disponible dans notre catalogue'}
-			</p>
-		</div>
+		<details
+			className="group print:hidden mt-5 border-t border-white/15"
+			open={list.length <= 2}>
+			<summary className="flex justify-between gap-2 items-center text-accent cursor-pointer list-none pt-5 [&::-webkit-details-marker]:hidden">
+				<ShoppingBag size={20} aria-hidden />
+				<span className="flex-1 font-bold">
+					Préparer mon panier{' '}
+					<span className="block text-xs font-normal text-stone-300 mt-1">
+						{chosen.length} produit{chosen.length > 1 ? 's' : ''} ·{' '}
+						{formatPrice(total)} TTC estimés
+					</span>
+				</span>
+				<ChevronDown
+					size={20}
+					className="group-open:rotate-180"
+					aria-hidden
+				/>
+			</summary>
+			<div id="selection" className="scroll-mt-44">
+				<h3 className="sr-only">
+					Produits de la recette en vente chez B Market
+				</h3>
+				<p className="text-sm my-3 leading-relaxed text-stone-300">
+					Pour couvrir les besoins de la recette, nous arrondissons les
+					poids au quart de kilo supérieur. Les pièces et sachets sont
+					vendus entiers. Réglez une quantité sur zéro pour retirer un
+					produit.
+				</p>
+				<ul className="divide-y divide-white/15">
+					{list.map(({ article: a, needs }, i) => (
+						<li className="py-4 space-y-3" key={a.id}>
+							<Link
+								href={productHref(a.id)}
+								className="font-bold hover:underline underline-offset-4">
+								{a.name}
+							</Link>
+							<p className="text-xs leading-relaxed text-stone-300">
+								Recette · {needs.join(' + ')}
+							</p>
+							<div className="flex justify-between gap-2 items-center">
+								<div className="cook-stepper">
+									<button
+										type="button"
+										aria-label={'Diminuer ' + a.name}
+										disabled={counts[i] === 0 || busy || success}
+										onClick={() =>
+											change(i, counts[i] - unitStep(a.unit))
+										}>
+										<Minus size={16} />
+									</button>
+									<output className="text-center text-sm font-bold min-w-[78px]">
+										{displayQuantity(counts[i], a.unit)}
+									</output>
+									<button
+										type="button"
+										aria-label={'Augmenter ' + a.name}
+										disabled={counts[i] >= 99 || busy || success}
+										onClick={() =>
+											change(i, counts[i] + unitStep(a.unit))
+										}>
+										<Plus size={16} />
+									</button>
+								</div>
+								<span className="text-right text-sm tabular-nums">
+									{formatPrice(linePrice(a.price, counts[i]))}
+								</span>
+							</div>
+						</li>
+					))}
+				</ul>
+				{success ? (
+					<div className="space-y-3">
+						<p role="status" className="text-sm text-emerald-300">
+							Votre sélection a été ajoutée au panier.
+						</p>
+						<Link href="/checkout" className="shop-button w-full">
+							Vérifier mon panier <ArrowRight size={17} aria-hidden />
+						</Link>
+					</div>
+				) : (
+					<button
+						type="button"
+						onClick={submit}
+						disabled={!chosen.length || busy || unavailable}
+						className="shop-button w-full disabled:opacity-60 disabled:cursor-not-allowed">
+						<ShoppingBag size={18} aria-hidden />
+						{busy
+							? 'Ajout…'
+							: 'Ajouter au panier · ' + formatPrice(total)}
+					</button>
+				)}
+				{error && (
+					<p role="alert" className="mt-3 text-sm text-rose-200">
+						{error}
+					</p>
+				)}
+			</div>
+		</details>
 	);
 }

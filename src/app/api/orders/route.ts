@@ -1,13 +1,11 @@
 import { auth } from '@/lib/auth';
-import { sendMail } from '@/lib/email';
+import { notifyOrder } from '@/services/orderNotifications';
 import { CGV_VERSION } from '@/lib/legal';
 import {
 	adminOrderInput,
-	formatPrice,
 	identifier,
 	reservationInput,
 } from '@/lib/reservation';
-import { BUSINESS_INFO, SITE_URL } from '@/lib/site-seo';
 import {
 	createOrder,
 	getAllOrders,
@@ -58,30 +56,7 @@ export async function POST(request: Request) {
 			);
 		const saved = await createOrder(session.user.id, reservation.data);
 		// L’envoi ne doit jamais provoquer une seconde réservation en cas d’échec SMTP.
-		after(async () => {
-			try {
-				await sendMail({
-					to: saved.customerEmail,
-					subject: `B Market • Demande de réservation n°${saved.id} reçue`,
-					text: [
-						'Nous avons reçu votre demande de réservation sans obligation d’achat. Attendez la confirmation de la boutique avant de vous déplacer.',
-						...saved.items.map(
-							item =>
-								`${item.quantity} × ${item.name} (${item.unit}) — ${formatPrice(item.quantity * item.price)}`,
-						),
-						`Total TTC estimé, remises incluses : ${formatPrice(saved.total)}.`,
-						`Retrait à ${BUSINESS_INFO.address}. Origine, allergènes, poids et prix définitif à vérifier avant tout achat sur place.`,
-						`Suivi et annulation avant préparation : ${SITE_URL}/order-history/${saved.id}`,
-						`Conditions de réservation du ${CGV_VERSION} : ${SITE_URL}/cgv`,
-						`Pour toute question, appelez le ${BUSINESS_INFO.phone}.`,
-					].join('\n\n'),
-				});
-			} catch {
-				console.error(
-					'Envoi de l’accusé de réception de réservation impossible.',
-				);
-			}
-		});
+		after(() => notifyOrder(saved.id));
 		return NextResponse.json({ id: saved.id }, { status: 201 });
 	} catch (error) {
 		return orderFailure(error);

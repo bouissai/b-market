@@ -1,9 +1,12 @@
 'use client';
+import { loginLink } from '@/lib/login-target';
+import { linePrice, displayQuantity } from '@/lib/quantities';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import { HOURS_LABEL, OPEN_DAYS } from '@/lib/opening-hours';
 import { imageUrl } from '@/lib/catalogue';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,17 +21,17 @@ import {
 	AlertDialogTitle,
 	AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { BUSINESS_INFO, PHONE_LINK } from '@/lib/site-seo';
+import { BUSINESS_INFO, MAP_LINK, PHONE_LINK } from '@/lib/site-seo';
 import { formatPrice, totals } from '@/lib/reservation';
 import type { OrderDetailsDTO } from '@/types/order';
 import { StatusBadge } from './status-badge';
 
 const statusText = {
 	PENDING:
-		'Votre demande est enregistrée, sous réserve de disponibilité. Attendez la confirmation de la boutique avant de vous déplacer.',
+		'Votre demande est enregistrée, sous réserve de disponibilité. La boutique vous préviendra par e-mail à la confirmation, puis dès que votre sélection sera prête.',
 	PREPARING:
-		'La boutique prépare votre sélection. Attendez la confirmation du retrait avant de vous déplacer.',
-	READY: 'Votre sélection est prête. Vous pouvez la retirer à la boutique à l’horaire convenu.',
+		'Réservation confirmée. Attendez l’e-mail indiquant que votre commande est prête avant de vous déplacer.',
+	READY: 'Votre sélection est prête. Vous pouvez la retirer à la boutique pendant les heures d’ouverture.',
 	PENDING_PAYMENT:
 		'Votre sélection est disponible pour le règlement en boutique.',
 	COMPLETED: 'Votre réservation est terminée.',
@@ -48,6 +51,39 @@ export function OrderDetail({
 	const { subtotal } = totals(order.items);
 	const pending = order.status === 'PENDING';
 	const finished = ['COMPLETED', 'CANCELLED'].includes(order.status);
+
+	useEffect(() => {
+		if (finished) return;
+		const controller = new AbortController();
+		let busy = false;
+		async function check() {
+			if (document.hidden || busy) return;
+			busy = true;
+			try {
+				const r = await fetch('/api/orders/' + order.id, {
+					cache: 'no-store',
+					signal: controller.signal,
+				});
+				if (r.status === 401) {
+					router.replace(loginLink('/order-history/' + order.id));
+					return;
+				}
+				if (r.ok && (await r.json()).version !== order.version)
+					router.refresh();
+			} catch {
+				/* La page conserve le dernier état connu jusqu’à la reconnexion. */
+			} finally {
+				busy = false;
+			}
+		}
+		const timer = setInterval(check, 20000);
+		document.addEventListener('visibilitychange', check);
+		return () => {
+			clearInterval(timer);
+			controller.abort();
+			document.removeEventListener('visibilitychange', check);
+		};
+	}, [finished, order.id, order.version, router]);
 
 	async function cancel() {
 		setBusy(true);
@@ -93,7 +129,43 @@ export function OrderDetail({
 						})}
 					</span>
 				</div>
-				<p>{statusText[order.status]}</p>
+				<div role="status" className="border-l-2 border-accent pl-4">
+					<p>{statusText[order.status]}</p>
+				</div>
+				{!finished && (
+					<ol
+						className="grid grid-cols-3 text-xs sm:text-sm gap-2"
+						aria-label="Suivi de la réservation">
+						{['Demande reçue', 'En préparation', 'Prête au retrait'].map(
+							(step, i) => {
+								const current =
+									order.status === 'PENDING'
+										? 0
+										: order.status === 'PREPARING'
+											? 1
+											: 2;
+								return (
+									<li
+										key={step}
+										aria-current={current === i ? 'step' : undefined}
+										className={
+											'border-t-4 pt-3 ' +
+											(current >= i
+												? 'border-accent text-accent'
+												: 'border-white/25 text-foreground/75')
+										}>
+										{step}
+									</li>
+								);
+							},
+						)}
+					</ol>
+				)}
+				{order.customerNote && (
+					<p className="rounded-md border p-4 break-words whitespace-pre-line">
+						Votre demande de découpe — {order.customerNote}
+					</p>
+				)}
 				{order.note && (
 					<p className="break-words rounded-md border p-4">
 						Message de la boutique — {order.note}
@@ -115,12 +187,12 @@ export function OrderDetail({
 							<div className="min-w-0 flex-1">
 								<p className="break-words font-medium">{item.name}</p>
 								<p className="text-sm">
-									{item.quantity} × {formatPrice(item.price)} /{' '}
-									{item.unit}
+									{displayQuantity(item.quantity, item.unit)} ·{' '}
+									{formatPrice(item.price)} / {item.unit}
 								</p>
 							</div>
 							<span className="tabular-nums">
-								{formatPrice(item.quantity * item.price)}
+								{formatPrice(linePrice(item.price, item.quantity))}
 							</span>
 						</li>
 					))}
@@ -139,6 +211,21 @@ export function OrderDetail({
 			<section className="space-y-3">
 				<h2 className="text-xl font-medium">B Market à Fontaine</h2>
 				<p>{BUSINESS_INFO.address}</p>
+				<p>
+					{OPEN_DAYS}, {HOURS_LABEL}.
+				</p>
+				<div className="flex flex-wrap gap-4 text-sm text-accent">
+					<a
+						className="underline"
+						href={MAP_LINK}
+						target="_blank"
+						rel="noopener noreferrer">
+						Itinéraire
+					</a>
+					<Link className="underline" href="/contact#horaires">
+						Horaires de la semaine
+					</Link>
+				</div>
 				{!finished && (
 					<p>
 						Sans obligation d’achat. Vérifiez l’origine, les allergènes,

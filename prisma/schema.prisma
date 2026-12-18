@@ -55,26 +55,27 @@ model Article {
 }
 
 model Recipe {
-  id          String             @id @default(cuid())
-  title       String
-  description String
-  image       String             @default("/images/no-img.png")
-  category    String
-  prepTime    Int                @default(0)
-  cookTime    Int                @default(0)
-  servings    Int
-  difficulty  String
-  tags        String[]
-  featured    Boolean            @default(false)
-  forEvents   Boolean            @default(false)
-  calories    Int?
-  protein     Int?
-  carbs       Int?
-  fat         Int?
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
-  ingredients RecipeIngredient[]
-  steps       RecipeStep[]
+  id                  String             @id @default(cuid())
+  title               String
+  description         String
+  image               String             @default("/images/no-img.png")
+  category            String
+  prepTime            Int                @default(0)
+  cookTime            Int                @default(0)
+  servings            Int
+  difficulty          String
+  tags                String[]
+  featured            Boolean            @default(false)
+  forEvents           Boolean            @default(false)
+  nutritionPerServing Boolean            @default(false)
+  calories            Int?
+  protein             Int?
+  carbs               Int?
+  fat                 Int?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  ingredients         RecipeIngredient[]
+  steps               RecipeStep[]
 
   @@index([category])
   @@index([difficulty])
@@ -135,28 +136,45 @@ model CartItem {
   cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
   articleId String
   article   Article  @relation(fields: [articleId], references: [id])
-  quantity  Int      @default(1)
+  quantity  Float    @default(1)
+  unitAtAdd String?
   createdAt DateTime @default(now())
 
   @@unique([cartId, articleId]) // 🚀 Ajout de la contrainte UNIQUE
 }
 
 model Order {
-  id          Int         @id @default(autoincrement())
-  userId      String
-  user        User        @relation(fields: [userId], references: [id])
-  total       Float // potentiel rabais ou reduction donc par forcement égal au qtté * prix articles
-  note        String?
-  status      String      @default("PENDING") // "pending", "completed", etc.
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  items       OrderItem[]
-  firstname   String
-  lastname    String
-  email       String
-  phone       String
-  promoCodeId String?
-  promoCode   PromoCode?  @relation(fields: [promoCodeId], references: [id])
+  id            Int                 @id @default(autoincrement())
+  userId        String
+  user          User                @relation(fields: [userId], references: [id])
+  total         Float // potentiel rabais ou reduction donc par forcement égal au qtté * prix articles
+  note          String?
+  customerNote  String?
+  notifications OrderNotification[]
+  status        String              @default("PENDING") // "pending", "completed", etc.
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  items         OrderItem[]
+  firstname     String
+  lastname      String
+  email         String
+  phone         String
+  promoCodeId   String?
+  promoCode     PromoCode?          @relation(fields: [promoCodeId], references: [id])
+
+  @@index([status, createdAt])
+}
+
+model OrderNotification {
+  orderId     Int
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind        String
+  createdAt   DateTime  @default(now())
+  attemptedAt DateTime?
+  sentAt      DateTime?
+  failedAt    DateTime?
+
+  @@id([orderId, kind])
 }
 
 model PromoCode {
@@ -174,13 +192,15 @@ model PromoCode {
 }
 
 model OrderItem {
-  id        String  @id @default(cuid())
-  orderId   Int
-  order     Order   @relation(fields: [orderId], references: [id])
-  articleId String
-  article   Article @relation(fields: [articleId], references: [id])
-  quantity  Int     @default(1)
-  price     Float // potentiel rabais ou reduction donc par forcement égal au qtté * prix articles
+  id          String  @id @default(cuid())
+  orderId     Int
+  order       Order   @relation(fields: [orderId], references: [id])
+  articleId   String
+  article     Article @relation(fields: [articleId], references: [id])
+  quantity    Float   @default(1)
+  unitAtOrder String?
+  nameAtOrder String?
+  price       Float // potentiel rabais ou reduction donc par forcement égal au qtté * prix articles
 
   @@unique([orderId, articleId])
 }

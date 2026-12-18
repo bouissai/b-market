@@ -6,17 +6,15 @@ import { StructuredData } from '@/components/site/structured-data';
 import { ShopImage } from '@/components/site/shop-image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import RecipeActions from '@/components/site/recipe/recipe-actions';
-import RecipeCartButton from '@/components/site/recipe/recipe-cart-button';
+import { cookingTime, meatOf, meats } from '@/lib/kitchen';
+import { breadcrumbs, localBusiness } from '@/lib/site-seo';
 import RecipeIngredients from '@/components/site/recipe/recipe-ingredients';
 import RecipeNutrition from '@/components/site/recipe/recipe-nutrition';
 import RelatedRecipes from '@/components/site/recipe/related-recipes';
 import RecipeSteps from '@/components/site/recipe/recipe-steps';
 import { getRecipeById, getRelatedRecipes } from '@/services/recipeService';
-import { ChefHat, ChevronLeft, Clock, Users } from 'lucide-react';
+import { ArrowLeft, ChevronDown } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 const readRecipe = cache(getRecipeById);
@@ -24,13 +22,6 @@ const readRecipe = cache(getRecipeById);
 type Props = {
 	params: Promise<{ id: string }>;
 };
-
-function formatTime(minutes: number) {
-	if (minutes < 60) return `${minutes} min`;
-	const hours = Math.floor(minutes / 60);
-	const mins = minutes % 60;
-	return mins > 0 ? `${hours}h ${mins}min` : `${hours}h`;
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { id } = await params;
@@ -57,169 +48,147 @@ export default async function RecipeDetailPage({ params }: Props) {
 
 	const relatedRecipes = await getRelatedRecipes(recipe.id);
 	const photo = imageUrl(recipe.image);
+	const url = SITE_URL + '/recipes/' + encodeURIComponent(id);
+	const meat = meatOf(recipe);
 	const schema = {
 		'@context': 'https://schema.org',
 		'@type': 'Recipe',
+		'@id': url + '#recette',
+		url,
+		mainEntityOfPage: url,
+		inLanguage: 'fr-FR',
+		author: {
+			'@type': 'Organization',
+			'@id': localBusiness['@id'],
+			name: 'B Market · Boucherie Bouissa',
+			url: SITE_URL,
+		},
+		datePublished: recipe.createdAt,
+		dateModified: recipe.updatedAt,
+		keywords: recipe.tags.join(', '),
 		name: recipe.title,
 		description: recipe.description,
 		image:
 			photo === '/images/no-img.png'
 				? undefined
 				: new URL(photo, SITE_URL).href,
-		recipeCategory: recipe.category,
+		recipeCategory: recipe.category.replace(/-/g, ' '),
 		prepTime: 'PT' + recipe.prepTime + 'M',
 		cookTime: 'PT' + recipe.cookTime + 'M',
 		totalTime: 'PT' + (recipe.prepTime + recipe.cookTime) + 'M',
-		recipeYield: recipe.servings + ' personnes',
+		recipeYield: String(recipe.servings),
+		nutrition:
+			recipe.nutritionPerServing && recipe.nutrition?.calories
+				? {
+						'@type': 'NutritionInformation',
+						calories: recipe.nutrition.calories + ' kcal',
+						servingSize: '1 portion',
+					}
+				: undefined,
 		recipeIngredient: recipe.ingredients.map(i =>
 			[i.displayQuantity, i.name].join(' '),
 		),
-		recipeInstructions: recipe.steps.map(({ description }) => ({
+		recipeInstructions: recipe.steps.map(({ description }, i) => ({
+			position: i + 1,
+			url: url + '#etape-' + (i + 1),
 			'@type': 'HowToStep',
 			text: description,
 		})),
 	};
 
 	return (
-		<div className="container mx-auto px-4 py-8">
+		<article className="shop-width pt-7 pb-16 print:py-0">
 			<StructuredData data={schema} />
-			<div className="mb-6 print:hidden">
-				<Button asChild variant="ghost" size="sm" className="gap-1">
-					<Link href="/recipes">
-						<ChevronLeft className="h-4 w-4" aria-hidden="true" />
-						Retour aux recettes
-					</Link>
-				</Button>
-			</div>
-
-			<div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-8">
-				<article>
-					<div className="mb-6">
-						<div className="flex flex-wrap gap-2 mb-4">
-							{recipe.tags.map(tag => (
-								<Badge key={tag} variant="outline">
-									{tag}
-								</Badge>
-							))}
-						</div>
-
-						<h1 className="text-3xl md:text-4xl font-bold mb-4">
-							{recipe.title}
-						</h1>
-						<p className="text-lg text-muted-foreground mb-6">
-							{recipe.description}
-						</p>
-
-						<div className="flex flex-wrap gap-6 mb-6">
-							<div className="flex items-center gap-2">
-								<Clock
-									className="h-5 w-5 text-primary"
-									aria-hidden="true"
-								/>
-								<div>
-									<p className="text-sm text-muted-foreground">
-										Temps total
-									</p>
-									<p className="font-medium">
-										{formatTime(recipe.prepTime + recipe.cookTime)}
-									</p>
-								</div>
+			<StructuredData
+				data={breadcrumbs([
+					{ name: 'Recettes', path: '/recipes' },
+					{
+						name: recipe.title,
+						path: '/recipes/' + encodeURIComponent(id),
+					},
+				])}
+			/>
+			<Link className="shop-link mb-6 print:hidden" href="/recipes">
+				<ArrowLeft size={18} aria-hidden />
+				Toutes les recettes
+			</Link>
+			<header className="cook-intro">
+				<div className="cook-photo">
+					<ShopImage
+						src={photo}
+						alt={recipe.title}
+						fill
+						preload
+						sizes="(max-width:760px) 92vw,45vw"
+						className="object-cover"
+					/>
+				</div>
+				<div className="space-y-5 self-center min-w-0">
+					<p className="cook-type">
+						{meat ? meats[meat] + ' · ' : ''}Niveau {recipe.difficulty}
+					</p>
+					<h1 className="shop-heading break-words">{recipe.title}</h1>
+					<p className="text-stone-300 leading-relaxed md:text-lg">
+						{recipe.description}
+					</p>
+					<dl className="cook-timing">
+						{[
+							['Préparation', recipe.prepTime],
+							['Cuisson', recipe.cookTime],
+							['Au total', recipe.prepTime + recipe.cookTime],
+						].map(([label, time]) => (
+							<div key={label}>
+								<dt>{label}</dt>
+								<dd>{cookingTime(Number(time))}</dd>
 							</div>
-							<div className="flex items-center gap-2">
-								<Users
-									className="h-5 w-5 text-primary"
-									aria-hidden="true"
-								/>
-								<div>
-									<p className="text-sm text-muted-foreground">
-										Portions
-									</p>
-									<p className="font-medium">
-										{recipe.servings} personnes
-									</p>
-								</div>
-							</div>
-							<div className="flex items-center gap-2">
-								<ChefHat
-									className="h-5 w-5 text-primary"
-									aria-hidden="true"
-								/>
-								<div>
-									<p className="text-sm text-muted-foreground">
-										Difficulté
-									</p>
-									<p className="font-medium capitalize">
-										{recipe.difficulty}
-									</p>
-								</div>
-							</div>
-						</div>
-
-						<RecipeActions title={recipe.title} />
-					</div>
-
-					<div className="relative aspect-video mb-8 rounded-lg overflow-hidden">
-						<ShopImage
-							src={photo}
-							alt={recipe.title}
-							fill
-							sizes="(max-width: 1024px) 100vw, 66vw"
-							className="object-cover"
-							preload
-						/>
-					</div>
-
-					<div className="space-y-8">
-						<section aria-labelledby="recipe-steps-title">
-							<h2
-								id="recipe-steps-title"
-								className="text-2xl font-semibold mb-4">
-								Préparation
+						))}
+					</dl>
+					<RecipeActions title={recipe.title} />
+				</div>
+			</header>
+			<nav
+				aria-label="Dans cette recette"
+				className="flex items-center flex-wrap gap-x-6 gap-y-3 pb-5 border-b border-white/15 mb-8 print:hidden">
+				<a href="#ingredients" className="shop-link">
+					Ingrédients <ChevronDown size={16} />
+				</a>
+				<a href="#preparation" className="shop-link">
+					Préparation <ChevronDown size={16} />
+				</a>
+				{recipe.availableProductCount > 0 && (
+					<a href="#selection" className="shop-link">
+						Produits à réserver <ChevronDown size={16} />
+					</a>
+				)}
+			</nav>
+			<div className="cook-body">
+				<RecipeIngredients
+					key={recipe.id}
+					servings={recipe.servings}
+					ingredients={recipe.ingredients}
+				/>
+				<div className="min-w-0 space-y-12">
+					<RecipeSteps
+						key={recipe.id}
+						title={recipe.title}
+						steps={recipe.steps}
+					/>
+					{recipe.nutritionPerServing && recipe.nutrition && (
+						<section>
+							<h2 className="text-xl font-bold mb-4">
+								Valeurs nutritionnelles indicatives
 							</h2>
-							<RecipeSteps steps={recipe.steps} />
+							<RecipeNutrition nutrition={recipe.nutrition} />
 						</section>
-
-						<Separator />
-
-						{recipe.nutrition && (
-							<section aria-labelledby="recipe-nutrition-title">
-								<h2
-									id="recipe-nutrition-title"
-									className="text-2xl font-semibold mb-4">
-									Valeurs nutritionnelles
-								</h2>
-								<RecipeNutrition
-									nutrition={recipe.nutrition}
-									servings={recipe.servings}
-								/>
-							</section>
-						)}
-					</div>
-				</article>
-
-				<aside>
-					<div className="bg-muted/20 p-6 rounded-lg sticky top-24">
-						<h2 className="text-xl font-semibold mb-4">Ingrédients</h2>
-						<p className="text-sm text-muted-foreground mb-4">
-							Pour {recipe.servings} personnes
-						</p>
-
-						<RecipeIngredients ingredients={recipe.ingredients} />
-						<RecipeCartButton ingredients={recipe.ingredients} />
-					</div>
-				</aside>
+					)}
+				</div>
 			</div>
-
-			<section
-				className="mt-12 print:hidden"
-				aria-labelledby="related-recipes-title">
-				<h2
-					id="related-recipes-title"
-					className="text-2xl font-semibold mb-6">
-					Recettes similaires
-				</h2>
-				<RelatedRecipes recipes={relatedRecipes} />
-			</section>
-		</div>
+			{relatedRecipes.length > 0 && (
+				<section className="mt-14 pt-10 border-t print:hidden">
+					<h2 className="shop-heading mb-8">D’autres idées de repas</h2>
+					<RelatedRecipes recipes={relatedRecipes} />
+				</section>
+			)}
+		</article>
 	);
 }

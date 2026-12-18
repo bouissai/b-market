@@ -1,5 +1,6 @@
 'use client';
 
+import { unitChanged } from '@/lib/quantities';
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
@@ -8,9 +9,10 @@ import { ArrowLeft, MapPin, X } from 'lucide-react';
 import { Loading } from '@/components/loading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useAuthStore } from '@/store/useAuthStore';
+import { loginLink } from '@/lib/login-target';
 import { useCartStore, lineItems } from '@/store/useCartStore';
 import { CartLines } from './cart-lines';
+import { HOURS_LABEL, OPEN_DAYS } from '@/lib/opening-hours';
 import { CGV_VERSION } from '@/lib/legal';
 import { BUSINESS_INFO } from '@/lib/site-seo';
 import { formatPrice, totals, type Reservation } from '@/lib/reservation';
@@ -29,6 +31,7 @@ export default function Checkout() {
 		error,
 		showMergePopup,
 	} = useCartStore();
+	const [customerNote, setCustomerNote] = useState('');
 	const [termsRead, setTermsRead] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
 	const [checking, setChecking] = useState(false);
@@ -38,16 +41,18 @@ export default function Checkout() {
 
 	useEffect(() => {
 		if (status === 'unauthenticated') {
-			useAuthStore.getState().setRedirectPath('/checkout');
-			router.replace('/auth');
+			router.replace(loginLink('/checkout'));
 		}
 	}, [status, router]);
 
+	const review = cartItems.some(i => unitChanged(i.unitAtAdd, i.article.unit));
 	const { subtotal, reduction, total } = totals(
-		cartItems.map(item => ({
-			price: item.article.price!,
-			quantity: item.quantity,
-		})),
+		cartItems
+			.filter(i => !unitChanged(i.unitAtAdd, i.article.unit))
+			.map(item => ({
+				price: item.article.price!,
+				quantity: item.quantity,
+			})),
 		promo?.discount,
 	);
 
@@ -75,6 +80,7 @@ export default function Checkout() {
 	async function reserve(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (
+			review ||
 			!termsRead ||
 			submitting ||
 			checking ||
@@ -90,6 +96,7 @@ export default function Checkout() {
 			promoCode: promo?.code ?? null,
 			termsVersion: CGV_VERSION,
 			termsRead: true,
+			customerNote: customerNote.trim(),
 		};
 		try {
 			const response = await fetch('/api/orders', {
@@ -105,8 +112,7 @@ export default function Checkout() {
 			}
 			setMessage(data.message || 'Demande non enregistrée.');
 			if (response.status === 401) {
-				useAuthStore.getState().setRedirectPath('/checkout');
-				router.replace('/auth');
+				router.replace(loginLink('/checkout'));
 				return;
 			}
 			if (response.status === 409) {
@@ -155,65 +161,72 @@ export default function Checkout() {
 					<section className="min-w-0">
 						<h2 className="text-xl font-medium">Votre sélection</h2>
 						<CartLines disabled={submitting} />
-						<div className="space-y-3 border-t pt-5">
-							{promo ? (
-								<div className="flex items-center justify-between gap-3">
-									<span>Code {promo.code}</span>
-									<Button
-										size="sm"
-										variant="outline"
-										onClick={() => setPromo(null)}
-										disabled={submitting}>
-										<X /> Retirer
-									</Button>
-								</div>
-							) : (
-								<form onSubmit={validatePromo}>
-									<label className="text-sm" htmlFor="promo">
-										Code promo
-									</label>
-									<div className="mt-2 flex gap-2">
-										<Input
-											className="max-w-60"
-											id="promo"
-											name="code"
-											required
-											maxLength={64}
-											disabled={checking || submitting}
-										/>
+						{review ? (
+							<p role="status" className="text-sm text-accent">
+								Choisissez une nouvelle quantité pour les articles
+								signalés afin de recalculer le total.
+							</p>
+						) : (
+							<div className="space-y-3 border-t pt-5">
+								{promo ? (
+									<div className="flex items-center justify-between gap-3">
+										<span>Code {promo.code}</span>
 										<Button
-											type="submit"
+											size="sm"
 											variant="outline"
-											disabled={checking || submitting}>
-											Appliquer
+											onClick={() => setPromo(null)}
+											disabled={submitting}>
+											<X /> Retirer
 										</Button>
 									</div>
-									{promoError && (
-										<p className="mt-2 text-sm" role="alert">
-											{promoError}
-										</p>
-									)}
-								</form>
-							)}
-							<div className="space-y-2 pt-3" aria-live="polite">
-								{promo && (
-									<>
-										<p className="flex justify-between">
-											<span>Sous-total</span>
-											<span>{formatPrice(subtotal)}</span>
-										</p>
-										<p className="flex justify-between text-accent">
-											<span>Remise</span>
-											<span>− {formatPrice(reduction)}</span>
-										</p>
-									</>
+								) : (
+									<form onSubmit={validatePromo}>
+										<label className="text-sm" htmlFor="promo">
+											Code promo
+										</label>
+										<div className="mt-2 flex gap-2">
+											<Input
+												className="max-w-60"
+												id="promo"
+												name="code"
+												required
+												maxLength={64}
+												disabled={checking || submitting}
+											/>
+											<Button
+												type="submit"
+												variant="outline"
+												disabled={checking || submitting}>
+												Appliquer
+											</Button>
+										</div>
+										{promoError && (
+											<p className="mt-2 text-sm" role="alert">
+												{promoError}
+											</p>
+										)}
+									</form>
 								)}
-								<p className="flex justify-between gap-3 text-lg font-semibold">
-									<span>Total TTC estimé</span>
-									<span>{formatPrice(total)}</span>
-								</p>
+								<div className="space-y-2 pt-3" aria-live="polite">
+									{promo && (
+										<>
+											<p className="flex justify-between">
+												<span>Sous-total</span>
+												<span>{formatPrice(subtotal)}</span>
+											</p>
+											<p className="flex justify-between text-accent">
+												<span>Remise</span>
+												<span>− {formatPrice(reduction)}</span>
+											</p>
+										</>
+									)}
+									<p className="flex justify-between gap-3 text-lg font-semibold">
+										<span>Total TTC estimé</span>
+										<span>{formatPrice(total)}</span>
+									</p>
+								</div>
 							</div>
-						</div>
+						)}
 					</section>
 					<section className="min-w-0 space-y-5 leading-relaxed">
 						<div>
@@ -222,10 +235,16 @@ export default function Checkout() {
 								Retrait en boutique
 							</h2>
 							<p className="mt-2">{BUSINESS_INFO.address}</p>
+							<Link
+								className="text-sm text-accent underline underline-offset-4"
+								href="/contact#horaires">
+								{OPEN_DAYS}, {HOURS_LABEL}
+							</Link>
 							<p className="mt-2 text-sm text-foreground/80">
 								La réservation est gratuite, sans obligation d’achat et
-								sous réserve de disponibilité. Attendez la confirmation
-								du magasin avant de vous déplacer.
+								sous réserve de disponibilité. Nous vous écrivons à la
+								confirmation. Attendez l’e-mail indiquant que votre
+								commande est prête avant de venir.
 							</p>
 							<p className="mt-2 text-sm text-foreground/80">
 								Vérifiez sur place l’origine, les allergènes, le poids
@@ -262,6 +281,29 @@ export default function Checkout() {
 							</p>
 						</div>
 						<form className="space-y-5 border-t pt-5" onSubmit={reserve}>
+							<div className="space-y-2">
+								<label className="font-bold" htmlFor="cut">
+									Une demande de découpe ?{' '}
+									<span className="font-normal text-sm">
+										(facultatif)
+									</span>
+								</label>
+								<textarea
+									id="cut"
+									className="w-full bg-background rounded-md border p-3"
+									disabled={submitting}
+									maxLength={400}
+									rows={3}
+									value={customerNote}
+									onChange={e => setCustomerNote(e.target.value)}
+									placeholder="Par exemple, séparer les côtelettes en deux paquets."
+									aria-describedby="cut-help"
+								/>
+								<p id="cut-help" className="text-xs text-foreground/80">
+									Selon les possibilités de la boutique. Évitez les
+									informations de santé.
+								</p>
+							</div>
 							<div className="flex items-start gap-3">
 								<input
 									type="checkbox"
@@ -288,6 +330,7 @@ export default function Checkout() {
 								className="min-h-12 w-full whitespace-normal"
 								variant="accent"
 								disabled={
+									review ||
 									!termsRead ||
 									checking ||
 									submitting ||

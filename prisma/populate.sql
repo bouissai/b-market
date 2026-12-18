@@ -13,16 +13,16 @@ TRUNCATE "PromoCode" CASCADE;
 
 -- Insérer des catégories de produits
 INSERT INTO "Category" (id, name, image, featured, description, "createdAt", "updatedAt")
-VALUES ('cat1', 'Boeuf', 'https://res.cloudinary.com/ddqrywesr/image/upload/v1743627027/eg5ec1vc9bscz1gimopj.png', true,
+VALUES ('cat1', 'Boeuf', '/images/rayon-boeuf.webp', true,
         'Côtes, entrecôtes, bavettes, filets et autres morceaux nobles de bœuf, toujours frais et halal.', NOW(),
         NOW()),
-       ('cat2', 'Agneau', 'https://res.cloudinary.com/ddqrywesr/image/upload/v1743626541/hcutdkicydtpwwt5epcj.png',
+       ('cat2', 'Agneau', '/images/rayon-agneau.webp',
         true, 'Gigots savoureux, côtelettes tendres et épaule d''agneau pour vos plats mijotés.', NOW(), NOW()),
-       ('cat3', 'Volaille', 'https://res.cloudinary.com/ddqrywesr/image/upload/v1743627357/bq5g4kl4eka5b7s9gcih.png',
+       ('cat3', 'Volaille', '/images/rayon-volaille.webp',
         true, 'Poulet fermier, dinde, pintade et canard pour des recettes traditionnelles ou festives.', NOW(), NOW()),
-       ('cat4', 'Épices', 'https://res.cloudinary.com/ddqrywesr/image/upload/v1743632470/rn3bmgelf47dbfvm8mcn.png',
+       ('cat4', 'Épices', '/images/rayon-epices.webp',
         true, 'Un assortiment d''épices authentiques pour relever vos viandes et plats maison.', NOW(), NOW()),
-       ('cat5', 'Veau', 'https://res.cloudinary.com/ddqrywesr/image/upload/v1760002096/laglrvpk94jhc5xssyj3.png',
+       ('cat5', 'Veau', '/images/rayon-veau.webp',
         true, 'Nos viandes de veau et plats maison.', NOW(), NOW());
 
 -- Insérer des articles
