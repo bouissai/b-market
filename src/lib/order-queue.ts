@@ -26,6 +26,7 @@ export type QueuePage = {
 };
 export type OrderPulse = {
 	latest: number;
+	latestRoast: number;
 	revision: string;
 	pending: number;
 	waiting: number;

@@ -9,13 +9,36 @@ import {
 	useState,
 	type ReactNode,
 } from 'react';
-import { BellRing, ArrowUpRight, RefreshCw } from 'lucide-react';
+import {
+	BellRing,
+	ArrowUpRight,
+	RefreshCw,
+	Volume2,
+	VolumeX,
+} from 'lucide-react';
 import Link from 'next/link';
 import { toast } from '@/hooks/use-toast';
 import type { OrderPulse, QueuePage } from '@/lib/order-queue';
 import type { OrderQueue } from '@/lib/order-flow';
 
+function chime(context: AudioContext) {
+	for (const [index, frequency] of [659, 880, 1175].entries()) {
+		const start = context.currentTime + index * 0.17;
+		const tone = context.createOscillator(),
+			gain = context.createGain();
+		tone.frequency.value = frequency;
+		gain.gain.setValueAtTime(0, start);
+		gain.gain.linearRampToValueAtTime(0.22, start + 0.015);
+		gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.54);
+		tone.connect(gain).connect(context.destination);
+		tone.start(start);
+		tone.stop(start + 0.56);
+	}
+}
+
 interface LiveState {
+	sound: boolean;
+	toggleSound: () => void;
 	pulse: OrderPulse | null;
 	disconnected: boolean;
 	lastCheck: number;
@@ -24,6 +47,8 @@ interface LiveState {
 }
 const Live = createContext<LiveState>({
 	pulse: null,
+	sound: false,
+	toggleSound: () => {},
 	disconnected: false,
 	lastCheck: 0,
 	refresh: () => {},
@@ -36,11 +61,56 @@ export function LiveOrders({ children }: { children: ReactNode }) {
 	const [disconnected, setDisconnected] = useState(false);
 	const [tick, setTick] = useState(0);
 	const latest = useRef<number | null>(null);
+	const lastRoast = useRef<number | null>(null);
+	const audio = useRef<AudioContext | null>(null);
+	const [sound, setSound] = useState(false);
+	useEffect(
+		() => () => {
+			const ctx = audio.current;
+			if (ctx) {
+				ctx.onstatechange = null;
+				void ctx.close();
+				audio.current = null;
+			}
+		},
+		[],
+	);
+	async function toggleSound() {
+		try {
+			if (sound && audio.current) {
+				const ctx = audio.current;
+				audio.current = null;
+				ctx.onstatechange = null;
+				setSound(false);
+				await ctx.close();
+				return;
+			}
+			const ctx = audio.current ?? new AudioContext();
+			audio.current = ctx;
+			ctx.onstatechange = () => setSound(ctx.state === 'running');
+			await ctx.resume();
+			if (ctx.state !== 'running') throw Error();
+			setSound(true);
+			chime(ctx);
+			toast({
+				title: 'Son activé dans cet onglet',
+				description:
+					'Gardez cette page ouverte. Si vous n’entendez pas les trois notes, vérifiez le volume.',
+			});
+		} catch {
+			setSound(false);
+			toast({
+				title: 'Son indisponible',
+				description: 'Vérifiez les autorisations audio du navigateur.',
+			});
+		}
+	}
 	const refresh = useCallback(() => setTick(t => t + 1), []);
 	useEffect(() => {
 		let request: AbortController | undefined;
 		async function check() {
-			if (document.hidden || request) return;
+			if ((document.hidden && audio.current?.state !== 'running') || request)
+				return;
 			const controller = new AbortController();
 			request = controller;
 			const timeout = setTimeout(() => controller.abort(), 9000);
@@ -56,7 +126,28 @@ export function LiveOrders({ children }: { children: ReactNode }) {
 				if (!response.ok) throw Error();
 				const update: OrderPulse = await response.json();
 				if (controller.signal.aborted) return;
-				if (latest.current !== null && update.latest > latest.current)
+				const incoming =
+					latest.current !== null && update.latest > latest.current;
+				const roast =
+					lastRoast.current !== null &&
+					update.latestRoast > lastRoast.current;
+				lastRoast.current = Math.max(
+					lastRoast.current ?? 0,
+					update.latestRoast ?? 0,
+				);
+				if ((incoming || roast) && audio.current?.state === 'running') {
+					try {
+						chime(audio.current);
+					} catch {
+						setSound(false);
+					}
+				}
+				if (roast)
+					toast({
+						title: 'Nouvelle réservation de poulet rôti',
+						description: 'Consultez la rôtisserie.',
+					});
+				if (incoming)
 					toast({
 						title: 'Nouvelle réservation n°' + update.latest,
 						description: 'La file des commandes a été actualisée.',
@@ -85,12 +176,46 @@ export function LiveOrders({ children }: { children: ReactNode }) {
 		};
 	}, [tick]);
 	return (
-		<Live.Provider value={{ pulse, disconnected, lastCheck, refresh, tick }}>
+		<Live.Provider
+			value={{
+				pulse,
+				disconnected,
+				lastCheck,
+				refresh,
+				tick,
+				sound,
+				toggleSound,
+			}}>
 			{children}
 		</Live.Provider>
 	);
 }
 
+export function SoundControl() {
+	const { sound, toggleSound } = useLiveOrders();
+	const label = sound
+		? 'Couper le son des commandes'
+		: 'Activer et tester le son des commandes';
+	return (
+		<button
+			type="button"
+			className={
+				'ml-auto shrink-0 rounded-md h-10 px-2 inline-flex items-center gap-2 text-sm font-bold ' +
+				(sound
+					? 'bg-emerald-100 text-emerald-900'
+					: 'bg-stone-100 text-stone-800')
+			}
+			onClick={toggleSound}
+			aria-label={label}
+			title={label}
+			aria-pressed={sound}>
+			{sound ? <Volume2 size={19} /> : <VolumeX size={19} />}
+			<span className="hidden sm:inline">
+				{sound ? 'Son activé' : 'Activer le son'}
+			</span>
+		</button>
+	);
+}
 export function QueueShortcut() {
 	const { pulse, disconnected, refresh } = useLiveOrders();
 	if (disconnected)
@@ -106,7 +231,7 @@ export function QueueShortcut() {
 		<Link
 			href="/admin/orders?status=pending"
 			className={
-				'ml-auto shrink-0 flex gap-2 items-center px-3 py-2 rounded-md text-sm font-bold ' +
+				'shrink-0 flex gap-2 items-center px-2 py-2 rounded-md text-sm font-bold ' +
 				(pulse?.pending
 					? 'bg-amber-100 text-amber-950'
 					: 'text-stone-700 hover:bg-stone-100')

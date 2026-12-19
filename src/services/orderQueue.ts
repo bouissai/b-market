@@ -58,7 +58,7 @@ function deliveryIssues(): Prisma.OrderWhereInput {
 	};
 }
 export async function orderPulse(): Promise<OrderPulse> {
-	const [groups, issues] = await Promise.all([
+	const [groups, issues, roast] = await Promise.all([
 		prisma.order.groupBy({
 			by: ['status'],
 			_count: true,
@@ -66,9 +66,14 @@ export async function orderPulse(): Promise<OrderPulse> {
 			orderBy: { status: 'asc' },
 		}),
 		prisma.order.count({ where: deliveryIssues() }),
+		prisma.roastBooking.aggregate({
+			where: { channel: 'WEB' },
+			_max: { createdAt: true },
+		}),
 	]);
 	const { pending, waiting, preparing, ready } = countsFor(groups);
 	return {
+		latestRoast: roast._max.createdAt?.getTime() ?? 0,
 		latest: Math.max(0, ...groups.map(g => g._max.id ?? 0)),
 		revision:
 			groups
