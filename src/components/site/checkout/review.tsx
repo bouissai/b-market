@@ -1,0 +1,58 @@
+import { displayQuantity, linePrice } from '@/lib/quantities';
+import { formatPrice } from '@/lib/reservation';
+import { BUSINESS_INFO } from '@/lib/site-seo';
+import type { CartItem } from '@/types/cart';
+
+export function Review({
+	items,
+	email,
+	note,
+}: {
+	items: CartItem[];
+	email: string;
+	note: string;
+}) {
+	return (
+		<div className="space-y-4">
+			<h2 className="text-xl font-bold">Vérifiez votre demande</h2>
+			<ul className="divide-y border-y">
+				{items.map(({ article, quantity }) => (
+					<li
+						key={article.id}
+						className="flex justify-between gap-3 py-2 text-sm leading-relaxed">
+						<span className="min-w-0 break-words">
+							<strong>{displayQuantity(quantity, article.unit)}</strong>{' '}
+							· {article.name}
+						</span>
+						<span className="tabular-nums whitespace-nowrap">
+							{formatPrice(linePrice(article.price!, quantity))}
+						</span>
+					</li>
+				))}
+			</ul>
+			{note.trim() && (
+				<p className="whitespace-pre-line break-words text-sm">
+					<strong>Consigne de découpe</strong>
+					<br />
+					{note.trim()}
+				</p>
+			)}
+			<div className="space-y-2 break-words text-sm leading-relaxed">
+				<p>
+					<strong>Retrait au {BUSINESS_INFO.address}</strong>
+					<br />
+					Attendez l’avis de retrait envoyé à {email}.
+				</p>
+				<p className="text-muted-foreground">
+					Un article manque ? Un e-mail vous invite à garder le reste ou à
+					tout annuler. Si tout manque, la boutique annule la demande.
+				</p>
+				<p className="text-muted-foreground">
+					Vérifiez l’origine, les allergènes, le poids et le prix en
+					boutique avant de régler en caisse. Vous pouvez refuser l’achat
+					sans frais.
+				</p>
+			</div>
+		</div>
+	);
+}

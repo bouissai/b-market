@@ -1,23 +1,28 @@
 'use client';
 
-import { isByWeight, unitChanged } from '@/lib/quantities';
+import { checkoutSummary, type Promo } from '@/lib/checkout';
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, MapPin, Phone, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Phone } from 'lucide-react';
 import { Loading } from '@/components/loading';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Promotion } from './promotion';
+import { isByWeight } from '@/lib/quantities';
 import { loginLink } from '@/lib/login-target';
 import { useCartStore, lineItems } from '@/store/useCartStore';
 import { CartLines } from './cart-lines';
-import { HOURS_LABEL, OPEN_DAYS } from '@/lib/opening-hours';
+import { EstimateNotice } from '@/components/site/estimate-notice';
+import { Pickup } from './pickup';
+import { Review } from './review';
 import { CGV_VERSION } from '@/lib/legal';
 import { BUSINESS_INFO, PHONE_LINK } from '@/lib/site-seo';
-import { formatPrice, totals, type Reservation } from '@/lib/reservation';
+import { formatPrice, type Reservation } from '@/lib/reservation';
 
-type Promo = { code: string; discount: number };
+const steps = ['Panier', 'Retrait', 'Envoi'];
+const actionClass =
+	'shop-button w-full !min-h-12 !py-2 whitespace-normal disabled:opacity-60 disabled:cursor-not-allowed';
 
 function ReservationAccess() {
 	const { status, update } = useSession();
@@ -33,9 +38,9 @@ function ReservationAccess() {
 	}
 
 	return (
-		<section className="row-start-1 space-y-4 self-start border-l-2 border-accent pl-5 lg:col-start-2">
-			<h2 className="text-xl font-medium">Réservation en ligne à activer</h2>
-			<p className="leading-relaxed text-foreground/80">
+		<section className="space-y-3 my-5 border-l-2 border-accent pl-4">
+			<h2 className="text-lg font-bold">Réservation en ligne à activer</h2>
+			<p className="text-sm leading-relaxed text-foreground/80">
 				Vous pouvez déjà estimer vos achats. Pour demander l’accès à la
 				réservation, indiquez l’adresse e-mail de votre compte au comptoir.
 			</p>
@@ -70,6 +75,11 @@ function ReservationAccess() {
 }
 
 export default function Checkout() {
+	const { data: session } = useSession();
+	return <CheckoutForm key={session?.user.id} />;
+}
+
+function CheckoutForm() {
 	const { data: session, status, update } = useSession();
 	const canReserve = session?.user.canReserve === true;
 	const router = useRouter();
@@ -84,10 +94,12 @@ export default function Checkout() {
 	} = useCartStore();
 	const [customerNote, setCustomerNote] = useState('');
 	const [termsRead, setTermsRead] = useState(false);
+	const [step, setStep] = useState(0);
+	const [checkedVersion, setCheckedVersion] = useState('');
 	const [submitting, setSubmitting] = useState(false);
 	const [checking, setChecking] = useState(false);
 	const [message, setMessage] = useState('');
-	const [promoError, setPromoError] = useState('');
+	const [changed, setChanged] = useState(false);
 	const [validatedPromo, setPromo] = useState<Promo | null>(null);
 	const promo = canReserve ? validatedPromo : null;
 
@@ -97,51 +109,39 @@ export default function Checkout() {
 		}
 	}, [status, router]);
 
-	const review = cartItems.some(i => unitChanged(i.unitAtAdd, i.article.unit));
-	const { subtotal, reduction, total } = totals(
-		cartItems
-			.filter(i => !unitChanged(i.unitAtAdd, i.article.unit))
-			.map(item => ({
-				price: item.article.price!,
-				quantity: item.quantity,
-			})),
-		promo?.discount,
+	const { subtotal, reduction, total, review, version } = checkoutSummary(
+		cartItems,
+		promo,
 	);
+	if (step > 0 && !submitting && (version !== checkedVersion || !canReserve)) {
+		setStep(0);
+		setTermsRead(false);
+		setChanged(true);
+	}
+	const blocked =
+		review ||
+		submitting ||
+		checking ||
+		Boolean(loadingItems.size) ||
+		showMergePopup;
+	const active = canReserve ? step : 0;
 
-	async function validatePromo(event: React.FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		if (!canReserve) return;
-		const code = new FormData(event.currentTarget).get('code');
-		setChecking(true);
-		setPromoError('');
-		try {
-			const response = await fetch('/api/promo-codes/validate', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ code }),
-			});
-			const data = await response.json();
-			if (response.ok) setPromo(data);
-			else setPromoError(data.message || 'Code promo non valable.');
-		} catch {
-			setPromoError('La vérification du code est indisponible.');
-		} finally {
-			setChecking(false);
-		}
+	function goTo(next: number) {
+		if (blocked || !canReserve || next > active + 1) return;
+		setChanged(false);
+		setCheckedVersion(version);
+		setStep(next);
+		setTermsRead(false);
+		setMessage('');
+		document
+			.getElementById('reservation-title')
+			?.focus({ preventScroll: true });
+		window.scrollTo({ top: 0 });
 	}
 
 	async function reserve(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (
-			!canReserve ||
-			review ||
-			!termsRead ||
-			submitting ||
-			checking ||
-			loadingItems.size ||
-			showMergePopup
-		)
-			return;
+		if (active !== 2 || !termsRead || blocked || !cartItems.length) return;
 		setSubmitting(true);
 		setMessage('');
 		const body: Reservation = {
@@ -169,14 +169,12 @@ export default function Checkout() {
 				router.replace(loginLink('/checkout'));
 				return;
 			}
-			if (response.status === 403) {
+			if (response.status === 403 || response.status === 409) {
+				setStep(0);
 				setTermsRead(false);
 				setPromo(null);
-				await update().catch(() => null);
-			}
-			if (response.status === 409) {
-				setPromo(null);
-				await fetchCartItems();
+				if (response.status === 403) await update().catch(() => null);
+				else await fetchCartItems();
 			}
 		} catch {
 			setMessage(
@@ -184,22 +182,80 @@ export default function Checkout() {
 			);
 		}
 		setSubmitting(false);
+		window.scrollTo({ top: 0 });
 	}
 
 	if (!session || isLoading || owner !== session.user.id) return <Loading />;
 	const { user } = session;
 	return (
-		<div className="mx-auto max-w-6xl px-5 py-10 lg:py-16">
-			<Link
-				href="/products"
-				className="inline-flex items-center gap-2 text-sm underline-offset-4 hover:underline">
-				<ArrowLeft size={16} /> Continuer ma sélection
-			</Link>
-			<h1 className="mb-9 mt-4 text-3xl font-semibold sm:text-5xl">
-				{canReserve ? 'Ma réservation' : 'Mon panier'}
-			</h1>
+		<div className="mx-auto max-w-5xl px-4 sm:px-6 pt-4 sm:pt-8 pb-8 min-h-[72svh]">
+			{active ? (
+				<button
+					type="button"
+					className="shop-link min-h-9"
+					disabled={submitting}
+					onClick={() => goTo(active - 1)}>
+					<ArrowLeft size={16} /> Retour{' '}
+					{active === 1 ? 'au panier' : 'au retrait'}
+				</button>
+			) : (
+				<Link href="/products" className="shop-link min-h-9">
+					<ArrowLeft size={16} /> Continuer ma sélection
+				</Link>
+			)}
+			<div className="mt-1 mb-3 md:mb-5 flex flex-wrap items-center justify-between gap-1 md:gap-3">
+				<h1
+					id="reservation-title"
+					tabIndex={-1}
+					className="shop-heading focus:outline-none [@media(max-height:680px)_and_(max-width:767px)]:sr-only">
+					{canReserve ? 'Ma réservation' : 'Mon panier'}
+				</h1>
+				{canReserve && !!cartItems.length && !error && (
+					<ol
+						className="flex gap-2 sm:gap-4 justify-between items-center max-sm:w-full"
+						aria-label="Étapes de la réservation">
+						{steps.map((label, index) => (
+							<li
+								key={label}
+								aria-current={index === active ? 'step' : undefined}>
+								<button
+									type="button"
+									disabled={index >= active || submitting}
+									aria-label={
+										index === active
+											? 'Étape ' + (index + 1) + ' sur 3 · ' + label
+											: label
+									}
+									className={
+										'min-h-10 inline-flex items-center gap-1.5 sm:gap-2 text-sm font-bold ' +
+										(index === active
+											? 'text-accent'
+											: index < active
+												? 'text-foreground hover:underline underline-offset-4'
+												: 'text-muted-foreground')
+									}
+									onClick={() => goTo(index)}>
+									<span
+										className={
+											'size-6 grid place-items-center rounded-full text-xs ' +
+											(active === index
+												? 'bg-accent text-accent-foreground'
+												: 'border border-current/50')
+										}
+										aria-hidden>
+										{index < active ? <Check size={14} /> : index + 1}
+									</span>
+									{label}
+								</button>
+							</li>
+						))}
+					</ol>
+				)}
+			</div>
 			{message && (
-				<p role="alert" className="mb-6 rounded-md border p-4">
+				<p
+					role="alert"
+					className="mb-5 rounded-md border border-rose-400/50 text-rose-100 bg-rose-500/10 p-4">
 					{message}{' '}
 					<Link href="/order-history" className="underline">
 						Voir mon historique
@@ -216,212 +272,162 @@ export default function Checkout() {
 					{submitting ? 'Demande enregistrée.' : 'Votre panier est vide.'}
 				</p>
 			) : (
-				<div className="grid gap-10 lg:grid-cols-[1fr_25rem] lg:gap-16">
+				<>
+					<p role="status" className="sr-only">
+						{canReserve &&
+							'Étape ' + (active + 1) + ' sur 3 · ' + steps[active]}
+					</p>
 					{!canReserve && <ReservationAccess />}
-					<section className="min-w-0">
-						<h2 className="text-xl font-medium">Votre sélection</h2>
-						<CartLines disabled={submitting} />
-						{review ? (
-							<p role="status" className="text-sm text-accent">
-								Choisissez une nouvelle quantité pour les articles
-								signalés afin de recalculer le total.
-							</p>
-						) : (
-							<div className="space-y-3 border-t pt-5">
-								{canReserve &&
-									(promo ? (
-										<div className="flex items-center justify-between gap-3">
-											<span>Code {promo.code}</span>
-											<Button
-												size="sm"
-												variant="outline"
-												onClick={() => setPromo(null)}
-												disabled={submitting}>
-												<X /> Retirer
-											</Button>
-										</div>
-									) : (
-										<form onSubmit={validatePromo}>
-											<label className="text-sm" htmlFor="promo">
-												Code promo
-											</label>
-											<div className="mt-2 flex gap-2">
-												<Input
-													className="max-w-60"
-													id="promo"
-													name="code"
-													required
-													maxLength={64}
-													disabled={checking || submitting}
-												/>
-												<Button
-													type="submit"
-													variant="outline"
-													disabled={checking || submitting}>
-													Appliquer
-												</Button>
-											</div>
-											{promoError && (
-												<p className="mt-2 text-sm" role="alert">
-													{promoError}
-												</p>
-											)}
-										</form>
-									))}
-								<div className="space-y-2 pt-3" aria-live="polite">
-									{promo && (
-										<>
-											<p className="flex justify-between">
-												<span>Sous-total</span>
-												<span>{formatPrice(subtotal)}</span>
-											</p>
-											<p className="flex justify-between text-accent">
-												<span>Remise</span>
-												<span>− {formatPrice(reduction)}</span>
-											</p>
-										</>
-									)}
-									<p className="flex justify-between gap-3 text-lg font-semibold">
-										<span>Total TTC estimé</span>
-										<span>{formatPrice(total)}</span>
-									</p>
-								</div>
-								<p className="text-sm leading-relaxed text-foreground/80">
-									Les prix TTC sont indicatifs et varient selon les
-									saisons et les arrivages.{' '}
-									{cartItems.some(i => isByWeight(i.article.unit))
-										? 'Le poids demandé guide la découpe. Le total dépend du poids net et des tarifs affichés en boutique le jour du retrait.'
-										: 'Les tarifs en boutique le jour du retrait s’appliquent.'}{' '}
-									Vous pouvez refuser l’achat sans frais.
-								</p>
-							</div>
-						)}
-					</section>
-					{canReserve && (
-						<section className="min-w-0 space-y-5 leading-relaxed">
-							<div>
-								<h2 className="flex items-center gap-2 text-xl font-medium">
-									<MapPin size={20} aria-hidden="true" />
-									Retrait en boutique
-								</h2>
-								<p className="mt-2">{BUSINESS_INFO.address}</p>
-								<Link
-									className="text-sm text-accent underline underline-offset-4"
-									href="/contact#horaires">
-									{OPEN_DAYS}, {HOURS_LABEL}
-								</Link>
-								<p className="mt-2 text-sm text-foreground/80">
-									Si un article manque, nous vous écrivons pour vous
-									proposer le reste de la sélection. Vous pouvez
-									l’accepter ou tout annuler depuis votre compte. Si
-									rien n’est disponible, nous annulons la demande.
-								</p>
-								<p className="mt-2 text-sm text-foreground/80">
-									Attendez l’e-mail de retrait avant de venir. Vérifiez
-									sur place l’origine, les allergènes, le poids et le
-									prix définitif avant de régler en caisse.
-								</p>
-							</div>
-							<div className="space-y-2 border-t pt-4">
-								<h2 className="text-lg font-medium">Vos coordonnées</h2>
-								<p className="break-words">
-									{user.firstname} {user.lastname}
-									<br />
-									{user.email}
-									{user.phone && (
-										<>
-											<br />
-											{user.phone}
-										</>
-									)}
-								</p>
-								<Link
-									className="text-sm underline underline-offset-4"
-									href="/account-infos">
-									Modifier mes coordonnées
-								</Link>
-								<p className="text-sm text-foreground/80">
-									B Market utilise les coordonnées de votre compte pour
-									traiter votre demande et vous contacter.{' '}
-									<Link
-										className="underline"
-										href="/politique-confidentialite">
-										Données personnelles et droits
-									</Link>
-								</p>
-							</div>
-							<form
-								className="space-y-5 border-t pt-5"
-								onSubmit={reserve}>
-								<div className="space-y-2">
-									<label className="font-bold" htmlFor="cut">
-										Une demande de découpe ?{' '}
-										<span className="font-normal text-sm">
-											(facultatif)
-										</span>
-									</label>
-									<textarea
-										id="cut"
-										className="w-full bg-background rounded-md border p-3"
-										disabled={submitting}
-										maxLength={400}
-										rows={3}
-										value={customerNote}
-										onChange={e => setCustomerNote(e.target.value)}
-										placeholder="Par exemple, séparer les côtelettes en deux paquets."
-										aria-describedby="cut-help"
-									/>
-									<p
-										id="cut-help"
-										className="text-xs text-foreground/80">
-										Selon les possibilités de la boutique. Évitez les
-										informations de santé.
-									</p>
-								</div>
-								<div className="flex items-start gap-3">
-									<input
-										type="checkbox"
-										className="mt-1 h-5 w-5 shrink-0 accent-accent"
-										id="conditions"
-										required
-										checked={termsRead}
-										onChange={event =>
-											setTermsRead(event.target.checked)
-										}
-									/>
-									<label htmlFor="conditions">
-										J’ai lu les{' '}
-										<Link
-											href="/cgv"
-											className="underline underline-offset-4">
-											conditions de réservation et de vente
-										</Link>
-										.
-									</label>
-								</div>
-								<Button
-									type="submit"
-									className="min-h-12 w-full whitespace-normal"
-									variant="accent"
-									disabled={
-										review ||
-										!termsRead ||
-										checking ||
-										submitting ||
-										Boolean(loadingItems.size) ||
-										showMergePopup
-									}>
-									{submitting
-										? 'Envoi en cours…'
-										: 'Envoyer ma demande de réservation'}
-								</Button>
-								<p className="text-center text-sm text-foreground/80">
-									Réservation gratuite, sans obligation d’achat.
-								</p>
-							</form>
-						</section>
+					{changed && (
+						<p role="alert" className="text-accent mb-4">
+							Votre panier a changé. Vérifiez la sélection avant de
+							continuer.
+						</p>
 					)}
-				</div>
+					<div className="grid gap-5 md:gap-8 lg:gap-14 md:grid-cols-[minmax(0,1fr)_minmax(18rem,36%)]">
+						<section className="min-w-0">
+							{active === 0 && (
+								<>
+									<h2 className="text-xl font-bold">
+										Votre sélection
+									</h2>
+									<CartLines disabled={submitting} />
+									{canReserve && !review && (
+										<Promotion
+											promo={promo}
+											setPromo={setPromo}
+											checking={checking}
+											setChecking={setChecking}
+										/>
+									)}
+								</>
+							)}
+							{active === 1 && (
+								<Pickup
+									user={user}
+									note={customerNote}
+									onChange={setCustomerNote}
+								/>
+							)}
+							{active === 2 && (
+								<Review
+									items={cartItems}
+									email={user.email}
+									note={customerNote}
+								/>
+							)}
+						</section>
+						<section className="min-w-0 self-end md:self-start sticky bottom-0 md:bottom-auto md:top-28 z-10 bg-background border-t pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2 md:space-y-3 max-md:shadow-[0_-8px_12px_hsl(var(--background)/0.82)] md:border md:bg-card md:rounded-xl md:p-5 lg:p-6 [@media(max-height:460px)]:static">
+							{review ? (
+								<p role="status" className="text-sm text-accent">
+									Choisissez une nouvelle quantité pour les articles
+									signalés afin de recalculer le total.
+								</p>
+							) : (
+								<>
+									<div
+										className="space-y-1 tabular-nums"
+										aria-live="polite">
+										{promo && (
+											<>
+												<p className="hidden md:flex justify-between text-sm">
+													<span>Sous-total</span>
+													<span>{formatPrice(subtotal)}</span>
+												</p>
+												<p className="flex justify-between text-xs md:text-sm text-accent">
+													<span>Remise</span>
+													<span>− {formatPrice(reduction)}</span>
+												</p>
+											</>
+										)}
+										<p className="flex items-center justify-between gap-3 font-semibold">
+											<span>Total TTC estimé</span>
+											<strong className="text-xl whitespace-nowrap">
+												{formatPrice(total)}
+											</strong>
+										</p>
+									</div>
+									<p className="text-xs md:text-sm text-muted-foreground leading-relaxed">
+										{canReserve ? (
+											<>
+												<span className="md:hidden">
+													{cartItems.some(i =>
+														isByWeight(i.article.unit),
+													)
+														? 'Prix final après pesée, au tarif du jour.'
+														: 'Tarifs du jour en boutique.'}
+												</span>
+												<span className="hidden md:inline">
+													<EstimateNotice items={cartItems} />
+												</span>
+											</>
+										) : (
+											<EstimateNotice items={cartItems} />
+										)}
+										{!canReserve &&
+											' Vous pouvez refuser l’achat sans frais.'}
+									</p>
+									{canReserve &&
+										(active === 2 ? (
+											<form
+												onSubmit={reserve}
+												className="space-y-2 md:space-y-3">
+												<div className="flex items-start gap-3">
+													<input
+														id="conditions"
+														type="checkbox"
+														className="mt-0.5 h-5 w-5 shrink-0 accent-accent"
+														required
+														checked={termsRead}
+														disabled={submitting}
+														onChange={event =>
+															setTermsRead(event.target.checked)
+														}
+													/>
+													<label
+														htmlFor="conditions"
+														className="text-sm leading-snug">
+														J’ai lu les{' '}
+														<Link
+															href="/cgv"
+															target="_blank"
+															rel="noopener"
+															className="underline underline-offset-4">
+															conditions de réservation et de
+															vente
+														</Link>
+														.
+													</label>
+												</div>
+												<button
+													type="submit"
+													className={actionClass}
+													disabled={blocked || !termsRead}>
+													{submitting
+														? 'Envoi en cours…'
+														: 'Envoyer ma demande'}
+												</button>
+												<p className="text-center text-xs text-muted-foreground">
+													Gratuite, sans obligation d’achat.
+												</p>
+											</form>
+										) : (
+											<button
+												type="button"
+												onClick={() => goTo(active + 1)}
+												disabled={blocked}
+												className={actionClass}>
+												{active === 0
+													? 'Organiser mon retrait'
+													: 'Vérifier ma demande'}
+												<ArrowRight size={17} aria-hidden />
+											</button>
+										))}
+								</>
+							)}
+						</section>
+					</div>
+				</>
 			)}
 		</div>
 	);

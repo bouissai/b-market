@@ -14,6 +14,8 @@ const breadcrumbNameMap: { [key: string]: string } = {
 	admin: 'Tableau de bord',
 	article: 'Produits',
 	orders: 'Commandes',
+	rotisserie: 'Rôtisserie',
+	audience: 'Fréquentation',
 	category: 'Rayons',
 	users: 'Clients et comptes',
 	recipes: 'Recettes',

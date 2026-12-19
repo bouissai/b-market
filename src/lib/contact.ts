@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { mailHtml } from './mail-template';
 
 const singleLine = (max: number) =>
 	z
@@ -42,21 +43,33 @@ export const contactSchema = z.union([
 
 export function contactMail(data: z.infer<typeof contactSchema>) {
 	const quote = 'eventType' in data;
+	const details = [
+		data.name,
+		data.email,
+		data.phone,
+		...(quote
+			? [eventTypes[data.eventType], data.date, data.guests + ' convives']
+			: [data.subject]),
+	].filter((value): value is string => !!value);
 	return {
 		replyTo: data.email,
 		subject: quote
 			? 'B Market — Demande de devis'
 			: 'B Market — Demande de contact',
-		text: [
-			data.name,
-			data.email,
-			data.phone,
-			...(quote
-				? [eventTypes[data.eventType], data.date, data.guests + ' convives']
-				: [data.subject]),
-			'\n' + data.message,
-		]
-			.filter(Boolean)
-			.join('\n'),
+		text: [...details, '\n' + data.message].join('\n'),
+		html: mailHtml({
+			kicker: 'Message du site',
+			title: quote ? 'Demande de devis' : 'Demande de contact',
+			intro: 'Utilisez « Répondre » pour écrire directement au client.',
+			sections: [
+				{
+					label: quote
+						? 'Coordonnées et événement'
+						: 'Coordonnées et objet',
+					lines: details.map(text => ({ text })),
+				},
+				{ label: 'Message du client', lines: [{ text: data.message }] },
+			],
+		}),
 	};
 }

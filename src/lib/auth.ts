@@ -2,7 +2,8 @@ import NextAuth, { AuthError } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import { compare } from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
-import { signInSchema } from '@/types/user';
+import { needsLoginCode, signInSchema } from '@/types/user';
+import { LoginStep, verifyLoginCode } from '@/services/loginCode';
 import {
 	adminSessionSeconds,
 	customerSessionSeconds,
@@ -24,6 +25,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 	session: { strategy: 'jwt', maxAge: customerSessionSeconds },
 	logger: {
 		error(error) {
+			if (error instanceof LoginStep) return;
 			if (
 				error instanceof AuthError &&
 				error.cause?.err instanceof ExpiredSession
@@ -38,7 +40,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 	},
 	providers: [
 		Credentials({
-			credentials: { email: {}, password: {} },
+			credentials: { email: {}, password: {}, loginCode: {}, resend: {} },
 			authorize: async credentials => {
 				const parsed = signInSchema.safeParse(credentials);
 				if (!parsed.success) return null;
@@ -63,6 +65,14 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 					user.email.toLowerCase() !== email
 				)
 					return null;
+
+				if (needsLoginCode(password)) {
+					await verifyLoginCode(
+						user,
+						parsed.data.loginCode,
+						parsed.data.resend === 'yes',
+					);
+				}
 
 				const sid = newSecret();
 				const duration = user.isAdmin

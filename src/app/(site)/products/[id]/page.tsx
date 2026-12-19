@@ -61,7 +61,7 @@ export default async function ProductDetail({ params }: Props) {
 	const url = SITE_URL + productHref(a.id);
 	const recipes = await getRecipesForArticle(a.id);
 	return (
-		<article className="shop-width py-12 md:py-16">
+		<article className="shop-width py-5 md:py-12">
 			<StructuredData
 				data={breadcrumbs([
 					{ name: 'Nos produits', path: '/products' },
@@ -91,15 +91,20 @@ export default async function ProductDetail({ params }: Props) {
 					},
 				}}
 			/>
-			<Link className="shop-link mb-7" href={categoryHref(a.categoryName)}>
+			<Link
+				className="shop-link mb-4 md:mb-7"
+				href={categoryHref(a.categoryName)}>
 				<ArrowLeft size={18} />
 				Rayon {a.categoryName}
 			</Link>
-			<div className="grid md:grid-cols-2 gap-10 lg:gap-16">
+			<div className="grid md:grid-cols-2 gap-5 md:gap-10 lg:gap-16">
 				<ProductImage preload article={a} fallback={fallback} />
-				<div className="space-y-6 self-center">
-					<h1 className="shop-heading">{a.name}</h1>
-					<Price article={a} />
+				<div className="min-w-0 space-y-4 md:space-y-6 self-center">
+					<h1 className="shop-heading break-words">{a.name}</h1>
+					<div className="flex flex-wrap gap-3 items-center justify-between lg:justify-start lg:gap-8">
+						<Price article={a} />
+						<AddToCart article={a} />
+					</div>
 					{a.description && (
 						<p className="whitespace-pre-line leading-relaxed break-words">
 							{a.description}
@@ -117,7 +122,6 @@ export default async function ProductDetail({ params }: Props) {
 						</a>
 						.
 					</p>
-					<AddToCart article={a} />
 					<p className="text-sm text-muted-foreground">
 						Réservation en ligne après accord de la boutique, sans
 						obligation d’achat.{' '}

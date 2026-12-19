@@ -1,384 +1,286 @@
 'use client';
-
+import { useEffect, useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogHeader,
 	DialogTitle,
+	DialogDescription,
 } from '@/components/ui/dialog';
-import {
-	Form,
-	FormControl,
-	FormField,
-	FormItem,
-	FormLabel,
-	FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
+import { cleanUnit, parsePrice, priceText } from '@/lib/article-admin';
+import { rayonName } from '@/lib/rayons';
 import { extractPublicId } from '@/lib/helpers/extractPublicId';
 import { useArticleStore } from '@/store/useArticleStore';
 import { useCategoryStore } from '@/store/useCategoryStore';
 import { useImageStore } from '@/store/useImageStore';
-import type { ArticlePostDto, ArticlePutDto } from '@/types/article';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import * as z from 'zod';
+import type { ArticleGetDto } from '@/types/article';
 import { ArticleImage } from './article-image';
 
-const formSchema = z.object({
-	name: z.string().min(1, 'Le nom est requis'),
-	price: z.number().min(0, 'Le prix doit être positif'),
-	categoryName: z.string().min(1, 'La catégorie est requise'),
-	unit: z.string().min(1, "L'unité est requise"),
-	description: z.string().optional(),
-});
-
+const selectClass =
+	'min-h-11 w-full mt-1 border rounded-md bg-white px-2 text-base font-normal';
+const commonUnits = ['kg', 'pièce', '100g', '250g', '500g'];
 export function ArticleForm({
 	article,
+	onSaved,
 }: {
-	article: ArticlePostDto | ArticlePutDto | null;
+	article: ArticleGetDto | null;
+	onSaved: (message: string) => void;
 }) {
-	const { toast } = useToast();
-	const { categories, fetchCategories } = useCategoryStore();
+	const {
+		categories,
+		fetchCategories,
+		isLoading,
+		error: categoryError,
+	} = useCategoryStore();
 	const { updateArticle, addArticle, setSelectedArticle } = useArticleStore();
 	const { defaultImageUrl, deleteImage } = useImageStore();
-	const [isSubmitting, setIsSubmitting] = useState(false);
-	const [imageUrl, setImageUrl] = useState(article?.image || '');
-
-	// To manage uploading file if the form is submit or canceled
-	const [, setHasNewImage] = useState(false);
-	const [, setPreviousImageUrl] = useState(
-		article?.image || '',
+	const [busy, setBusy] = useState(false);
+	const [uploading, setUploading] = useState(false);
+	const [issue, setIssue] = useState('');
+	const [amount, setAmount] = useState(
+		article ? priceText(article.price) : '',
 	);
-	const [uploadedImageUrls, setUploadedImageUrls] = useState<string[]>([]);
-
-	const trackUploadedImage = (url: string) => {
-		setUploadedImageUrls(prev => [...prev, url]);
-	};
-
-	const form = useForm<z.infer<typeof formSchema>>({
-		resolver: zodResolver(formSchema),
-		defaultValues: article || {
-			name: '',
-			price: 0,
-			categoryName: '',
-			unit: '',
-			description: '',
-		},
-	});
-
+	const [category, setCategory] = useState(article?.categoryId || '');
+	const [image, setImage] = useState(article?.image || defaultImageUrl);
+	const [uploads, setUploads] = useState<string[]>([]);
+	const initial = cleanUnit(article?.unit || 'kg');
+	const [measure, setMeasure] = useState(
+		commonUnits.includes(initial) ? initial : 'other',
+	);
+	const [custom, setCustom] = useState(
+		commonUnits.includes(initial) ? '' : initial,
+	);
+	const price = parsePrice(amount);
+	const unit = measure === 'other' ? cleanUnit(custom) : measure;
 	useEffect(() => {
-		fetchCategories();
-
-		if (article && 'id' in article) {
-			// Réinitialise le formulaire
-			form.reset({
-				name: article.name,
-				price: article.price,
-				categoryName: article.categoryName,
-				unit: article.unit,
-				description: article.description,
-			});
-
-			setImageUrl(article.image || '');
-		} else {
-			// Valeurs par défaut si nouvel article
-			form.reset({
-				name: '',
-				price: 0,
-				categoryName: '',
-				unit: '',
-				description: '',
-			});
-
-			setImageUrl('');
+		void fetchCategories();
+	}, [fetchCategories]);
+	async function discardImages(urls: string[], kept?: string) {
+		for (const url of new Set(urls)) {
+			if (!url || url === kept) continue;
+			const id = extractPublicId(url, defaultImageUrl);
+			if (id) await deleteImage(id);
 		}
-	}, [article, fetchCategories, form]);
-
-	const handleSubmit = async (values: z.infer<typeof formSchema>) => {
-		setIsSubmitting(true);
-
-		try {
-			const isUpdate: boolean | null =
-				article && 'id' in article ? !!article.id : null;
-			let articleData: ArticlePostDto | ArticlePutDto;
-			if (isUpdate && article && 'id' in article) {
-				articleData = {
-					id: article.id,
-					name: values.name,
-					unit: values.unit,
-					price: values.price,
-					image: imageUrl,
-					description: values.description ?? '',
-					categoryName: values.categoryName,
-				};
-
-				try {
-					await updateArticle(articleData);
-				} catch (error) {
-					console.error(
-						"Erreur lors de la modification de l'article:",
-						error,
-					);
-					toast({
-						title: 'Erreur',
-						description:
-							'Une erreur est survenue lors de la modification',
-						variant: 'destructive',
-					});
-				}
-			} else {
-				// Envoi d’un ArticlePostDto
-				const selectedCategory = categories.find(
-					cat => cat.name === values.categoryName,
-				);
-				articleData = {
-					name: values.name,
-					unit: values.unit,
-					price: values.price,
-					image: imageUrl,
-					description: values.description ?? '',
-					categoryId: selectedCategory?.id ?? '',
-				};
-
-				try {
-					await addArticle(articleData);
-				} catch (error) {
-					console.error("Erreur lors de l'ajout de l'article:", error);
-					toast({
-						title: 'Erreur',
-						description: "Une erreur est survenue lors de l'ajout",
-						variant: 'destructive',
-					});
-				}
-			}
-
-			setSelectedArticle(null, null);
-
-			// Supprimer les images intermédiaires (sauf imageUrl et default)
-			const urlsToDelete = uploadedImageUrls.filter(
-				url => url !== imageUrl && url !== defaultImageUrl,
-			);
-			for (const url of urlsToDelete) {
-				const publicId = extractPublicId(url, defaultImageUrl);
-				if (publicId) await deleteImage(publicId);
-			}
-
-			// Supprimer l'ancienne image si elle est différente de la nouvelle
-			if (
-				isUpdate &&
-				article &&
-				article.image !== imageUrl &&
-				article.image !== defaultImageUrl
-			) {
-				const publicId = extractPublicId(article.image, defaultImageUrl);
-				if (publicId) await deleteImage(publicId);
-			}
-		} catch (error) {
-			console.error("Erreur lors de la sauvegarde de l'article:", error);
-			toast({
-				title: 'Erreur',
-				description: 'Une erreur est survenue lors de la sauvegarde',
-				variant: 'destructive',
-			});
-		} finally {
-			setIsSubmitting(false);
-		}
-	};
-
-	async function handleCancel() {
-		// Supprimer toutes les images uploadées sauf image d'origine
-		const urlsToDelete = uploadedImageUrls.filter(
-			url => url !== article?.image && url !== defaultImageUrl,
-		);
-
-		for (const url of urlsToDelete) {
-			const publicId = extractPublicId(url, defaultImageUrl);
-			if (publicId) await deleteImage(publicId);
-		}
-		// Supprimer la dernière image si elle n'était pas l'image d'origine
-		// et si elle n’a pas déjà été supprimée ci-dessus
-		if (
-			imageUrl !== article?.image &&
-			imageUrl !== defaultImageUrl &&
-			!urlsToDelete.includes(imageUrl) // ✅ évite double suppression
-		) {
-			const publicId = extractPublicId(imageUrl, defaultImageUrl);
-			if (publicId) await deleteImage(publicId);
-		}
-
-		setSelectedArticle(null, null);
 	}
-
+	function close(remove = false) {
+		if (busy) return;
+		setSelectedArticle(remove ? article : null, remove ? 'delete' : null);
+		void discardImages(uploads, article?.image);
+	}
+	async function save(form: HTMLFormElement) {
+		if (busy || uploading) return;
+		const fields = new FormData(form);
+		const name = String(fields.get('name') || '').trim();
+		const description = String(fields.get('description') || '').trim();
+		const rayon = categories.find(c => c.id === category);
+		if (!name || !unit || !rayon) {
+			setIssue('Vérifiez le nom du produit, le rayon et l’unité.');
+			return;
+		}
+		if (!price) {
+			setIssue('Le prix doit être positif, avec deux décimales au maximum.');
+			return;
+		}
+		setBusy(true);
+		setIssue('');
+		const data = { name, description, price, image, unit };
+		const result = article
+			? await updateArticle({
+					...data,
+					id: article.id,
+					categoryName: rayon.name,
+					expectedVersion: article.version,
+				})
+			: await addArticle({ ...data, categoryId: rayon.id });
+		if (!result) {
+			setIssue(
+				useArticleStore.getState().error ||
+					'Enregistrement interrompu. Veuillez réessayer.',
+			);
+			setBusy(false);
+			return;
+		}
+		setSelectedArticle(null, null);
+		onSaved(result.name + (article ? ' a été modifié.' : ' a été ajouté.'));
+		void discardImages([...uploads, article?.image || ''], image);
+	}
 	return (
-		<Dialog open onOpenChange={handleCancel}>
-			<DialogContent className="sm:max-w-md max-h-[92dvh] overflow-y-auto">
-				<DialogHeader>
+		<Dialog
+			open
+			onOpenChange={open => {
+				if (!open) close();
+			}}>
+			<DialogContent className="p-0 gap-0 max-h-[94dvh] grid-rows-[auto_minmax(0,1fr)] overflow-hidden sm:max-w-xl">
+				<DialogHeader className="text-left border-b px-4 py-4 pr-11">
 					<DialogTitle>
-						{article ? "Modifier l'article" : 'Ajouter un article'}
+						{article ? 'Modifier la fiche' : 'Nouveau produit'}
 					</DialogTitle>
-					<DialogDescription>
-						Remplissez les informations pour{' '}
-						{article ? 'modifier' : 'ajouter'} cet article
+					<DialogDescription className="text-stone-700">
+						Les modifications seront visibles dans le catalogue.
 					</DialogDescription>
 				</DialogHeader>
-				<Form {...form}>
-					<form
-						onSubmit={form.handleSubmit(handleSubmit)}
-						className="space-y-4">
-						<FormField
-							control={form.control}
-							name="name"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Nom</FormLabel>
-									<FormControl>
-										<Input
-											placeholder="Nom de l'article"
-											{...field}
-										/>
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-
-						<FormField
-							control={form.control}
-							name="description"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Description et informations alimentaires</FormLabel>
-									<FormControl>
-										<Textarea
-											placeholder="Indiquez les ingrédients, les ALLERGÈNES, l’origine, la conservation et le conditionnement selon le produit et le lot." rows={4}
-											{...field}
-											value={field.value || ''}
-										/>
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-						<FormField
-							control={form.control}
-							name="price"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Prix</FormLabel>
-									<FormControl>
-										<Input
-											type="number"
-											placeholder="Prix"
-											step="0.01"
-											min="0"
-											{...field}
-											value={field.value === 0 ? '' : field.value}
-											onChange={e => {
-												const value = e.target.value;
-												const parsedValue =
-													Number.parseFloat(value);
-												field.onChange(
-													value === '' || isNaN(parsedValue)
-														? 0
-														: parsedValue,
-												);
-											}}
-										/>
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-						<FormField
-							control={form.control}
-							name="categoryName"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Catégorie</FormLabel>
-									<FormControl>
-										<Select
-											onValueChange={field.onChange}
-											defaultValue={field.value}
-											value={field.value}>
-											<SelectTrigger>
-												<SelectValue placeholder="Sélectionnez une catégorie" />
-											</SelectTrigger>
-											<SelectContent>
-												<SelectGroup>
-													{categories.map(category => (
-														<SelectItem
-															key={category.id}
-															value={category.name}>
-															{category.name}
-														</SelectItem>
-													))}
-												</SelectGroup>
-											</SelectContent>
-										</Select>
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-						<FormField
-							control={form.control}
-							name="unit"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Unité</FormLabel>
-									<FormControl>
-										<Input placeholder="Unité" {...field} />
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-
-						{/* Composant de gestion d'image */}
-
-						<ArticleImage
-							imageUrl={imageUrl}
-							setImageUrl={url => {
-								if (url !== article?.image) {
-									setHasNewImage(true);
-								}
-								setPreviousImageUrl(imageUrl);
-								setImageUrl(url);
-							}}
-							onUploadSuccess={trackUploadedImage} // ✅ nouvelle prop à ajouter
-						/>
-
-						<div className="flex justify-end space-x-2 pt-2">
+				<form
+					className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto]"
+					onSubmit={e => {
+						e.preventDefault();
+						void save(e.currentTarget);
+					}}>
+					<fieldset
+						disabled={busy}
+						className="overflow-y-auto overscroll-contain p-4 min-w-0 space-y-4 font-bold text-sm">
+						<label className="block">
+							Nom du produit
+							<Input
+								className="mt-1 h-11 bg-white font-normal"
+								required
+								maxLength={160}
+								name="name"
+								defaultValue={article?.name}
+								placeholder="Ex. Paleron de bœuf"
+							/>
+						</label>
+						<label className="block">
+							Rayon
+							<select
+								required
+								className={selectClass}
+								value={category}
+								onChange={e => setCategory(e.target.value)}>
+								<option value="">
+									{isLoading ? 'Chargement…' : 'Choisir un rayon'}
+								</option>
+								{categories.map(c => (
+									<option key={c.id} value={c.id}>
+										{rayonName(c.name)}
+									</option>
+								))}
+							</select>
+						</label>
+						{categoryError && (
+							<button
+								type="button"
+								className="text-red-800 underline"
+								onClick={() => fetchCategories()}>
+								Recharger les rayons
+							</button>
+						)}
+						<div className="grid grid-cols-2 gap-3">
+							<label>
+								Prix TTC en €
+								<Input
+									className="mt-1 h-11 bg-white font-bold tabular-nums"
+									required
+									inputMode="decimal"
+									placeholder="0,00"
+									value={amount}
+									onChange={e => setAmount(e.target.value)}
+								/>
+							</label>
+							<label>
+								Unité de vente
+								<select
+									className={selectClass}
+									value={measure}
+									onChange={e => setMeasure(e.target.value)}>
+									{commonUnits.map(u => (
+										<option key={u} value={u}>
+											{u}
+										</option>
+									))}
+									<option value="other">Autre</option>
+								</select>
+							</label>
+						</div>
+						{measure === 'other' && (
+							<label className="block">
+								Conditionnement
+								<Input
+									required
+									maxLength={40}
+									className="mt-1 h-11 bg-white font-normal"
+									placeholder="Ex. 150 g"
+									value={custom}
+									onChange={e => setCustom(e.target.value)}
+								/>
+							</label>
+						)}
+						<p className="font-normal text-stone-600">
+							{unit === 'kg'
+								? 'Au kilo, les clients choisissent leur poids par tranches de 250 g.'
+								: 'Les pièces et les sachets se réservent en quantités entières.'}
+						</p>
+						<label className="block">
+							Description et informations alimentaires
+							<Textarea
+								name="description"
+								rows={3}
+								className="mt-1 text-base font-normal bg-white"
+								maxLength={5000}
+								defaultValue={article?.description}
+								placeholder="Ingrédients, ALLERGÈNES, origine, conservation et conditionnement selon le produit et le lot."
+							/>
+						</label>
+						<details className="border-y font-normal">
+							<summary className="cursor-pointer py-3 font-semibold">
+								{image === defaultImageUrl
+									? 'Ajouter une photo'
+									: 'Modifier la photo'}
+							</summary>
+							<div className="pb-3">
+								<ArticleImage
+									imageUrl={image}
+									setImageUrl={setImage}
+									onUploadSuccess={url =>
+										setUploads(list => [...list, url])
+									}
+									onUploading={setUploading}
+								/>
+							</div>
+						</details>
+						{article && (
+							<button
+								type="button"
+								className="flex items-center gap-2 min-h-11 text-red-800"
+								onClick={() => close(true)}>
+								<Trash2 aria-hidden className="size-4" /> Supprimer ce
+								produit
+							</button>
+						)}
+					</fieldset>
+					<div className="border-t py-3 px-4">
+						{issue && (
+							<p role="alert" className="text-sm text-red-800 mb-3">
+								{issue}
+							</p>
+						)}
+						<div className="flex flex-wrap gap-2 justify-end">
 							<Button
 								variant="outline"
 								type="button"
-								onClick={handleCancel}>
+								className="min-h-11"
+								disabled={busy}
+								onClick={() => close()}>
 								Annuler
 							</Button>
-							<Button type="submit" disabled={isSubmitting}>
-								{isSubmitting
-									? 'Enregistrement...'
+							<Button
+								disabled={
+									busy || uploading || isLoading || !!categoryError
+								}
+								className="min-h-11"
+								type="submit">
+								{busy
+									? 'Enregistrement…'
 									: article
-										? 'Modifier'
-										: 'Ajouter'}
+										? 'Enregistrer'
+										: 'Publier'}
 							</Button>
 						</div>
-					</form>
-				</Form>
+					</div>
+				</form>
 			</DialogContent>
 		</Dialog>
 	);

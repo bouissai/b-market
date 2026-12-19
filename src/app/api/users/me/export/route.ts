@@ -22,6 +22,19 @@ export async function GET() {
 						},
 					},
 				},
+				roastBookings: {
+					select: {
+						day: true,
+						channel: true,
+						qty: true,
+						priceCents: true,
+						pickup: true,
+						state: true,
+						name: true,
+						phone: true,
+						createdAt: true,
+					},
+				},
 				orders: {
 					orderBy: { createdAt: 'desc' },
 					select: {

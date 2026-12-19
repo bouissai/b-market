@@ -1,6 +1,6 @@
 // Ce numéro est aussi vérifié par l’API à l’envoi d’une demande de réservation.
-export const CGV_DATE = '2026-12-18';
-export const CGV_VERSION = CGV_DATE + '-2';
+export const CGV_DATE = '2026-12-19';
+export const CGV_VERSION = CGV_DATE;
 
 // Adresse du prestataire du VPS, distincte de l'emplacement du serveur.
 const ionos = {

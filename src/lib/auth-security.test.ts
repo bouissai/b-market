@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	accountPhone,
+	needsLoginCode,
 	passwordChangeSchema,
 	profileSchema,
 	registrationSchema,
@@ -133,7 +134,7 @@ test('password setup requires the complete link token and rejects bcrypt truncat
 		verificationSchema.safeParse({ token: digest(token), password }).success,
 		false,
 	);
-	for (const value of ['court', 'é'.repeat(37)]) {
+	for (const value of ['test', 'é'.repeat(37), 'abcd\0e', '     ', '😃😃😃']) {
 		assert.equal(
 			verificationSchema.safeParse({ token, password: value }).success,
 			false,
@@ -144,5 +145,29 @@ test('password setup requires the complete link token and rejects bcrypt truncat
 		signInSchema.safeParse({ email: account.email, password: 'ancien-mdp' })
 			.success,
 		true,
+	);
+});
+
+test('Un mot de passe client court requiert un code, sans réduire le minimum administrateur', () => {
+	const token = newSecret();
+	const password = 'court';
+	assert.ok(verificationSchema.safeParse({ token, password }).success);
+	assert.ok(
+		passwordChangeSchema.safeParse({ currentPassword: 'ancien', password })
+			.success,
+	);
+	assert.ok(needsLoginCode(password));
+	assert.ok(needsLoginCode('x'.repeat(14)));
+	assert.ok(needsLoginCode('😃'.repeat(8)));
+	assert.ok(!needsLoginCode('x'.repeat(15)));
+	const input = { email: account.email, password };
+	assert.ok(
+		signInSchema.safeParse({ ...input, loginCode: '00123456' }).success,
+	);
+	for (const loginCode of ['000', '123456789', 'abcdefgh', '1234567 '])
+		assert.ok(!signInSchema.safeParse({ ...input, loginCode }).success);
+	assert.ok(
+		!signInSchema.safeParse({ ...input, password: 'court\0court\0court' })
+			.success,
 	);
 });

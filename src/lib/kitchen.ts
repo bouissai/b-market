@@ -168,6 +168,25 @@ export function scaleIngredient(label: string, ratio: number) {
 	return (amount(n) + ' ' + unit).trim();
 }
 
+function hasShopItem(line: RecipeIngredientDto) {
+	return Boolean(
+		line.available &&
+			line.article &&
+			line.cartQuantity &&
+			line.cartQuantity > 0,
+	);
+}
+
+export function remainingIngredients(
+	ingredients: RecipeIngredientDto[],
+	selectedIds: string[],
+) {
+	const selected = new Set(selectedIds);
+	return ingredients.filter(
+		i => !hasShopItem(i) || !selected.has(i.article!.id),
+	);
+}
+
 export interface Pack {
 	article: ArticleGetDto;
 	quantity: number;
@@ -180,7 +199,7 @@ export function shoppingList(
 	const found = new Map<string, Pack>();
 	for (const line of ingredients) {
 		const a = line.article;
-		if (!a || !line.cartQuantity || !line.available) continue;
+		if (!a || !line.cartQuantity || !hasShopItem(line)) continue;
 		const unit = gramsSimple(a.unit);
 		const packs = weightInPacks(line.displayQuantity, a.unit);
 		// Les quantités de recette sont indicatives. Additionner les besoins avant
@@ -196,9 +215,8 @@ export function shoppingList(
 			needs: [],
 		};
 		pack.quantity += quantity;
-		pack.needs.push(
-			scaleIngredient(line.displayQuantity, ratio) + ' · ' + line.name,
-		);
+		const need = scaleIngredient(line.displayQuantity, ratio);
+		pack.needs.push(a.name === line.name ? need : need + ' · ' + line.name);
 		found.set(a.id, pack);
 	}
 	return Array.from(found.values(), p => {

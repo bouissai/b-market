@@ -5,14 +5,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { signUpSchema } from '@/types/user';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AccountPrivacyNotice } from './privacy-notice';
 import { accountRequest } from './account-request';
+import { AccessError, MailRequested } from './feedback';
 
 export default function SignUp({ fromCart = false }: { fromCart?: boolean }) {
 	const [phone, setPhone] = useState('');
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState('');
+	const [requested, setRequested] = useState('');
+	const address = useRef<HTMLInputElement>(null);
 
 	async function submit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -33,88 +36,103 @@ export default function SignUp({ fromCart = false }: { fromCart?: boolean }) {
 			phone,
 		});
 		setBusy(false);
-		setMessage(response.message);
-		if (response.ok) {
-			form.reset();
-			setPhone('');
-		}
+		if (response.ok) setRequested(email);
+		else setMessage(response.message);
 	}
 
 	return (
-		<form method="post" onSubmit={submit} className="space-y-5 pt-4">
-			<p className="text-sm leading-relaxed text-foreground/80">
-				Vous choisirez votre mot de passe en suivant le lien envoyé par
-				e-mail.{' '}
-				{fromCart &&
-					'Ouvrez ce lien dans ce navigateur pour retrouver votre panier.'}
-			</p>
-			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<div className="space-y-2">
-					<Label htmlFor="firstname">Prénom</Label>
-					<Input
-						className="h-11"
-						id="firstname"
-						name="firstname"
-						autoComplete="given-name"
-						maxLength={80}
-						required
-					/>
-				</div>
-				<div className="space-y-2">
-					<Label htmlFor="lastname">Nom</Label>
-					<Input
-						className="h-11"
-						id="lastname"
-						name="lastname"
-						autoComplete="family-name"
-						maxLength={80}
-						required
-					/>
-				</div>
-			</div>
-			<div className="space-y-2">
-				<Label htmlFor="email">Adresse e-mail</Label>
-				<Input
-					className="h-11"
-					id="email"
-					name="email"
-					type="email"
-					autoComplete="email"
-					required
-					maxLength={254}
+		<>
+			{requested && (
+				<MailRequested
+					registration
+					email={requested}
+					fromCart={fromCart}
+					onBack={() => {
+						setRequested('');
+						requestAnimationFrame(() => address.current?.focus());
+					}}
 				/>
-			</div>
-			<div className="space-y-2">
-				<Label htmlFor="confirmEmail">Confirmer l’adresse e-mail</Label>
-				<Input
-					className="h-11"
-					id="confirmEmail"
-					name="confirmEmail"
-					type="email"
-					required
-					maxLength={254}
-				/>
-			</div>
-			<div className="space-y-2">
-				<Label htmlFor="phone">Téléphone (facultatif)</Label>
-				<PhoneInput
-					id="phone"
-					value={phone}
-					onChange={setPhone}
-					international={false}
-					defaultCountry="FR"
-					autoComplete="tel"
-				/>
-			</div>
-			<AccountPrivacyNotice />
-			{message && (
-				<p role="status" className="text-sm font-semibold">
-					{message}
-				</p>
 			)}
-			<Button className="w-full min-h-11" type="submit" disabled={busy}>
-				{busy ? 'Envoi en cours…' : 'Recevoir mon lien d’inscription'}
-			</Button>
-		</form>
+			<form
+				method="post"
+				onSubmit={submit}
+				hidden={!!requested}
+				className="space-y-4 pt-3">
+				<p className="text-sm leading-relaxed text-foreground/80">
+					Vous choisirez votre mot de passe en suivant le lien envoyé par
+					e-mail.{' '}
+					{fromCart &&
+						'Ouvrez ce lien dans ce navigateur pour retrouver votre panier.'}
+				</p>
+				<div className="grid grid-cols-2 gap-3">
+					<div className="space-y-2">
+						<Label htmlFor="firstname">Prénom</Label>
+						<Input
+							className="h-11"
+							id="firstname"
+							name="firstname"
+							autoComplete="given-name"
+							maxLength={80}
+							required
+						/>
+					</div>
+					<div className="space-y-2">
+						<Label htmlFor="lastname">Nom</Label>
+						<Input
+							className="h-11"
+							id="lastname"
+							name="lastname"
+							autoComplete="family-name"
+							maxLength={80}
+							required
+						/>
+					</div>
+				</div>
+				<div className="space-y-2">
+					<Label htmlFor="email">Adresse e-mail</Label>
+					<Input
+						className="h-11"
+						id="email"
+						ref={address}
+						name="email"
+						type="email"
+						autoComplete="email"
+						required
+						maxLength={254}
+					/>
+				</div>
+				<div className="space-y-2">
+					<Label htmlFor="confirmEmail">Confirmer l’adresse e-mail</Label>
+					<Input
+						className="h-11"
+						id="confirmEmail"
+						name="confirmEmail"
+						type="email"
+						required
+						maxLength={254}
+					/>
+				</div>
+				<div className="space-y-2">
+					<Label htmlFor="phone">Téléphone (facultatif)</Label>
+					<PhoneInput
+						id="phone"
+						value={phone}
+						onChange={setPhone}
+						international={false}
+						defaultCountry="FR"
+						autoComplete="tel"
+					/>
+				</div>
+				<AccountPrivacyNotice />
+				{message && <AccessError message={message} />}
+				<Button
+					className="w-full min-h-11 whitespace-normal"
+					variant="accent"
+					type="submit"
+					disabled={busy}>
+					{busy ? 'Envoi en cours…' : 'Recevoir mon lien d’inscription'}
+				</Button>
+			</form>
+		</>
 	);
 }

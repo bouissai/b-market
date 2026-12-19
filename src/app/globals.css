@@ -202,7 +202,7 @@ html {
 .shop-menu {
 	display: flex;
 	align-items: center;
-	gap: clamp(24px, 2.8vw, 46px);
+	gap: clamp(14px, 1.65vw, 34px);
 	font-weight: 600;
 	font-size: 15px;
 }
@@ -423,6 +423,18 @@ footer a:hover {
 	margin: 24px 0 15px;
 }
 
+@media (min-width: 1024px) and (max-width: 1199px) {
+	.shop-header .shop-width {
+		width: 95%;
+	}
+	.shop-header .shop-logo {
+		width: 162px;
+	}
+	.shop-menu {
+		font-size: 14px;
+		white-space: nowrap;
+	}
+}
 @media (max-width: 1023px) {
 	.shop-header > div {
 		height: 72px;

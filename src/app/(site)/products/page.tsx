@@ -122,7 +122,7 @@ export default async function ProductsPage({ searchParams }: Props) {
 	const pages = Math.ceil(total / perPage);
 	if (page > 1 && page > pages) notFound();
 	return (
-		<section className="shop-width pt-12 pb-20">
+		<section className="shop-width pt-6 sm:pt-12 pb-20">
 			{!q && (
 				<StructuredData
 					data={breadcrumbs([
@@ -190,9 +190,8 @@ export default async function ProductsPage({ searchParams }: Props) {
 					</Link>
 				</div>
 			)}
-			<p className="mt-5 text-muted-foreground max-w-3xl">
-				Choisissez le poids souhaité par tranches de 250 g. Les prix TTC
-				sont indicatifs et varient selon les saisons et les arrivages. Le
+			<p className="mt-4 text-sm sm:text-base text-muted-foreground max-w-3xl">
+				Prix TTC indicatifs. Au kilo, choisissez par tranches de 250 g. Le
 				tarif du jour et la pesée en boutique déterminent le total.{' '}
 				<Link className="underline" href="/faq#retrait">
 					Qui peut réserver en ligne ?
@@ -200,14 +199,14 @@ export default async function ProductsPage({ searchParams }: Props) {
 			</p>
 			<nav
 				aria-label="Rayons"
-				className="flex flex-wrap items-center gap-2 my-8">
+				className="flex flex-wrap items-center gap-2 my-5 sm:my-8">
 				{['', ...categories.map(c => c.name)].map(name => (
 					<Link
 						key={name}
 						href={categoryHref(name, 1, q)}
 						aria-current={name === category ? 'page' : undefined}
 						className={
-							'rounded-md text-sm font-bold px-4 py-3 ' +
+							'rounded-md text-sm font-bold px-3 py-2.5 sm:px-4 sm:py-3 ' +
 							(name === category
 								? 'bg-accent text-accent-foreground'
 								: 'bg-secondary hover:text-accent')
@@ -233,7 +232,7 @@ export default async function ProductsPage({ searchParams }: Props) {
 					.
 				</p>
 			)}
-			<div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+			<div className="grid gap-x-6 sm:gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 				{articles.map((item, index) => {
 					const group = categories.find(c => c.id === item.categoryId);
 					return (

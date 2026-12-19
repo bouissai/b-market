@@ -1,6 +1,5 @@
 import { toast } from '@/hooks/use-toast';
 import type {
-	ArticleDeleteDto,
 	ArticleGetDto,
 	ArticlePostDto,
 	ArticlePutDto,
@@ -11,7 +10,7 @@ import { extractPublicId } from '@/lib/helpers/extractPublicId';
 
 type ArticleStore = {
 	articles: ArticleGetDto[];
-	selectedArticle: ArticlePutDto | ArticlePostDto | ArticleDeleteDto | null;
+	selectedArticle: ArticleGetDto | null;
 	mode: 'new' | 'edit' | 'delete' | null;
 	isLoading: boolean;
 	error: string | null;
@@ -26,7 +25,7 @@ type ArticleStore = {
 		updatedArticle: ArticlePutDto,
 	) => Promise<ArticleGetDto | null>;
 	setSelectedArticle: (
-		article: ArticlePutDto | ArticlePostDto | ArticleDeleteDto | null,
+		article: ArticleGetDto | null,
 		mode: null | 'edit' | 'delete' | 'new',
 	) => void;
 	deleteArticle: () => Promise<boolean>;
@@ -77,18 +76,13 @@ export const useArticleStore = create<ArticleStore>((set, get) => ({
 	},
 
 	setSelectedArticle: (
-		article: ArticlePutDto | ArticlePostDto | ArticleDeleteDto | null,
+		article: ArticleGetDto | null,
 		mode: null | 'edit' | 'delete' | 'new',
 	) => {
-		if (mode === 'delete' && article) {
-			const { id, name, image } = article as ArticleDeleteDto;
-			set({ selectedArticle: { id, name, image }, mode });
-		} else {
-			set({ selectedArticle: article, mode });
-		}
+		set({ selectedArticle: article, mode, ...(mode ? { error: null } : {}) });
 	},
 	addArticle: async (articleData: ArticlePostDto) => {
-		set({ isLoading: true, error: null });
+		set({ error: null });
 
 		try {
 			const response = await fetch('/api/article', {
@@ -106,6 +100,7 @@ export const useArticleStore = create<ArticleStore>((set, get) => ({
 
 			set(state => ({
 				articles: [...state.articles, newArticle],
+				totalArticles: state.totalArticles + 1,
 				isLoading: false,
 			}));
 
@@ -124,21 +119,12 @@ export const useArticleStore = create<ArticleStore>((set, get) => ({
 				isLoading: false,
 			});
 
-			toast({
-				title: 'Erreur',
-				description:
-					error instanceof Error
-						? error.message
-						: 'Une erreur est survenue',
-				variant: 'destructive',
-			});
-
 			return null;
 		}
 	},
 
 	updateArticle: async (articleData: ArticlePutDto) => {
-		set({ isLoading: true, error: null });
+		set({ error: null });
 
 		try {
 			const response = await fetch(`/api/article/${articleData.id}`, {
@@ -176,22 +162,13 @@ export const useArticleStore = create<ArticleStore>((set, get) => ({
 				isLoading: false,
 			});
 
-			toast({
-				title: 'Erreur',
-				description:
-					error instanceof Error
-						? error.message
-						: 'Une erreur est survenue',
-				variant: 'destructive',
-			});
-
 			return null;
 		}
 	},
 
 	deleteArticle: async () => {
 		const { selectedArticle } = get();
-		if (!selectedArticle || !('id' in selectedArticle)) return false;
+		if (!selectedArticle) return false;
 
 		const { deleteImage, defaultImageUrl } = useImageStore.getState();
 		const publicId = extractPublicId(selectedArticle.image, defaultImageUrl);
@@ -215,6 +192,7 @@ export const useArticleStore = create<ArticleStore>((set, get) => ({
 
 			set(state => ({
 				articles: state.articles.filter(a => a.id !== selectedArticle.id),
+				totalArticles: Math.max(state.totalArticles - 1, 0),
 				selectedArticle: null,
 			}));
 			// Supprimer l'image de Cloudinary si elle existe

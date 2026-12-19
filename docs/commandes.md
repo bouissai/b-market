@@ -1,5 +1,21 @@
 # Traiter une réservation au comptoir
 
+## Les poulets rôtis du jour
+
+1. Dans [Rôtisserie](https://bmarket.fr/admin/rotisserie), sélectionnez **Ouvrir le service**. Comptez tous les poulets du jour et vérifiez le prix et l’heure du premier retrait. Le site et l’[écran vitrine](https://bmarket.fr/rotisserie/affichage) affichent le nombre disponible. La réservation en ligne reste fermée tant que vous ne cochez pas la case. Le stock repart de zéro à minuit, heure de Paris.
+2. Pour un appel ou un retrait différé, choisissez **Réserver pour plus tard**, puis **Téléphone** ou **Comptoir**. Notez le nom, l’heure et la quantité. Vous pouvez ajouter un téléphone. Le disponible baisse dès l’enregistrement.
+3. Pour un client de passage qui repart avec un poulet sans avoir réservé, utilisez **Vente directe**. Pour une réservation existante, utilisez **Remettre** sur sa ligne. Cette opération comptabilise le retrait sans déduire deux fois le poulet.
+4. Si le client se désiste, utilisez **Annuler** uniquement si le poulet peut être remis en vente. Pour corriger une vente directe saisie en double, ouvrez **Ventes, retraits et annulations**. Pour une nouvelle cuisson, ajustez le total **cumulé** de la journée. Il doit couvrir toutes les réservations et remises.
+5. Pour l’affichage en magasin, ouvrez **Écran vitrine** sur un appareil dédié sans session administrateur. Sélectionnez le bouton de plein écran. En cas de coupure, vérifiez le stock au comptoir et rapprochez les ventes avant de reprendre.
+
+Exemple avec 14 poulets, dont deux réservés par téléphone et un vendu directement. Il reste 11 disponibles. Quand le client vient chercher les deux, il en reste toujours 11.
+
+**Option en ligne** — Chaque jour, la boutique peut ouvrir le service aux clients autorisés avec une limite par compte. Une réservation valide est immédiatement déduite. Elle est distincte du panier et des commandes classiques. À la fin de la cuisson, sélectionnez **Cuisson terminée** pour prévenir les clients du site. La boutique doit contacter directement les clients du téléphone et du comptoir. Une fois la cuisson déclarée terminée, les nouvelles confirmations indiquent que les poulets sont prêts. Cette indication vaut pour le service du jour entier.
+
+## Lire les statistiques du site
+
+Ouvrez [Fréquentation](https://bmarket.fr/admin/audience) et choisissez 7, 30 ou 90 jours. Le compteur estime les visiteurs par réseau et par jour. Il ne faut pas additionner ces chiffres pour compter des personnes uniques sur le mois. Les pages du compte et de la boutique administrative ne sont pas suivies. Un visiteur qui refuse le comptage n’apparaît pas dans les totaux.
+
 ## Autoriser un habitué à réserver
 
 Tout le monde peut consulter le catalogue et estimer son panier. Les réservations en ligne sont désactivées par défaut, y compris pour les comptes existants.

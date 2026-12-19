@@ -14,7 +14,7 @@ export default function VerifyEmail() {
 	}, []);
 
 	return (
-		<div className="mx-auto max-w-lg space-y-6 px-5 py-20">
+		<div className="mx-auto max-w-lg space-y-6 px-5 py-8 sm:py-14">
 			<h1 className="text-3xl font-semibold">Choisir mon mot de passe</h1>
 			{token === null ? (
 				<p>Chargement…</p>

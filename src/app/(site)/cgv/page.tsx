@@ -28,7 +28,7 @@ export default function ConditionsPage() {
 			title={title}
 			intro="La réservation est gratuite et sans obligation d’achat. Vous décidez sur place des produits que vous achetez et vous réglez en boutique.">
 			<p className="text-sm">
-				Version du <time dateTime={CGV_DATE}>{version}</time> · 2ᵉ édition
+				Version du <time dateTime={CGV_DATE}>{version}</time>
 			</p>
 			<section>
 				<h2>La boutique</h2>
@@ -97,6 +97,26 @@ export default function ConditionsPage() {
 					Pour modifier votre sélection ou annuler après confirmation,
 					contactez la boutique. Vous restez libre de renoncer à l’achat
 					sans frais jusqu’à la vente en magasin.
+				</p>
+			</section>
+			<section>
+				<h2>Poulets rôtis du jour</h2>
+				<p>
+					La <Link href="/rotisserie">rôtisserie</Link> se réserve
+					séparément pour le jour même. Les ventes et les réservations en
+					boutique, par téléphone et en ligne partagent le même stock. Le
+					site affiche la quantité disponible au dernier relevé. La
+					boutique indique l’heure du premier retrait et la limite par
+					compte. Lorsque la boutique ouvre la réservation en ligne,
+					celle-ci est confirmée dès son enregistrement, dans la limite du
+					stock restant. Vous recevez une confirmation et un avis de fin de
+					cuisson par e-mail.
+				</p>
+				<p>
+					Retrouvez votre réservation sur la page Rôtisserie. Si vous ne
+					pouvez pas venir, annulez-la sur cette page avant retrait ou
+					appelez la boutique. La réservation reste sans obligation
+					d’achat. Le prix indiqué est une estimation par pièce.
 				</p>
 			</section>
 			<section>

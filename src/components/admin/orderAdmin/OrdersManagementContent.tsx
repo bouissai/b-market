@@ -31,6 +31,9 @@ export default function OrdersManagementContent() {
 	const [open, setOpen] = useState(status === 'new');
 	const { refresh, disconnected, lastCheck, pulse } = useLiveOrders();
 	const { data, failed } = useOrderQueue(key, q, page);
+	const visibleQueues = queueKeys.filter(
+		k => k !== 'issues' || key === 'issues' || pulse?.issues,
+	);
 	function changeQueue(next: OrderQueue) {
 		setPage(1);
 		void setStatus(next);
@@ -65,8 +68,8 @@ export default function OrdersManagementContent() {
 		}
 	}
 	return (
-		<div className="px-4 sm:px-7 lg:px-9 py-7 max-w-[1550px] w-full mx-auto">
-			<header className="flex justify-between gap-4 flex-wrap items-end">
+		<div className="px-4 sm:px-7 lg:px-9 py-5 sm:py-7 max-w-[1550px] w-full mx-auto">
+			<header className="flex justify-between gap-2 sm:gap-4 flex-wrap items-start sm:items-end">
 				<div>
 					<h1 className="text-3xl tracking-tight font-extrabold">
 						Commandes
@@ -101,9 +104,12 @@ export default function OrdersManagementContent() {
 				</div>
 				<Dialog open={open} onOpenChange={changeDialog}>
 					<DialogTrigger asChild>
-						<Button className="min-h-11">
-							<Plus />
-							Nouvelle commande
+						<Button
+							className="min-h-11 px-3"
+							aria-label="Nouvelle commande">
+							<Plus aria-hidden />
+							<span className="sm:hidden">Ajouter</span>
+							<span className="hidden sm:inline">Nouvelle commande</span>
 						</Button>
 					</DialogTrigger>
 					<DialogContent className="sm:max-w-[625px] max-h-[92dvh] overflow-y-auto">
@@ -137,34 +143,42 @@ export default function OrdersManagementContent() {
 					</button>
 				</p>
 			) : null}
-			<div className="my-7 flex flex-wrap items-center justify-between gap-4">
+			<div className="mt-3 mb-5 sm:my-7 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+				<select
+					aria-label="Filtrer par état"
+					value={key}
+					className="w-full h-11 rounded-md border bg-white text-base px-3 font-semibold lg:hidden"
+					onChange={event => changeQueue(queueKey(event.target.value))}>
+					{visibleQueues.map(k => (
+						<option key={k} value={k}>
+							{queues[k].label}
+							{data ? ' (' + data.counts[k] + ')' : ''}
+						</option>
+					))}
+				</select>
 				<nav
 					aria-label="Filtrer par état"
-					className="flex flex-wrap gap-1.5">
-					{queueKeys
-						.filter(
-							k => k !== 'issues' || key === 'issues' || pulse?.issues,
-						)
-						.map(k => (
-							<button
-								type="button"
-								key={k}
-								aria-pressed={key === k}
-								onClick={() => changeQueue(k)}
-								className={
-									'px-3 min-h-10 rounded-md text-sm font-semibold ' +
-									(key === k
-										? 'bg-stone-900 text-white'
-										: 'hover:bg-stone-100 text-stone-700 border')
-								}>
-								{queues[k].label}
-								{data && (
-									<span className="ml-1.5 tabular-nums opacity-90">
-										{data.counts[k]}
-									</span>
-								)}
-							</button>
-						))}
+					className="hidden lg:flex flex-wrap gap-1.5">
+					{visibleQueues.map(k => (
+						<button
+							type="button"
+							key={k}
+							aria-pressed={key === k}
+							onClick={() => changeQueue(k)}
+							className={
+								'px-3 min-h-10 rounded-md text-sm font-semibold ' +
+								(key === k
+									? 'bg-stone-900 text-white'
+									: 'hover:bg-stone-100 text-stone-700 border')
+							}>
+							{queues[k].label}
+							{data && (
+								<span className="ml-1.5 tabular-nums opacity-90">
+									{data.counts[k]}
+								</span>
+							)}
+						</button>
+					))}
 				</nav>
 				<label className="w-full sm:w-80 flex border bg-white rounded-md items-center gap-3 pl-3 focus-within:ring-2 ring-stone-600">
 					<Search size={18} aria-hidden />
@@ -172,7 +186,7 @@ export default function OrdersManagementContent() {
 						type="search"
 						maxLength={80}
 						aria-label="Numéro de commande, client ou téléphone"
-						className="w-full bg-transparent h-11 pr-3 text-sm focus:outline-none"
+						className="w-full min-w-0 bg-transparent h-11 pr-3 text-base sm:text-sm focus:outline-none"
 						placeholder="N° de commande, nom, téléphone…"
 						value={q}
 						onChange={e => {

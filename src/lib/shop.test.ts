@@ -56,7 +56,7 @@ test('Les horaires suivent Paris en été et en hiver, y compris le lundi et la 
 	assert.equal(status('2026-07-14T07:00:00Z').open, true);
 });
 
-test('Un formulaire ne choisit ni destinataire ni en-tête et le message reste en texte brut', () => {
+test('Un formulaire ne choisit ni destinataire ni en-tête et ses balises restent du texte', () => {
 	const input = {
 		name: 'Alice',
 		email: 'alice@example.org',
@@ -76,8 +76,15 @@ test('Un formulaire ne choisit ni destinataire ni en-tête et le message reste e
 		contactSchema.safeParse({ ...input, message: 'a'.repeat(4001) }).success,
 		false,
 	);
-	assert.equal('html' in contactMail(data), false);
-	assert.equal(contactMail(data).replyTo, input.email);
+	assert.equal(
+		contactSchema.safeParse({ ...input, html: '<b>test</b>' }).success,
+		false,
+	);
+	const mail = contactMail(data);
+	assert.ok(mail.text.includes(input.message));
+	assert.match(mail.html, /Un message &lt;b&gt;client&lt;\/b&gt;/);
+	assert.doesNotMatch(mail.html, /<b>client/);
+	assert.equal(mail.replyTo, input.email);
 	const event = {
 		name: input.name,
 		email: input.email,

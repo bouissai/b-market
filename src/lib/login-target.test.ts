@@ -3,13 +3,25 @@ import assert from 'node:assert/strict';
 import { loginTarget, loginLink } from './login-target';
 
 test('La connexion reprend uniquement le panier ou une commande accessible au r√¥le', () => {
-	for (const path of ['/checkout', '/order-history', '/order-history/42']) {
+	for (const path of [
+		'/checkout',
+		'/order-history',
+		'/order-history/42',
+		'/rotisserie',
+	]) {
 		assert.equal(loginTarget(path, false), path);
 		assert.equal(loginLink(path), '/auth?retour=' + encodeURIComponent(path));
 	}
-	for (const path of ['/admin', '/admin/orders', '/admin/orders/25']) {
+	for (const path of [
+		'/admin',
+		'/admin/orders',
+		'/admin/orders/25',
+		'/admin/users',
+		'/admin/rotisserie',
+		'/admin/audience',
+	]) {
 		assert.equal(loginTarget(path, true), path);
-		assert.equal(loginTarget(path, false), '/account-infos');
+		assert.equal(loginTarget(path, false), '/');
 	}
 	for (const path of [
 		'//example.org',
@@ -21,7 +33,8 @@ test('La connexion reprend uniquement le panier ou une commande accessible au r√
 		'javascript:alert(1)',
 		null,
 	]) {
-		assert.equal(loginTarget(path, true), '/account-infos');
+		assert.equal(loginTarget(path, true), '/');
+		assert.equal(loginTarget(path, false), '/');
 		assert.equal(loginLink(path), '/auth');
 	}
 });

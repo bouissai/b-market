@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+	articleEdit,
+	articleKey,
+	cleanUnit,
+	parsePrice,
+	priceText,
+} from './article-admin';
+import {
+	choicesInput,
+	planSuggestions,
+	suggestions,
+} from './article-suggestions';
+
+test('La saisie accepte les centimes français et refuse les montants ambigus', () => {
+	for (const value of ['12,90', '12.9', ' 12,9 '])
+		assert.equal(parsePrice(value), 12.9);
+	for (const value of [
+		'',
+		'-1',
+		'1,002',
+		'0',
+		'0,000',
+		'Infinity',
+		'1e2',
+		'10,2.1',
+		'EUR',
+	])
+		assert.equal(parsePrice(value), null);
+	assert.equal(priceText(12.9), '12,90');
+	assert.ok(
+		articleEdit.safeParse({
+			price: 12.9,
+			expectedVersion: new Date().toISOString(),
+		}).success,
+	);
+	for (const value of [
+		{},
+		{ price: 0 },
+		{ price: 1.101 },
+		{ price: '12' },
+		{ unit: ' ' },
+		{ name: '' },
+		{ category: { connect: { id: 'test' } } },
+	])
+		assert.equal(articleEdit.safeParse(value).success, false);
+});
+
+test('Les unités et les libellés existants gardent la même signification', () => {
+	assert.equal(cleanUnit(' Kg '), 'kg');
+	assert.equal(cleanUnit('pieces'), 'pièce');
+	assert.equal(cleanUnit('100g'), '100g');
+	assert.equal(
+		articleKey('Côtes filet d’agneau'),
+		articleKey("COTES FILET d'Agneau"),
+	);
+	assert.equal(articleKey('BŒUF'), articleKey('Boeuf'));
+});
+
+test('Chaque suggestion a un prix au kilo révisable, un rayon unique et une identité stable', () => {
+	const categories = ['Boeuf', 'Veau', 'Volaille', 'Agneau'].map(name => ({
+		id: name,
+		name,
+	}));
+	const existing = [{ name: 'FAUX FILET de Boeuf' }];
+	const plan = planSuggestions(existing, categories);
+	assert.equal(plan.length, 18);
+	assert.equal(plan.filter(item => item.exists).length, 1);
+	assert.ok(plan.every(item => item.categoryId));
+	assert.ok(!plan.some(item => articleKey(item.name).includes('pouletroti')));
+	assert.equal(plan.find(item => item.id === 'paleron')?.price, 20.72);
+	assert.ok(planSuggestions([], []).every(item => item.categoryId === null));
+	assert.equal(
+		planSuggestions([], categories.concat({ id: 'B', name: 'Bœuf' })).find(
+			item => item.id === 'paleron',
+		)?.categoryId,
+		null,
+	);
+	const rows = suggestions.map(({ id, price }) => ({ id, price }));
+	assert.ok(choicesInput.safeParse(rows).success);
+	assert.ok(choicesInput.safeParse([{ id: 'paleron', price: 18.75 }]).success);
+	for (const bad of [
+		[],
+		[rows[0], rows[0]],
+		[{ id: 'paleron', price: 0 }],
+		[{ id: 'inconnu', price: 1 }],
+		[{ ...rows[0], name: 'Autre nom' }],
+	])
+		assert.equal(choicesInput.safeParse(bad).success, false);
+});

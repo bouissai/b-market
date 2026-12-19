@@ -42,7 +42,7 @@ const assert = require('node:assert/strict');
 const origin = 'http://127.0.0.1:3000';
 async function verify() {
   assert.ok(process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET);
-  for (const path of ['/', '/products', '/recipes', '/contact', '/sitemap.xml', '/auth', '/cgv', '/mentions-legales']) {
+  for (const path of ['/', '/products', '/recipes', '/rotisserie', '/rotisserie/affichage', '/contact', '/sitemap.xml', '/auth', '/cgv', '/mentions-legales']) {
     const response = await fetch(origin+path, {redirect:'manual',signal:AbortSignal.timeout(15000)});
     assert.equal(response.status, 200, path);
     const body = await response.text();
@@ -56,8 +56,13 @@ async function verify() {
     assert.equal(response.status,200,path);
     assert.ok(response.headers.get('content-type')?.startsWith('image/'),path);
   }
-  const admin=await fetch(origin+'/api/admin/orders',{redirect:'manual',signal:AbortSignal.timeout(10000)});
-  assert.equal(admin.status,401);
+  for (const path of ['/api/admin/orders', '/api/admin/rotisserie']) {
+    const admin=await fetch(origin+path,{redirect:'manual',signal:AbortSignal.timeout(10000)});
+    assert.equal(admin.status,401);
+  }
+  const screen=await fetch(origin+'/api/rotisserie?vitrine=1',{redirect:'manual',signal:AbortSignal.timeout(10000)});
+  assert.equal(screen.status,200);
+  assert.deepEqual((await screen.json()).rows,[]);
 }
 verify().catch(()=>{console.error('Vérification de la version échouée');process.exitCode=1;});
 NODE

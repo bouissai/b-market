@@ -113,7 +113,7 @@ export function Cart({ className = '' }: { className?: string }) {
 					</div>
 				) : (
 					<>
-						<div className="min-h-36 flex-1 overflow-y-auto">
+						<div className="min-h-28 flex-1 overflow-y-auto">
 							<CartLines />
 							<Button
 								disabled={Boolean(loadingItems.size)}
@@ -175,7 +175,7 @@ export function Cart({ className = '' }: { className?: string }) {
 											{!session
 												? 'Se connecter pour réserver'
 												: session.user.canReserve
-													? 'Vérifier ma réservation'
+													? 'Préparer ma réservation'
 													: 'Voir mon estimation'}
 										</Link>
 									</Button>

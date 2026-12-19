@@ -24,6 +24,16 @@ const config: Config = {
 				display: ['"Barlow Condensed"', 'Impact', 'sans-serif'],
 			},
 			colors: {
+				sidebar: {
+					DEFAULT: 'hsl(var(--sidebar))',
+					foreground: 'hsl(var(--sidebar-foreground))',
+					primary: 'hsl(var(--sidebar-primary))',
+					'primary-foreground': 'hsl(var(--sidebar-primary-foreground))',
+					accent: 'hsl(var(--sidebar-accent))',
+					'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
+					border: 'hsl(var(--sidebar-border))',
+					ring: 'hsl(var(--sidebar-ring))',
+				},
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',
@@ -35,19 +45,19 @@ const config: Config = {
 				},
 				warning: {
 					DEFAULT: '#FFA500',
-					foreground: '#FFFFFF'
+					foreground: '#FFFFFF',
 				},
 				pending: {
 					DEFAULT: '#FFA500',
-					foreground: '#FFFFFF'
+					foreground: '#FFFFFF',
 				},
 				success: {
 					DEFAULT: '#10B981',
-					foreground: '#FFFFFF'
+					foreground: '#FFFFFF',
 				},
 				info: {
 					DEFAULT: '#3B82F6',
-					foreground: '#FFFFFF'
+					foreground: '#FFFFFF',
 				},
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',
@@ -82,9 +92,9 @@ const config: Config = {
 					cream: '#FFF8E1',
 					green: '#2E7D32',
 				},
-				disabled: "hsl(var(--disabled))",
-				'disabled-foreground': "hsl(var(--disabled-foreground))",
-				'disabled-border': "hsl(var(--disabled-border))",
+				disabled: 'hsl(var(--disabled))',
+				'disabled-foreground': 'hsl(var(--disabled-foreground))',
+				'disabled-border': 'hsl(var(--disabled-border))',
 			},
 			backgroundImage: {
 				'red-gradient':

@@ -26,6 +26,7 @@ export const BUSINESS_INFO = {
 export const PUBLIC_ROUTES = [
 	'/',
 	'/products',
+	'/rotisserie',
 	'/recipes',
 	'/events',
 	'/contact',

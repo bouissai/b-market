@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import { useStatsStore } from '@/store/useStatsStore';
 import { StatsPeriod } from '@/types/stats';
+import Link from 'next/link';
 import { RefreshCw } from 'lucide-react';
 import { useEffect } from 'react';
 
@@ -63,6 +64,10 @@ export default function AdminHome() {
 	return (
 		<div className="p-4 sm:p-6 max-w-[1500px] mx-auto w-full">
 			<LiveOverview />
+			<nav className="flex flex-wrap gap-x-6 gap-y-2 mb-4 text-sm font-bold text-amber-900 underline underline-offset-4">
+				<Link href="/admin/audience">Voir la fréquentation</Link>
+				<Link href="/admin/rotisserie">Gérer la rôtisserie</Link>
+			</nav>
 			<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
 				<div>
 					<h1 className="text-2xl font-bold">Tableau de bord</h1>

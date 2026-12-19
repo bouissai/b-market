@@ -10,6 +10,7 @@ import {
 import { sendVerificationEmail } from '@/lib/email';
 import { prisma } from '@/lib/prisma';
 import type { profileSchema, registrationSchema } from '@/types/user';
+import { needsLoginCode } from '@/types/user';
 
 export function findAccount(email: string) {
 	return prisma.user.findFirst({
@@ -137,8 +138,18 @@ export async function activatePassword(rawToken: string, password: string) {
 	});
 	if (!link) return false;
 
-	const passwordHash = await hash(password, 12);
 	const { identifier } = link;
+	const short = needsLoginCode(password);
+	if (short) {
+		const account = await prisma.user.findUnique({
+			where: { id: identifier },
+			select: { isAdmin: true },
+		});
+		if (!account) return false;
+		// Un échec de longueur ne consomme pas le lien d’activation.
+		if (account.isAdmin) return 'admin-minimum' as const;
+	}
+	const passwordHash = await hash(password, 12);
 	return prisma.$transaction(async tx => {
 		const used = await tx.verificationToken.deleteMany({
 			where: { token, identifier, expires: { gt: new Date() } },
@@ -146,7 +157,7 @@ export async function activatePassword(rawToken: string, password: string) {
 		if (used.count !== 1) return false;
 
 		await tx.user.update({
-			where: { id: identifier },
+			where: { id: identifier, isAdmin: short ? false : undefined },
 			data: {
 				password: passwordHash,
 				emailVerified: new Date(),
@@ -155,6 +166,7 @@ export async function activatePassword(rawToken: string, password: string) {
 			select: { id: true },
 		});
 		await tx.verificationToken.deleteMany({ where: { identifier } });
+		await tx.loginCode.deleteMany({ where: { userId: identifier } });
 		return true;
 	});
 }

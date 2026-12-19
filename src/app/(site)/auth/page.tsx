@@ -18,8 +18,8 @@ export default function Auth() {
 	}, [session, router, target]);
 
 	return (
-		<div className="mx-auto max-w-lg px-5 py-20">
-			<h1 className="mb-6 text-3xl font-semibold">Mon compte</h1>
+		<div className="mx-auto max-w-lg px-5 py-8 sm:py-14">
+			<h1 className="mb-5 text-3xl font-semibold">Mon compte</h1>
 			{target === '/checkout' && (
 				<p className="mb-5 text-muted-foreground">
 					Votre panier est conservé. Connectez-vous pour le retrouver. La
@@ -27,14 +27,16 @@ export default function Auth() {
 				</p>
 			)}
 			<Tabs defaultValue="sign-in">
-				<TabsList className="grid h-auto w-full grid-cols-2">
+				<TabsList
+					className="grid h-auto w-full grid-cols-2 bg-input"
+					aria-label="Accès au compte">
 					<TabsTrigger
-						className="py-2 text-foreground/80 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+						className="py-2.5 text-foreground/90 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
 						value="sign-in">
 						Connexion
 					</TabsTrigger>
 					<TabsTrigger
-						className="py-2 text-foreground/80 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+						className="py-2.5 text-foreground/90 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
 						value="sign-up">
 						Inscription
 					</TabsTrigger>

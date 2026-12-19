@@ -29,6 +29,8 @@ model User {
   cartId        String?         @unique
   cart          Cart?           @relation
   orders        Order[]
+  loginCode     LoginCode?
+  roastBookings RoastBooking[]
   image         String?
   accounts      Account[]
   sessions      Session[]
@@ -265,4 +267,64 @@ model Authenticator {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, credentialID])
+}
+
+model LoginCode {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  digest String
+  expiresAt DateTime
+  attempts Int @default(0)
+}
+
+model AudienceCount {
+  day     String
+  metric  String
+  count   Int @default(0)
+
+  @@id([day, metric])
+}
+
+model RoastDay {
+  day String @id
+  total Int
+  priceCents Int
+  perCustomer Int
+  firstPickup String
+  open Boolean @default(true)
+  ready Boolean @default(false)
+  version Int @default(1)
+  bookings RoastBooking[]
+}
+
+model RoastBooking {
+  id String @id
+  day String
+  service RoastDay @relation(fields:[day], references:[day])
+  userId String?
+  user User? @relation(fields:[userId], references:[id], onDelete:SetNull)
+  channel String
+  state String
+  name String
+  phone String?
+  pickup String
+  qty Int
+  priceCents Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  alerts RoastAlert[]
+
+  @@index([day,state])
+  @@index([userId])
+}
+
+model RoastAlert {
+  bookingId String
+  booking RoastBooking @relation(fields:[bookingId],references:[id],onDelete:Cascade)
+  kind String
+  attempt DateTime?
+  sent Boolean @default(false)
+  failed Boolean @default(false)
+
+  @@id([bookingId,kind])
 }

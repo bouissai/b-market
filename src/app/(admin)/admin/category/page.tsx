@@ -14,7 +14,6 @@ import {
 	AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useCategoryStore } from '@/store/useCategoryStore';
 import { Category } from '@/types/category';
@@ -55,31 +54,28 @@ export default function CategoryPage() {
 	};
 
 	return (
-		<div className="p-6">
-			<Card>
-				<CardHeader className="flex flex-row items-center justify-between">
-					<CardTitle>Gestion des Catégories</CardTitle>
-					<Button
-						onClick={() => {
-							setIsFormOpen(true);
-							setSelectedCategory(null, 'new');
-						}}>
-						Ajouter une catégorie
-					</Button>
-				</CardHeader>
-				<CardContent>
-					<CategoryTable
-						data={categories}
-						onEdit={category => {
-							setIsFormOpen(true);
-							setSelectedCategory(category, 'edit');
-						}}
-						onDelete={category => {
-							setSelectedCategory(category, 'delete');
-						}}
-					/>
-				</CardContent>
-			</Card>
+		<div className="w-full max-w-5xl mx-auto px-4 sm:px-7 py-6">
+			<header className="flex flex-wrap gap-3 items-center justify-between">
+				<h1 className="text-3xl tracking-tight font-extrabold">Rayons</h1>
+				<Button
+					className="min-h-11"
+					onClick={() => {
+						setIsFormOpen(true);
+						setSelectedCategory(null, 'new');
+					}}>
+					Ajouter un rayon
+				</Button>
+			</header>
+			<CategoryTable
+				data={categories}
+				onEdit={category => {
+					setIsFormOpen(true);
+					setSelectedCategory(category, 'edit');
+				}}
+				onDelete={category => {
+					setSelectedCategory(category, 'delete');
+				}}
+			/>
 
 			{isFormOpen && (
 				<CategoryForm
@@ -103,7 +99,7 @@ export default function CategoryPage() {
 				<AlertDialogContent>
 					<AlertDialogHeader>
 						<AlertDialogTitle>
-							Êtes-vous sûr de vouloir supprimer cette catégorie ?
+							Supprimer le rayon « {selectedCategory?.name} » ?
 						</AlertDialogTitle>
 						<AlertDialogDescription>
 							Cette action ne peut pas être annulée. Cela supprimera

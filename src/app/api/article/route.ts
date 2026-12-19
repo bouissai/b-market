@@ -1,3 +1,4 @@
+import { articleKey, newArticle as newArticleInput } from '@/lib/article-admin';
 import { requireAdmin } from '@/lib/auth-guards';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
@@ -74,6 +75,7 @@ export async function GET(req: Request) {
 
 		const articlesDto: ArticleGetDto[] = articles.map(article => ({
 			id: article.id,
+			version: article.updatedAt.toISOString(),
 			name: article.name,
 			unit: article.unit,
 			price: article.price,
@@ -102,35 +104,18 @@ export async function POST(req: NextRequest) {
 	if (adminCheck instanceof NextResponse) return adminCheck;
 
 	try {
-		const body = await req.json();
-		const { name, image, description, price, unit, categoryId } = body;
-
-		if (!body) {
+		const parsed = newArticleInput.safeParse(await req.json());
+		if (!parsed.success)
 			return NextResponse.json(
-				{ message: 'Le corps de la requête est vide ou invalide' },
+				{
+					message:
+						'Vérifiez le nom, le prix TTC, l’unité et le rayon du produit.',
+				},
 				{ status: 400 },
 			);
-		}
-
-		if (!name || !price || !categoryId || !unit) {
-			return NextResponse.json(
-				{ message: "Le nom, le prix, l'unité et la catégorie sont requis" },
-				{ status: 400 },
-			);
-		}
-
-		if (typeof price !== 'number' || price <= 0) {
-			return NextResponse.json(
-				{ message: 'Le prix doit être un nombre positif' },
-				{ status: 400 },
-			);
-		}
-
-		const existingArticle = await prisma.article.findFirst({
-			where: { name },
-		});
-
-		if (existingArticle) {
+		const { name, image, description, price, unit, categoryId } = parsed.data;
+		const names = await prisma.article.findMany({ select: { name: true } });
+		if (names.some(item => articleKey(item.name) === articleKey(name))) {
 			return NextResponse.json(
 				{ message: `Un article portant le nom '${name}' existe déjà` },
 				{ status: 409 },
@@ -168,6 +153,7 @@ export async function POST(req: NextRequest) {
 
 		const articleGetDto: ArticleGetDto = {
 			id: newArticle.id,
+			version: newArticle.updatedAt.toISOString(),
 			name: newArticle.name,
 			unit: newArticle.unit,
 			price: newArticle.price,

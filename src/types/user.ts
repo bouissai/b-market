@@ -69,14 +69,38 @@ export const signUpSchema = registrationSchema
 export const signInSchema = z.object({
 	email,
 	// Les anciens comptes ont pu choisir des mots de passe plus courts.
-	password: z.string().min(1, 'Saisissez votre mot de passe.').max(1024),
+	password: z
+		.string()
+		.min(1, 'Saisissez votre mot de passe.')
+		.max(1024)
+		.refine(value => !value.includes('\0')),
+	loginCode: z
+		.string()
+		.regex(/^\d{8}$/)
+		.optional(),
+	resend: z.literal('yes').optional(),
 });
 
 export const resetRequestSchema = z.object({ email }).strict();
 
+export const customerMinimum = 5;
+export const adminMinimum = 15;
+export const adminPasswordHint =
+	'Un compte administrateur exige au moins 15 caractères.';
+export function needsLoginCode(value: string) {
+	return Array.from(value).length < adminMinimum;
+}
+
 const newPassword = z
 	.string()
-	.min(15, 'Choisissez un mot de passe d’au moins 15 caractères.')
+	.refine(
+		value => Array.from(value).length >= customerMinimum,
+		'Choisissez un mot de passe d’au moins 5 caractères.',
+	)
+	.refine(
+		value => !value.includes('\0') && value.trim().length > 0,
+		'Choisissez un mot de passe valide.',
+	)
 	.refine(
 		value => new TextEncoder().encode(value).length <= 72,
 		'Le mot de passe dépasse 72 octets. Certains caractères occupent plusieurs octets.',

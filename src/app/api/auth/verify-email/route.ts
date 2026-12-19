@@ -1,16 +1,21 @@
 import { NextResponse } from 'next/server';
 import { activatePassword } from '@/services/userService';
-import { verificationSchema } from '@/types/user';
+import { adminPasswordHint, verificationSchema } from '@/types/user';
 
 export async function POST(request: Request) {
 	const input = verificationSchema.safeParse(
 		await request.json().catch(() => null),
 	);
 	try {
-		if (
-			!input.success ||
-			!(await activatePassword(input.data.token, input.data.password))
-		) {
+		const activated =
+			input.success &&
+			(await activatePassword(input.data.token, input.data.password));
+		if (activated === 'admin-minimum')
+			return NextResponse.json(
+				{ message: adminPasswordHint },
+				{ status: 400 },
+			);
+		if (!activated) {
 			return NextResponse.json(
 				{
 					message:

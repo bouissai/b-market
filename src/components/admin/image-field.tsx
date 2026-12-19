@@ -13,6 +13,7 @@ export type ImageProps = {
 	imageUrl: string;
 	setImageUrl: (url: string) => void;
 	onUploadSuccess?: (url: string) => void;
+	onUploading?: (busy: boolean) => void;
 };
 
 const labels = {
@@ -26,6 +27,7 @@ export function ImageField({
 	imageUrl,
 	setImageUrl,
 	onUploadSuccess,
+	onUploading,
 }: ImageProps & { folder: ImageFolder }) {
 	const { toast } = useToast();
 	const { uploadImage, deleteImage, defaultImageUrl } = useImageStore();
@@ -51,6 +53,7 @@ export function ImageField({
 		}
 
 		setUploading(true);
+		onUploading?.(true);
 		try {
 			const uploaded = await uploadImage(file, folder);
 			if (!input.current) {
@@ -73,6 +76,7 @@ export function ImageField({
 			});
 		} finally {
 			setUploading(false);
+			onUploading?.(false);
 		}
 	}
 

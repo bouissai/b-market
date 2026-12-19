@@ -3,7 +3,12 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { updateContact } from '@/services/userService';
-import { passwordChangeSchema, profileSchema } from '@/types/user';
+import {
+	adminPasswordHint,
+	needsLoginCode,
+	passwordChangeSchema,
+	profileSchema,
+} from '@/types/user';
 
 export async function PATCH(request: Request) {
 	const session = await auth();
@@ -47,14 +52,25 @@ export async function PATCH(request: Request) {
 				{ status: 403 },
 			);
 		}
+		const short = needsLoginCode(change.data.password);
+		if (short && session.user.isAdmin)
+			return NextResponse.json(
+				{ message: adminPasswordHint },
+				{ status: 400 },
+			);
 		const password = await hash(change.data.password, 12);
 		await prisma.$transaction([
 			prisma.user.update({
-				where: { id, password: current.password },
+				where: {
+					id,
+					password: current.password,
+					isAdmin: short ? false : undefined,
+				},
 				data: { password, sessions: { deleteMany: {} } },
 				select: { id: true },
 			}),
 			prisma.verificationToken.deleteMany({ where: { identifier: id } }),
+			prisma.loginCode.deleteMany({ where: { userId: id } }),
 		]);
 		return NextResponse.json({
 			message: 'Mot de passe modifié. Veuillez vous reconnecter.',

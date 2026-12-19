@@ -1,14 +1,21 @@
 'use client';
 
 import { useState } from 'react';
-import { signOut } from 'next-auth/react';
+import { signOut, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { PasswordInput } from './password-input';
+import { AccessError } from './feedback';
 import { Label } from '@/components/ui/label';
 import { loginLink } from '@/lib/login-target';
 import { useCartStore } from '@/store/useCartStore';
-import { passwordChangeSchema, verificationSchema } from '@/types/user';
+import {
+	adminMinimum,
+	adminPasswordHint,
+	customerMinimum,
+	passwordChangeSchema,
+	verificationSchema,
+} from '@/types/user';
 import { accountRequest } from './account-request';
 
 export function PasswordForm({
@@ -21,6 +28,10 @@ export function PasswordForm({
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState('');
 	const [done, setDone] = useState(false);
+	const { data: session } = useSession();
+	const admin =
+		(!token && session?.user?.isAdmin) || message === adminPasswordHint;
+	const minimum = admin ? adminMinimum : customerMinimum;
 	const guestCart = useCartStore(
 		state => state.owner === null && state.cartItems.length > 0,
 	);
@@ -64,8 +75,15 @@ export function PasswordForm({
 	if (done) {
 		return (
 			<div className="space-y-5">
-				<p role="status">{message}</p>
-				<Button asChild>
+				<p
+					role="status"
+					className="rounded-md border border-emerald-500 bg-emerald-50 p-4 font-medium text-emerald-950">
+					{message}
+				</p>
+				<Button
+					asChild
+					variant="accent"
+					className="min-h-11 whitespace-normal">
 					<Link href={resume ? loginLink('/checkout') : '/auth'}>
 						{resume
 							? 'Me connecter et retrouver mon panier'
@@ -81,54 +99,43 @@ export function PasswordForm({
 			{!token && (
 				<div className="space-y-2">
 					<Label htmlFor="currentPassword">Mot de passe actuel</Label>
-					<Input
-						className="h-11"
+					<PasswordInput
 						id="currentPassword"
-						name="currentPassword"
-						type="password"
 						autoComplete="current-password"
-						required
 					/>
 				</div>
 			)}
 			<div className="space-y-2">
 				<Label htmlFor="password">Nouveau mot de passe</Label>
-				<Input
-					className="h-11"
+				<PasswordInput
 					id="password"
-					name="password"
-					type="password"
 					aria-describedby="passwordHint"
 					autoComplete="new-password"
-					minLength={15}
-					required
+					minLength={minimum}
 				/>
 				<p id="passwordHint" className="text-sm text-foreground/80">
-					Choisissez au moins 15 caractères. Utilisez par exemple une
-					phrase unique.
+					{admin
+						? adminPasswordHint
+						: '5 caractères minimum. Avec moins de 15 caractères, vous recevrez un code par e-mail à chaque connexion.'}
 				</p>
 			</div>
 			<div className="space-y-2">
 				<Label htmlFor="confirmPassword">Confirmer le mot de passe</Label>
-				<Input
-					className="h-11"
+				<PasswordInput
 					id="confirmPassword"
-					name="confirmPassword"
-					type="password"
 					autoComplete="new-password"
-					minLength={15}
-					required
+					minLength={minimum}
 				/>
 			</div>
 			<p className="text-sm text-foreground/80">
 				Vous devrez vous reconnecter sur tous vos appareils.
 			</p>
-			{message && (
-				<p role="alert" className="text-sm">
-					{message}
-				</p>
-			)}
-			<Button className="w-full min-h-11" type="submit" disabled={busy}>
+			{message && <AccessError message={message} />}
+			<Button
+				className="w-full min-h-11"
+				variant="accent"
+				type="submit"
+				disabled={busy}>
 				{busy ? 'Enregistrement…' : 'Enregistrer mon mot de passe'}
 			</Button>
 		</form>

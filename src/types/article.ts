@@ -17,6 +17,7 @@ export interface Article {
 }
 
 export interface ArticleGetDto {
+	version?: string;
 	id: string;
 	name: string;
 	unit: string;
@@ -37,11 +38,12 @@ export interface ArticlePostDto {
 }
 
 export interface ArticlePutDto {
+	expectedVersion?: string;
 	id: string;
 	name?: string;
 	unit?: string;
 	price?: number;
-	image: string;
+	image?: string;
 	description?: string;
 	categoryName?: string;
 }

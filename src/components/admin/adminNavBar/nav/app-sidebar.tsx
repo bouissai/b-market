@@ -3,8 +3,10 @@
 import { useSession, signOut } from 'next-auth/react';
 import {
 	Beef,
+	ChartNoAxesCombined,
 	ChartBarStacked,
 	ChefHat,
+	Drumstick,
 	Home,
 	LogOutIcon,
 	ShoppingBag,
@@ -44,6 +46,7 @@ export function AppSidebar({ ...props }) {
 			icon: Home,
 		},
 		{ title: 'Commandes', url: '/admin/orders', icon: ShoppingBag },
+		{ title: 'Rôtisserie', url: '/admin/rotisserie', icon: Drumstick },
 		{
 			title: 'Produits',
 			url: '/admin/article',
@@ -65,6 +68,11 @@ export function AppSidebar({ ...props }) {
 			url: '/admin/users',
 			icon: User,
 		},
+		{
+			title: 'Fréquentation',
+			url: '/admin/audience',
+			icon: ChartNoAxesCombined,
+		},
 	];
 
 	return (
@@ -73,7 +81,7 @@ export function AppSidebar({ ...props }) {
 			collapsible="offcanvas"
 			className="print:hidden"
 			{...props}>
-			<SidebarHeader>
+			<SidebarHeader className="pr-14 md:pr-2">
 				<Link
 					href="/"
 					className="p-3 block"
@@ -88,7 +96,7 @@ export function AppSidebar({ ...props }) {
 			</SidebarContent>
 			<SidebarFooter>
 				<NavUser user={user} />
-				<Button onClick={handleSignOut}>
+				<Button onClick={handleSignOut} className="min-h-11">
 					<LogOutIcon />
 					Déconnexion
 				</Button>

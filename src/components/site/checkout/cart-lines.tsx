@@ -60,14 +60,14 @@ export function CartLines({ disabled = false }: { disabled?: boolean }) {
 				return (
 					<li
 						key={article.id}
-						className="grid grid-cols-[auto_1fr_auto] items-start gap-x-3 gap-y-3 py-5"
+						className="grid grid-cols-[auto_1fr_auto] items-start gap-x-3 gap-y-2 py-3"
 						aria-busy={busy}>
 						<ShopImage
 							src={imageUrl(article.image)}
 							alt=""
 							width={64}
 							height={64}
-							className="h-12 w-12 rounded-md object-cover sm:row-span-2 sm:h-16 sm:w-16"
+							className="h-12 w-12 rounded-md object-cover min-[360px]:row-span-2 sm:h-16 sm:w-16"
 						/>
 						<div className="min-w-0">
 							<p className="break-words font-medium">{article.name}</p>
@@ -76,10 +76,10 @@ export function CartLines({ disabled = false }: { disabled?: boolean }) {
 								{isByWeight(article.unit) ? 'kg' : article.unit}
 							</p>
 						</div>
-						<span className="shrink-0 tabular-nums">
+						<span className="shrink-0 whitespace-nowrap tabular-nums font-bold">
 							{formatPrice(linePrice(article.price!, quantity))}
 						</span>
-						<div className="col-span-3 sm:col-span-2 flex items-center justify-between gap-2">
+						<div className="col-span-3 min-[360px]:col-span-2 flex items-center justify-between gap-2">
 							<QuantityPicker
 								name={article.name!}
 								unit={article.unit}

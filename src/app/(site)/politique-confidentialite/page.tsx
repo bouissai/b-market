@@ -1,3 +1,4 @@
+import { AudiencePreference } from '@/components/site/audience';
 import { getLegalDetails } from '@/lib/legal';
 import { BUSINESS_INFO, pageMetadata } from '@/lib/site-seo';
 import Link from 'next/link';
@@ -57,7 +58,10 @@ export default function PolitiqueConfidentialitePage() {
 					prénom et adresse électronique. Nous conservons une empreinte de
 					votre mot de passe. Le téléphone est facultatif à l’inscription.
 					Les liens personnels de vérification ou de réinitialisation
-					expirent après 24 heures et ne sont utilisables qu’une fois.
+					expirent après 24 heures et ne sont utilisables qu’une fois. Pour
+					un mot de passe court, un code temporaire envoyé à votre adresse
+					complète la vérification à la connexion. Il expire au bout de dix
+					minutes.
 				</p>
 				<p>
 					Pour limiter les préparations non retirées, la boutique
@@ -79,6 +83,14 @@ export default function PolitiqueConfidentialitePage() {
 					cas de rupture partielle et un courriel lors de la confirmation,
 					de la mise à disposition ou de l’annulation de votre réservation.
 					Le site ne recueille aucune donnée de carte bancaire.
+				</p>
+				<p>
+					Pour la rôtisserie, nous enregistrons la quantité, le créneau de
+					retrait, le canal de réservation, le nom et, si fourni, le numéro
+					de téléphone. Seule la boutique a accès à la liste des retraits.
+					L’affichage en vitrine ne contient aucune coordonnée. Les lignes
+					de rôtisserie datant de plus de sept jours sont supprimées lors
+					de la prochaine ouverture ou mise à jour d’un service.
 				</p>
 				<p>
 					Nous conservons les informations du compte et son historique
@@ -127,6 +139,31 @@ export default function PolitiqueConfidentialitePage() {
 					compter les requêtes en mémoire pendant quinze minutes au
 					maximum.
 				</p>
+			</section>
+			<section id="audience">
+				<h2>Fréquentation du site</h2>
+				<p>
+					Pour améliorer le site, B Market mesure dans son intérêt légitime
+					les visites, les rubriques consultées, le type d’appareil et la
+					provenance générale des visites. Les adresses des pages
+					d’origine, les recherches et les données de compte ne sont pas
+					collectées par ce compteur. Il fonctionne sur le serveur de B
+					Market, sans cookie de mesure ni partage publicitaire.
+				</p>
+				<p>
+					Une clé temporaire calculée à partir de l’adresse IP sert à
+					estimer le nombre de visiteurs et de visites. Elle reste en
+					mémoire et change chaque jour à Paris. Seuls les totaux
+					statistiques sont enregistrés pour un an. Une visite prend fin
+					après trente minutes d’inactivité ou à minuit.
+				</p>
+				<p>
+					Vous pouvez vous opposer à cette mesure. Le refus est conservé
+					dans ce navigateur jusqu’à son retrait ou l’effacement des
+					données du site. Les signaux de refus de suivi DNT et GPC sont
+					également pris en compte.
+				</p>
+				<AudiencePreference />
 			</section>
 			<section id="destinataires">
 				<h2>Qui reçoit vos données&nbsp;?</h2>

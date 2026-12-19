@@ -11,6 +11,7 @@ import { ProfileButton } from './profile-button';
 const menu = [
 	['/', 'Accueil'],
 	['/products', 'Nos produits'],
+	['/rotisserie', 'Rôtisserie'],
 	['/recipes', 'Recettes'],
 	['/events', 'Événements'],
 	['/contact', 'Contact'],

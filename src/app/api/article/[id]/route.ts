@@ -1,3 +1,5 @@
+import { articleEdit, articleKey } from '@/lib/article-admin';
+import { unitChanged } from '@/lib/quantities';
 import { requireAdmin } from '@/lib/auth-guards';
 import { prisma } from '@/lib/prisma';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
@@ -61,30 +63,58 @@ export async function PATCH(
 			);
 		}
 
-		const body = await request.json();
-		// Vérifier si l'article existe
-		const existingArticle = await prisma.article.findUnique({
-			where: { id },
-		});
-
-		if (!existingArticle) {
+		const parsed = articleEdit.safeParse(
+			await request.json().catch(() => null),
+		);
+		if (!parsed.success || (parsed.data.id && parsed.data.id !== id))
 			return NextResponse.json(
-				{ message: 'Article introuvable' },
-				{ status: 404 },
-			);
-		}
-
-		// Validation des champs autorisés
-		const { name, image, description, price, unit, categoryName } = body;
-
-		if (price !== undefined && (typeof price !== 'number' || price <= 0)) {
-			console.error(`❌ Le prix doit être un nombre positif`);
-			return NextResponse.json(
-				{ message: 'Le prix doit être un nombre positif' },
+				{ message: 'Vérifiez les champs et le prix TTC du produit.' },
 				{ status: 400 },
 			);
-		}
-
+		const {
+			name,
+			image,
+			description,
+			price,
+			unit,
+			categoryName,
+			expectedVersion,
+		} = parsed.data;
+		const existingArticle = await prisma.article.findUnique({
+			where: { id },
+			include: {
+				_count: { select: { recipeIngredients: true, cartItems: true } },
+			},
+		});
+		if (!existingArticle)
+			return NextResponse.json(
+				{ message: 'Article introuvable.' },
+				{ status: 404 },
+			);
+		if (
+			expectedVersion &&
+			existingArticle.updatedAt.toISOString() !== expectedVersion
+		)
+			return NextResponse.json(
+				{
+					message:
+						'Cette fiche a changé. Actualisez les produits et vérifiez le nouveau prix.',
+				},
+				{ status: 409 },
+			);
+		if (
+			unit &&
+			unitChanged(existingArticle.unit, unit) &&
+			(existingArticle._count.recipeIngredients ||
+				existingArticle._count.cartItems)
+		)
+			return NextResponse.json(
+				{
+					message:
+						'Un panier ou une recette utilise encore cette unité. Créez une fiche distincte pour ce conditionnement.',
+				},
+				{ status: 409 },
+			);
 		// Vérifier si une catégorie valide est fournie
 		let category;
 		if (categoryName) {
@@ -103,33 +133,24 @@ export async function PATCH(
 
 		// Vérifier si un autre article avec le même nom existe déjà
 		if (name && name !== existingArticle.name) {
-			const articleWithSameName = await prisma.article.findFirst({
-				where: {
-					name,
-					id: { not: id }, // Vérifie que l'article trouvé n'est pas celui qu'on met à jour
-				},
+			const others = await prisma.article.findMany({
+				where: { id: { not: id } },
+				select: { name: true },
 			});
-
-			if (articleWithSameName) {
-				console.error(
-					`❌ Le nom '${name}' existe déjà sur un autre article`,
-				);
+			if (others.some(item => articleKey(item.name) === articleKey(name)))
 				return NextResponse.json(
-					{ message: `Le nom '${name}' existe déjà sur un autre article` },
-					{ status: 409 }, // 409 Conflict
+					{ message: 'Un produit porte déjà ce nom.' },
+					{ status: 409 },
 				);
-			}
 		}
-
-		// Mettre à jour l'article
 		const updatedArticle = await prisma.article.update({
-			where: { id },
+			where: { id, updatedAt: existingArticle.updatedAt },
 			data: {
-				name: name ?? existingArticle.name,
-				image: image ?? existingArticle.image,
-				description: description ?? existingArticle.description,
-				price: price ?? existingArticle.price,
-				unit: unit ?? existingArticle.unit,
+				name,
+				image,
+				description,
+				price,
+				unit,
 				category: category ? { connect: { id: category.id } } : undefined,
 			},
 			include: {
@@ -141,6 +162,7 @@ export async function PATCH(
 
 		const articleGetDto: ArticleGetDto = {
 			id: updatedArticle.id,
+			version: updatedArticle.updatedAt.toISOString(),
 			name: updatedArticle.name,
 			unit: updatedArticle.unit,
 			price: updatedArticle.price,
@@ -152,9 +174,15 @@ export async function PATCH(
 
 		return NextResponse.json(articleGetDto, { status: 200 });
 	} catch (error) {
-		console.error("Erreur lors de la mise à jour de l'article:", error);
-
 		if (error instanceof PrismaClientKnownRequestError) {
+			if (error.code === 'P2025' || error.code === 'P2002')
+				return NextResponse.json(
+					{
+						message:
+							'Le catalogue a changé. Actualisez les produits et vérifiez le nom et le prix.',
+					},
+					{ status: 409 },
+				);
 			return NextResponse.json(
 				{ message: 'Erreur de base de données' },
 				{ status: 500 },

@@ -1,3 +1,4 @@
+import { Audience } from '@/components/site/audience';
 import { FooterSite } from '@/components/site/footer/footer-site';
 import { HeaderSite } from '@/components/site/header/header-site';
 import { CartMergeDialog } from '@/components/site/landingPage/cart-merge-dialog';
@@ -15,6 +16,7 @@ export default function SiteLayout({
 					Aller au contenu
 				</a>
 				<HeaderSite />
+				<Audience />
 				<main id="contenu" tabIndex={-1}>
 					{children}
 				</main>

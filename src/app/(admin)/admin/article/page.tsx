@@ -1,12 +1,13 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { Plus, RefreshCw } from 'lucide-react';
 import { ArticleForm } from '@/components/admin/articleAdmin/article-form';
 import { ArticleTable } from '@/components/admin/articleAdmin/article-table';
+import { ArticleSuggestions } from '@/components/admin/articleAdmin/article-suggestions';
 import { CsvImportExportPanel } from '@/components/admin/csv-import-export-panel';
-import { Loading } from '@/components/loading';
 import {
 	AlertDialog,
-	AlertDialogAction,
 	AlertDialogCancel,
 	AlertDialogContent,
 	AlertDialogDescription,
@@ -15,14 +16,9 @@ import {
 	AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useToast } from '@/hooks/use-toast';
 import { useArticleStore } from '@/store/useArticleStore';
-import { ArticlePostDto, ArticlePutDto } from '@/types/article';
-import { useEffect } from 'react';
 
 export default function ArticlePage() {
-	const { toast } = useToast();
 	const {
 		articles,
 		isLoading,
@@ -31,79 +27,120 @@ export default function ArticlePage() {
 		setSelectedArticle,
 		fetchArticles,
 		deleteArticle,
+		error,
 	} = useArticleStore();
+	const [notice, setNotice] = useState('');
+	const [busy, setBusy] = useState(false);
+	const [loaded, setLoaded] = useState(false);
 
 	useEffect(() => {
-		fetchArticles();
+		void fetchArticles().then(() => setLoaded(true));
 	}, [fetchArticles]);
 
-	if (isLoading) {
-		return <Loading />;
+	async function handleDelete() {
+		if (busy) return;
+		setBusy(true);
+		const success = await deleteArticle();
+		setBusy(false);
+		if (success) setNotice('Produit supprimé.');
+		setSelectedArticle(null, null);
 	}
 
-	const handleDelete = async () => {
-		const success = await deleteArticle();
-		if (success) {
-			toast({
-				title: 'Succès',
-				description: 'Article supprimé avec succès',
-			});
-		}
-		setSelectedArticle(null, null);
-	};
-
 	return (
-		<div className="p-6">
-			<Card>
-				<CardHeader className="flex flex-row items-center justify-between">
-					<CardTitle>Gestion des Articles</CardTitle>
-					<div className="flex flex-wrap items-center justify-end gap-2">
+		<div className="w-full max-w-6xl mx-auto px-4 sm:px-7 py-6">
+			<header className="flex flex-wrap items-center justify-between gap-3">
+				<h1 className="text-3xl tracking-tight font-extrabold">Produits</h1>
+				<Button
+					className="min-h-11 px-4"
+					onClick={() => {
+						setNotice('');
+						setSelectedArticle(null, 'new');
+					}}>
+					<Plus aria-hidden />
+					Ajouter
+				</Button>
+			</header>
+			<div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-4">
+				<ArticleSuggestions
+					onDone={message => {
+						setNotice(message);
+						void fetchArticles();
+					}}
+				/>
+				<details className="group">
+					<summary className="cursor-pointer min-h-11 py-3 text-sm font-semibold text-stone-700">
+						Fichiers CSV
+					</summary>
+					<div className="py-2">
 						<CsvImportExportPanel
 							title="Import CSV des articles"
 							description="Prévisualisez les créations et mises à jour avant de modifier le catalogue."
 							endpoint="/api/admin/csv/articles"
 							onImported={() => fetchArticles()}
 						/>
-						<Button onClick={() => setSelectedArticle(null, 'new')}>
-							Ajouter un article
-						</Button>
 					</div>
-				</CardHeader>
-				<CardContent>
-					<ArticleTable
-						data={articles}
-						onEdit={article => setSelectedArticle(article, 'edit')}
-						onDelete={article => setSelectedArticle(article, 'delete')}
-					/>
-				</CardContent>
-			</Card>
-
-			{/* Formulaire de création / modification */}
-			{(mode === 'edit' || mode === 'new') && (
-				<ArticleForm
-					article={selectedArticle as ArticlePostDto | ArticlePutDto}
+				</details>
+			</div>
+			{notice && (
+				<p
+					role="status"
+					className="py-3 px-4 rounded-md text-emerald-950 bg-emerald-50 mb-4">
+					{notice}
+				</p>
+			)}
+			{error && !mode && (
+				<div
+					role="alert"
+					className="mb-4 p-3 text-sm bg-red-50 text-red-900 flex flex-wrap items-center gap-2">
+					{error}
+					<Button
+						onClick={() => fetchArticles()}
+						className="min-h-11"
+						variant="outline">
+						<RefreshCw aria-hidden /> Actualiser
+					</Button>
+				</div>
+			)}
+			{!loaded || isLoading ? (
+				<p role="status">Chargement des produits…</p>
+			) : (
+				<ArticleTable
+					data={articles}
+					onEdit={item => {
+						setNotice('');
+						setSelectedArticle(item, 'edit');
+					}}
 				/>
 			)}
-
-			{/* Dialogue de suppression */}
+			{(mode === 'new' || mode === 'edit') && (
+				<ArticleForm
+					article={selectedArticle}
+					onSaved={message => setNotice(message)}
+				/>
+			)}
 			<AlertDialog
-				open={mode === 'delete' && selectedArticle !== null}
-				onOpenChange={() => setSelectedArticle(null, null)}>
+				open={mode === 'delete' && !!selectedArticle}
+				onOpenChange={open => {
+					if (!open && !busy) setSelectedArticle(null, null);
+				}}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>
-							Êtes-vous sûr de vouloir supprimer cet article ?
+						<AlertDialogTitle className="break-words">
+							Supprimer « {selectedArticle?.name} » ?
 						</AlertDialogTitle>
 						<AlertDialogDescription>
-							Cette action ne peut pas être annulée. Cela supprimera
-							définitivement l&#39;article.
+							Cette action retire définitivement le produit du catalogue
+							et le dissocie des recettes liées.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
-					<AlertDialogFooter>
-						<AlertDialogCancel>Annuler</AlertDialogCancel>
-						<AlertDialogAction onClick={handleDelete}>
-							Supprimer
-						</AlertDialogAction>
+					<AlertDialogFooter className="gap-2">
+						<AlertDialogCancel disabled={busy}>Annuler</AlertDialogCancel>
+						<Button
+							disabled={busy}
+							className="bg-red-800 hover:bg-red-900 text-white min-h-11"
+							onClick={handleDelete}>
+							{busy ? 'Suppression…' : 'Supprimer'}
+						</Button>
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>

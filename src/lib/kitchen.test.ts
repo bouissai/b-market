@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
 	scaleIngredient,
 	shoppingList,
+	remainingIngredients,
 	matchesRecipe,
 	normalizeWords,
 	meatOf,
@@ -229,4 +230,32 @@ test('Les anciens exports sans titre restent valides et les titres sont bornés'
 			.success,
 		false,
 	);
+});
+
+test('Les ingrédients à prévoir tiennent compte des doublons, des ruptures et des articles retirés', () => {
+	const list = [
+		item('300 g'),
+		item('100 g'),
+		item('1 pincée', '100g', 'poivre'),
+		{ ...item('1 gousse'), available: false },
+		{ ...item('1 litre'), cartQuantity: null },
+		{ ...item('2 pièces'), article: null },
+	];
+	const chosen = shoppingList(list, 1);
+	assert.deepEqual(
+		chosen.map(pack => pack.quantity),
+		[0.5, 1],
+	);
+	assert.deepEqual(
+		remainingIngredients(
+			list,
+			chosen.map(pack => pack.article.id),
+		).map(i => i.displayQuantity),
+		['1 gousse', '1 litre', '2 pièces'],
+	);
+	assert.deepEqual(
+		remainingIngredients(list, ['boeuf']).map(i => i.displayQuantity),
+		['1 pincée', '1 gousse', '1 litre', '2 pièces'],
+	);
+	assert.deepEqual(remainingIngredients(list, []), list);
 });
