@@ -11,7 +11,7 @@ const secret = z
 	.max(72)
 	.refine(
 		v =>
-			Array.from(v.trim()).length >= 15 &&
+			Array.from(v.trim()).length >= 5 &&
 			!v.includes('\0') &&
 			Buffer.byteLength(v) <= 72,
 	);
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
 	const parsed = input.safeParse(await request.json().catch(() => null));
 	if (!parsed.success)
 		return fail(
-			'Vérifiez les champs. Le mot de passe d’attribution exige au moins 15 caractères et 72 octets maximum.',
+			'Vérifiez les champs. Le mot de passe d’attribution exige au moins 5 caractères et 72 octets maximum.',
 			400,
 		);
 	const v = parsed.data;

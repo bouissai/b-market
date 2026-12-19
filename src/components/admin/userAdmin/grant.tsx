@@ -128,7 +128,7 @@ export function Grant({
 								fermées.
 							</>
 						) : (
-							'Seul votre compte peut changer ce mot de passe. Partagez-le uniquement avec les administrateurs autorisés à nommer des collègues. Minimum 15 caractères.'
+							'Seul votre compte peut changer ce mot de passe. Partagez-le uniquement avec les administrateurs autorisés à nommer des collègues. Minimum 5 caractères.'
 						)}
 					</DialogDescription>
 					<form onSubmit={submit} className="space-y-4 text-sm">
@@ -154,7 +154,7 @@ export function Grant({
 								type="password"
 								autoComplete="new-password"
 								required
-								minLength={15}
+								minLength={5}
 								maxLength={72}
 							/>
 						</label>
