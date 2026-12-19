@@ -18,6 +18,7 @@ interface UserTableProps {
 
 const filters = {
 	all: 'Tous',
+	admins: 'Administrateurs',
 	authorized: 'Autorisés',
 	other: 'Sans accès',
 	inactive: 'À activer',
@@ -47,6 +48,7 @@ export function UserTable({ data, loading, onEdit, onDelete }: UserTableProps) {
 	});
 	const choices = {
 		all: found,
+		admins: found.filter(user => user.isAdmin),
 		authorized: found.filter(user => user.canReserve),
 		other: found.filter(user => user.emailVerified && !user.canReserve),
 		inactive: found.filter(user => !user.emailVerified),
@@ -63,8 +65,8 @@ export function UserTable({ data, loading, onEdit, onDelete }: UserTableProps) {
 					{policy.owner && <Grant policy={policy} onChange={setPolicy} />}{' '}
 					{!policy.version && (
 						<p className="text-sm text-stone-700">
-							Les nominations sont désactivées tant que le propriétaire
-							n’a pas défini le mot de passe d’attribution.
+							Les changements de rôle sont désactivés tant que le
+							propriétaire n’a pas défini le mot de passe d’attribution.
 						</p>
 					)}
 				</div>
@@ -141,7 +143,9 @@ export function UserTable({ data, loading, onEdit, onDelete }: UserTableProps) {
 								</Link>
 								{user.isAdmin && (
 									<span className="ml-2 text-xs text-stone-600">
-										Administration
+										{policy?.ownerId === user.id
+											? 'Propriétaire · protégé'
+											: 'Administration'}
 									</span>
 								)}
 								<p className="text-sm mt-1">{user.email}</p>
@@ -153,8 +157,9 @@ export function UserTable({ data, loading, onEdit, onDelete }: UserTableProps) {
 								<ReservationAccess user={user} />
 								{policy &&
 									policy.version > 0 &&
-									user.emailVerified &&
-									!user.isAdmin && (
+									user.id !== policy.ownerId &&
+									user.id !== policy.actorId &&
+									(user.isAdmin || user.emailVerified) && (
 										<div>
 											<Grant
 												policy={policy}

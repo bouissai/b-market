@@ -26,7 +26,7 @@ const input = z.discriminatedUnion('action', [
 		.strict(),
 	z
 		.object({
-			action: z.literal('grant'),
+			action: z.enum(['grant', 'revoke']),
 			password: secret,
 			target: z.string().min(1).max(128),
 			expectedVersion: z.iso.datetime(),
@@ -36,7 +36,7 @@ const input = z.discriminatedUnion('action', [
 const fail = (message: string, status = 403) =>
 	NextResponse.json({ message }, { status });
 const stale = () =>
-	fail('Le compte ou le mot de passe a changé. Actualisez la page.', 409);
+	fail('Compte protégé ou données modifiées. Actualisez la page.', 409);
 
 export async function GET() {
 	const session = await requireAdmin();
@@ -45,8 +45,14 @@ export async function GET() {
 		where: { id: 1 },
 		select: { version: true },
 	});
+	const protectedAccount = await prisma.user.findFirst({
+		where: { email: { equals: owner, mode: 'insensitive' } },
+		select: { id: true },
+	});
 	return NextResponse.json({
-		owner: session.user.email?.toLowerCase() === owner,
+		owner: protectedAccount?.id === session.user.id,
+		ownerId: protectedAccount?.id ?? null,
+		actorId: session.user.id,
 		version: key?.version ?? 0,
 	});
 }
@@ -120,6 +126,9 @@ export async function POST(request: Request) {
 		const key = await prisma.adminGrantKey.findUnique({ where: { id: 1 } });
 		if (!key || !(await compare(v.password, key.hash)))
 			return fail('Mot de passe d’attribution incorrect ou non configuré.');
+		const revoke = v.action === 'revoke';
+		if (v.target === session.user.id)
+			return fail('Vous ne pouvez pas modifier vos propres droits.');
 		const account = await prisma.$transaction(
 			async tx => {
 				const valid = await tx.adminGrantKey.findUnique({
@@ -139,11 +148,12 @@ export async function POST(request: Request) {
 				const [updated] = await tx.user.updateManyAndReturn({
 					where: {
 						id: v.target,
-						isAdmin: false,
-						emailVerified: { not: null },
+						isAdmin: revoke,
+						NOT: { email: { equals: owner, mode: 'insensitive' } },
+						emailVerified: revoke ? undefined : { not: null },
 						updatedAt: new Date(v.expectedVersion),
 					},
-					data: { isAdmin: true },
+					data: { isAdmin: !revoke },
 					select: adminAccount,
 				});
 				if (!updated) return null;
@@ -159,7 +169,7 @@ export async function POST(request: Request) {
 		return account ? NextResponse.json(account) : stale();
 	} catch {
 		return fail(
-			'Attribution non confirmée. Actualisez les comptes avant de réessayer.',
+			'Modification non confirmée. Actualisez les comptes avant de réessayer.',
 			503,
 		);
 	}

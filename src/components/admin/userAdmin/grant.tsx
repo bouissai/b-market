@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
-import { ShieldPlus, KeyRound } from 'lucide-react';
+import { ShieldPlus, ShieldMinus, KeyRound } from 'lucide-react';
 import {
 	Dialog,
 	DialogContent,
@@ -12,7 +12,12 @@ import { toast } from '@/hooks/use-toast';
 import type { User } from '@/types/user';
 import { useUserStore } from '@/store/useUserStore';
 
-type Policy = { owner: boolean; version: number };
+type Policy = {
+	owner: boolean;
+	ownerId: string | null;
+	actorId: string;
+	version: number;
+};
 export function useGrantPolicy() {
 	const [policy, setPolicy] = useState<Policy>();
 	useEffect(() => {
@@ -39,11 +44,14 @@ export function Grant({
 	const [open, setOpen] = useState(false),
 		[busy, setBusy] = useState(false),
 		[error, setError] = useState('');
-	const label = user
-		? 'Nommer administrateur'
-		: policy.version
-			? 'Modifier le mot de passe d’attribution'
-			: 'Définir le mot de passe d’attribution';
+	const revoke = user?.isAdmin;
+	const label = revoke
+		? 'Retirer les droits admin'
+		: user
+			? 'Nommer administrateur'
+			: policy.version
+				? 'Modifier le mot de passe d’attribution'
+				: 'Définir le mot de passe d’attribution';
 	async function submit(e: FormEvent<HTMLFormElement>) {
 		e.preventDefault();
 		if (busy) return;
@@ -62,7 +70,7 @@ export function Grant({
 				body: JSON.stringify(
 					user
 						? {
-								action: 'grant',
+								action: revoke ? 'revoke' : 'grant',
 								target: user.id,
 								expectedVersion: user.updatedAt,
 								password,
@@ -84,12 +92,16 @@ export function Grant({
 			if (user) replace(body);
 			else onChange({ ...policy, version: body.version });
 			toast({
-				title: user
-					? 'Droits administrateur accordés'
-					: 'Mot de passe d’attribution enregistré',
-				description: user
-					? 'La personne doit se reconnecter.'
-					: 'Le nouveau mot de passe est actif.',
+				title: revoke
+					? 'Droits administrateur retirés'
+					: user
+						? 'Droits administrateur accordés'
+						: 'Mot de passe d’attribution enregistré',
+				description: revoke
+					? 'Les sessions ont été fermées. Le compte client est conservé.'
+					: user
+						? 'La personne doit se reconnecter.'
+						: 'Le nouveau mot de passe est actif.',
 			});
 		} catch {
 			setError('Vérifiez la connexion puis actualisez les comptes.');
@@ -107,7 +119,13 @@ export function Grant({
 					setError('');
 					setOpen(true);
 				}}>
-				{user ? <ShieldPlus size={17} /> : <KeyRound size={17} />}
+				{revoke ? (
+					<ShieldMinus size={17} />
+				) : user ? (
+					<ShieldPlus size={17} />
+				) : (
+					<KeyRound size={17} />
+				)}
 				{label}
 			</button>
 			<Dialog
@@ -123,12 +141,13 @@ export function Grant({
 								<strong>
 									{user.firstname} {user.lastname} · {user.email}
 								</strong>{' '}
-								pourra gérer les commandes, les clients, les produits et
-								les droits des autres comptes. Ses sessions seront
-								fermées.
+								{revoke
+									? 'perdra immédiatement son accès à l’administration et conservera son compte client et ses commandes.'
+									: 'pourra gérer les commandes, les clients, les produits et les droits des autres comptes.'}{' '}
+								Ses sessions seront fermées.
 							</>
 						) : (
-							'Seul votre compte peut changer ce mot de passe. Partagez-le uniquement avec les administrateurs autorisés à nommer des collègues. Minimum 5 caractères.'
+							'Seul votre compte peut changer ce mot de passe. Partagez-le uniquement avec les administrateurs autorisés à accorder ou retirer les droits. Minimum 5 caractères.'
 						)}
 					</DialogDescription>
 					<form onSubmit={submit} className="space-y-4 text-sm">
@@ -182,7 +201,9 @@ export function Grant({
 							{busy
 								? 'Enregistrement…'
 								: user
-									? 'Confirmer la nomination'
+									? revoke
+										? 'Confirmer le retrait'
+										: 'Confirmer la nomination'
 									: 'Enregistrer'}
 						</Button>
 					</form>
