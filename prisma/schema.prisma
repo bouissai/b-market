@@ -328,3 +328,9 @@ model RoastAlert {
 
   @@id([bookingId,kind])
 }
+
+model AdminGrantKey {
+  id Int @id
+  hash String
+  version Int @default(1)
+}

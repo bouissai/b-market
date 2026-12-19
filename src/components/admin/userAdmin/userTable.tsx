@@ -1,5 +1,6 @@
 'use client';
 
+import { Grant, useGrantPolicy } from './grant';
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Pencil, Search, Trash } from 'lucide-react';
@@ -24,6 +25,7 @@ const filters = {
 const pageSize = 15;
 
 export function UserTable({ data, loading, onEdit, onDelete }: UserTableProps) {
+	const { policy, setPolicy } = useGrantPolicy();
 	const [query, setQuery] = useState('');
 	const [filter, setFilter] = useState<keyof typeof filters>('all');
 	const [page, setPage] = useState(1);
@@ -56,6 +58,17 @@ export function UserTable({ data, loading, onEdit, onDelete }: UserTableProps) {
 
 	return (
 		<div className="space-y-5">
+			{policy && (policy.owner || !policy.version) && (
+				<div className="border-b pb-3">
+					{policy.owner && <Grant policy={policy} onChange={setPolicy} />}{' '}
+					{!policy.version && (
+						<p className="text-sm text-stone-700">
+							Les nominations sont désactivées tant que le propriétaire
+							n’a pas défini le mot de passe d’attribution.
+						</p>
+					)}
+				</div>
+			)}
 			<div className="flex flex-wrap gap-4 items-center justify-between">
 				<label className="flex gap-2 items-center rounded-md border pl-3 bg-white w-full sm:max-w-sm">
 					<Search size={18} aria-hidden />
@@ -138,6 +151,18 @@ export function UserTable({ data, loading, onEdit, onDelete }: UserTableProps) {
 							</div>
 							<div className="col-span-2 row-start-2 xl:col-span-1 xl:row-start-auto">
 								<ReservationAccess user={user} />
+								{policy &&
+									policy.version > 0 &&
+									user.emailVerified &&
+									!user.isAdmin && (
+										<div>
+											<Grant
+												policy={policy}
+												user={user}
+												onChange={setPolicy}
+											/>
+										</div>
+									)}
 							</div>
 							{!user.isAdmin && (
 								<div className="flex gap-1 col-start-2 row-start-1 xl:col-start-auto xl:row-start-auto">

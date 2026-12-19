@@ -3,6 +3,7 @@ import { isIP } from 'node:net';
 
 const limits: Record<string, number> = {
 	'/api/contact': 5,
+	'/api/admin/grants': 8,
 	'/api/audience': 180,
 	'/api/rotisserie': 16,
 	'/api/auth/register': 5,
