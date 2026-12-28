@@ -1,41 +1,76 @@
-# Visuel de couverture
+# Photographies de B Market
 
-Le visuel `public/images/cote-de-boeuf.webp` illustre une découpe. Il a été généré avec l’outil intégré ImageGen, puis encodé en WebP.
+## Boutique
 
-## Consigne de génération
+La vitrine à côté du texte « Au comptoir de la boucherie Bouissa » et les préparations de fête sont des photographies de la boutique. Les fichiers publics sont recadrés, redimensionnés et encodés en WebP sans métadonnées de prise de vue. La dominante rose de l’éclairage de la vitrine a été atténuée sur certaines photos. Les originaux restent hors du dépôt.
 
-Photo de couverture culinaire haut de gamme pour la boucherie artisanale halal B Market. Très large panorama horizontal 2,6:1 plein cadre vu de trois quarts légèrement au-dessus du plan de travail. À droite uniquement, une belle et épaisse côte de bœuf crue à l'os d'un rouge rubis profond, persillée naturellement, posée en diagonale sur une grande planche en bois de noyer sombre patinée, avec une branche fraîche de romarin vert, quelques cristaux de gros sel, grains de poivre noir et deux gousses d'ail, à l'arrière le bord flou d'un couteau de boucher. Le centre de la viande est vers 75 % de la largeur. L'ensemble constitue une nature morte de grande qualité, réaliste, cadrée de très près, détails nets sur la viande, lumière latérale chaude et ombres profondes, style magazine culinaire. Laisser toute la moitié GAUCHE de la photo très sombre et vide, ardoise anthracite presque noire, subtilement texturée, sans aucun objet, s'estompant naturellement vers la planche à droite. Pas de texte, ni logo, ni cadre, ni graphisme, ni personne. Photo, pas d'interface.
+| Fichier dans `public/images/` | Photo fournie par la boutique |
+| --- | --- |
+| comptoir-bouissa.webp | AFB58398-BD17-4B4E-94DE-90CD13D60B61.JPG |
+| experiences.webp | IMG_3241.HEIC |
+| rayon-boeuf.webp | IMG_3242.HEIC |
+| rayon-volaille.webp | IMG_8255.heic |
+| cuisse-poulet.webp | IMG_8253.heic |
+| escalope-veau.webp | IMG_2504.HEIC (plateau de noix de veau, étiquette visible sur IMG_2509.HEIC) |
 
-## Comptoir et rayons
+## Photos d’illustration
 
-Le comptoir est retouché à partir du cliché fourni par la boutique. Les cinq images de rayons sont des illustrations générées. Outil ImageGen intégré, puis encodage en WebP.
+Les autres photographies de la couverture, des rayons et des produits proviennent d’[Unsplash](https://unsplash.com/license), de [Pexels](https://www.pexels.com/license/), de Wikimedia Commons, de Flickr, d’Open Food Facts, de la plateforme éducative polonaise ZPE ou du manuel de découpe de l’INAC uruguayen. L’auteur, la page d’origine et la licence de chaque photo sont dans [le registre des crédits](../src/app/%28site%29/mentions-legales/photos.json). La clé correspond au nom du fichier sans l’extension WebP. Les crédits sont publiés dans [Mentions légales, rubrique Crédits photos](https://bmarket.fr/mentions-legales#photos). Les adaptations sous CC BY-SA restent sous leur licence d’origine.
 
-### `public/images/comptoir-bouissa.webp`
+## Contrôle du catalogue du 28 décembre 2026
 
-Retouche photographique fidèle du cliché de la boucherie B Market fourni. Conserver le vrai magasin, les tabliers noirs, le boucher cadré sous les épaules (aucun visage), le collègue flou, la balance et les préparations en vitrine. Photo horizontale au format 3:2 avec cadrage juste un peu plus rapproché sur le travail du boucher au milieu. Corriger impérativement les outils et le geste de la découpe : il tranche un steak épais dans la pièce d’entrecôte de bœuf désossée sur la planche blanche, dans le sens perpendiculaire à sa longueur, près de son extrémité gauche. Sa main droite à gauche de l’image, tous les doigts refermés sur le manche ergonomique noir, tient un vrai couteau à trancher de boucher français, un grand couteau à saigner de type tranchelard long, large de 4 cm, lame de 28 cm en inox poli légèrement courbe finissant par une pointe relevée, tranchant vers le bas. Montrer la longue lame en acier intégralement cohérente, très nettement visible de trois quarts, plus longue que la largeur de la viande, au début d'une coupe. Sa main gauche à droite de l’image stabilise la pièce en retrait avec un gant de protection en fine maille inox, les doigts hors de la trajectoire de la lame. Supprimer complètement le couperet planté de travers au premier plan et tout autre couteau, aucune lame flottante. Préserver la disposition et les couleurs gourmandes du comptoir, lumière naturelle chaude, textures réalistes et anatomie des mains crédible. Atténuer la dominante rouge, retouche discrète de photographie documentaire de commerce français. Aucun logo ajouté, aucun texte ajouté, pas de sang, aucun effet illustration.
+Les 51 fiches de bœuf, de veau et d’agneau ont été contrôlées dans le catalogue et en grand format. La vérification porte sur la netteté de la viande, la concordance avec les légendes d’origine et la découpe annoncée, y compris les variantes avec ou sans os. Les photos illustrent la découpe sans certifier l’origine du lot vendu.
 
-### `public/images/rayon-agneau.webp`
+| Rayon | Photo conservée | Photo à venir | Total |
+| --- | ---: | ---: | ---: |
+| Bœuf | 22 | 8 | 30 |
+| Veau | 4 | 6 | 10 |
+| Agneau | 7 | 4 | 11 |
+| Volaille | 3 | 0 | 3 |
+| Épices et semoule | 10 | 0 | 10 |
+| **Total** | **46** | **18** | **64** |
 
-Série de photographies pour les rayons de la boucherie halal Bouissa, Fontaine. Une seule photographie gastronomique, sans texte, cadrage vertical 4:5 plein cadre. Vue rapprochée presque du dessus à environ 65 degrés, un sujet gourmand très lisible en miniature. SUPPORT constant : fond entièrement constitué de bois de noyer foncé patiné à fines rayures d’un billot de boucher. Le bois va jusqu'aux bords sans contour de planche. Lumière naturelle latérale venant du haut gauche, beaux contrastes chauds sur fond très sombre brun espresso, teintes riches et réalistes, profondeur de champ modérée, photo magazine haut de gamme avec matière naturelle, pas de lissage plastique. Composition vivante au centre et dans le haut, cadre rempli aux trois quarts, bas de l'image plus sombre avec un peu de bois visible pour un titre qui sera ajouté ailleurs. Ni écriture, ni cadre, ni étiquette, ni collage, ni mains, ni couteau, ni torchon, ni emballage. Sujet unique : Une rangée en éventail de quatre belles côtelettes d’agneau crues, petites noix de chair rouge rosé aux fines bordures de gras blanc, chacune avec une seule longue côte fine, les os orientés vers le coin supérieur droit. Un brin de thym frais et une seule gousse d’ail en bordure.
+Les dix photos du rayon Épices remplacent les vues des emballages de bmarket.fr. Pour la kefta, le tex-mex et le poulet, les photographies illustrent des épices utilisées en cuisine. Elles ne décrivent pas la composition exacte du sachet vendu. Le ras el hanout est présenté dans un bol. La semoule de blé dur et l’ail granulé sont photographiés sur une cuillère.
 
-### `public/images/rayon-boeuf.webp`
+Les ailes, les escalopes et les pilons de poulet sont présentés crus. La photo des [pilons de Tamorlan](https://commons.wikimedia.org/wiki/File:Muslos_de_Pollo.jpg) a été recadrée et sa balance des blancs corrigée pour atténuer la dominante rouge de l’éclairage. Elle reste sous [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 
-Série de photographies pour les rayons de la boucherie halal Bouissa, Fontaine. Une seule photographie gastronomique, sans texte, cadrage vertical 4:5 plein cadre. Vue rapprochée presque du dessus à environ 65 degrés, un sujet gourmand très lisible en miniature. SUPPORT constant : fond entièrement constitué de bois de noyer foncé patiné à fines rayures d’un billot de boucher. Le bois va jusqu'aux bords sans contour de planche. Lumière naturelle latérale venant du haut gauche, beaux contrastes chauds sur fond très sombre brun espresso, teintes riches et réalistes, profondeur de champ modérée, photo magazine haut de gamme avec matière naturelle, pas de lissage plastique. Composition vivante au centre et dans le haut, cadre rempli aux trois quarts, bas de l'image plus sombre avec un peu de bois visible pour un titre qui sera ajouté ailleurs. Ni écriture, ni cadre, ni étiquette, ni collage, ni mains, ni couteau, ni torchon, ni emballage. Sujet unique : Une seule entrecôte de bœuf désossée, épaisse, rouge rubis intensément persillée de gras blanc crème, irrégulière et juteuse avec ses trois muscles caractéristiques bien visibles. Gros plan de la face coupée, belle profondeur, accompagnée de grains de poivre noir et d’un petit brin de romarin.
+En l’absence d’une photo dédiée, conserver `/images/no-img.png`. La carte et la fiche affichent le logo B Market avec « Photo à venir ». Le partage de la fiche utilise le monogramme. Les vues des rayons sont réservées aux catégories.
 
-### `public/images/rayon-veau.webp`
+Pour ajouter une photo, choisir un cliché net du morceau cru, sans emballage ni étiquette de prix, de préférence sur fond blanc. Vérifier les droits d’utilisation commerciale et ajouter le crédit nécessaire. Une fois la photo affectée au produit, elle remplace automatiquement le logo et la mention. Ne pas générer d’image de viande ou de la boutique par IA.
 
-Série de photographies pour les rayons de la boucherie halal Bouissa, Fontaine. Une seule photographie gastronomique, sans texte, cadrage vertical 4:5 plein cadre. Vue rapprochée presque du dessus à environ 65 degrés, un sujet gourmand très lisible en miniature. SUPPORT constant : fond entièrement constitué de bois de noyer foncé patiné à fines rayures d’un billot de boucher. Le bois va jusqu'aux bords sans contour de planche. Lumière naturelle latérale venant du haut gauche, beaux contrastes chauds sur fond très sombre brun espresso, teintes riches et réalistes, profondeur de champ modérée, photo magazine haut de gamme avec matière naturelle, pas de lissage plastique. Composition vivante au centre et dans le haut, cadre rempli aux trois quarts, bas de l'image plus sombre avec un peu de bois visible pour un titre qui sera ajouté ailleurs. Ni écriture, ni cadre, ni étiquette, ni collage, ni mains, ni couteau, ni torchon, ni emballage. Sujet unique : Deux côtes de veau crues, avec l'os légèrement courbe, bien épaisses et généreuses, couleur rose pâle nacré typique de la viande de veau, ourlées d’une fine couche blanc crème. L’une sur l’autre légèrement décalées, avec deux petites feuilles de sauge fraîche en bordure. Bien distinguer du bœuf et de l’agneau.
+### Fiches en attente
 
-### `public/images/rayon-volaille.webp`
+Le quasi de veau avait déjà le logo. Les 17 autres photos ont été retirées des fiches. Les liens permettent de contrôler la source des anciens clichés.
 
-Série de photographies pour les rayons de la boucherie halal Bouissa, Fontaine. Une seule photographie gastronomique, sans texte, cadrage vertical 4:5 plein cadre. Vue rapprochée presque du dessus à environ 65 degrés, un sujet gourmand très lisible en miniature. SUPPORT constant : fond entièrement constitué de bois de noyer foncé patiné à fines rayures d’un billot de boucher. Le bois va jusqu'aux bords sans contour de planche. Lumière naturelle latérale venant du haut gauche, beaux contrastes chauds sur fond très sombre brun espresso, teintes riches et réalistes, profondeur de champ modérée, photo magazine haut de gamme avec matière naturelle, pas de lissage plastique. Composition vivante au centre et dans le haut, cadre rempli aux trois quarts, bas de l'image plus sombre avec un peu de bois visible pour un titre qui sera ajouté ailleurs. Ni écriture, ni cadre, ni étiquette, ni collage, ni mains, ni couteau, ni torchon, ni emballage. Sujet unique : Un poulet fermier entier cru, plume retirée, propre, troussé prêt à cuire, peau légèrement dorée naturellement, poitrine et cuisses entières bien identifiables, est posé en diagonale sur le billot, avec une moitié de citron à la peau jaune vif et quelques feuilles de laurier en bordure.
+| Morceau | Motif |
+| --- | --- |
+| [Araignée de bœuf](https://world.openfoodfacts.org/product/2289988036012) | Le gros plan sous film masque la forme et les fibres de l’araignée. |
+| [Collier de bœuf](https://world.openfoodfacts.org/product/0201510100895) | Le film et les reflets rendent les contours du collier peu lisibles. |
+| [Gîte à la noix](https://world.openfoodfacts.org/product/2866971079968) | Le gros plan de 325 × 260 pixels ne permet plus de distinguer la pièce. |
+| [Jumeau de bœuf](https://world.openfoodfacts.org/product/01121109) | La source de 320 × 256 pixels est floue une fois agrandie sur la fiche. |
+| [Macreuse](https://www.flickr.com/photos/83951909@N04/7686217966/) | La source désigne le bloc d’épaule, sans isoler la macreuse. L’image est très granuleuse. |
+| [Noix d’entrecôte](https://commons.wikimedia.org/wiki/File:Grillfleisch_Rindersteak_Ribeye_%2826152657274%29.jpg) | La photo montre des entrecôtes avec les muscles périphériques. La fiche décrit le cœur seul. |
+| [Rond de gîte](https://world.openfoodfacts.org/product/0201482306516) | Le détail du steak sous film perd trop de netteté sur la fiche agrandie. |
+| [Rumsteck de bœuf](https://unsplash.com/photos/two-steaks-on-a-plate-with-parsley-U5lLwx17rWs) | La source identifie des steaks sans confirmer le rumsteck. |
+| [Collier de veau](https://zpe.gov.pl/a/charakterystyka-elementow-kulinarnych-miesa/D1Fxw4ZsH) | La découpe est documentée, mais l’image extraite du film reste floue à la taille de la fiche. |
+| [Côte découverte de veau](https://www.flickr.com/photos/stuart_spivack/297551109/) | La photo montre des côtes de longe. Rien ne permet d’identifier une côte découverte. |
+| [Noix de veau](https://commons.wikimedia.org/wiki/File:Kalbsnuss.jpg) | La source désigne une Kalbsnuss, qui correspond à la noix pâtissière dans le guide de découpe. |
+| [Poitrine de veau](https://world.openfoodfacts.org/product/2863517000004) | Le produit photographié est étiqueté tendron, distinct de la poitrine en boucherie. |
+| Quasi de veau | La première photo était floue, la suivante montrait un emballage. |
+| [Épaule de veau avec os](https://www.flickr.com/photos/mesohungry/3916914181/) | L’extrait de 465 × 162 pixels devient très flou et ne montre qu’une partie de l’os. |
+| [Côte découverte d’agneau](https://www.flickr.com/photos/stuartwebster/4853535661/) | Le cliché de côtelettes ne permet pas de reconnaître la côte découverte. |
+| [Gigot raccourci d’agneau](https://www.flickr.com/photos/tedkerwin/7167422905/) | La source indique seulement un gigot. Le retrait de la selle ne peut pas être confirmé. |
+| [Selle d’agneau](https://www.flickr.com/photos/beckayork/4279900632/) | Le cliché montre des doubles côtes filet de type Barnsley. La fiche concerne la selle de gigot. |
+| [Épaule d’agneau semi-désossée](https://commons.wikimedia.org/wiki/File:Paletillas_de_cordero.jpg) | Le cliché montre deux épaules sans confirmer le désossage partiel. |
 
-### `public/images/rayon-epices.webp`
+Pour vérifier les découpes, consulter les guides de la filière sur [les morceaux du veau](https://www.la-viande.fr/cuisine-achat/cuisiner-viande/cuisiner-veau/morceaux/poitrine-veau), [la selle et les doubles côtes filet](https://www.la-viande.fr/sites/default/files/documentheque/la_viande_d_agneau_les_morceaux.pdf) et [la découpe Barnsley](https://ahdb.org.uk/fully-trimmed-barnsley-chop). Le [guide multilingue du veau](https://hollandmeat.com/cuts/veal/) distingue la noix et la noix pâtissière.
 
-Série de photographies pour les rayons de la boucherie halal Bouissa, Fontaine. Une seule photographie gastronomique, sans texte, cadrage vertical 4:5 plein cadre. Vue rapprochée presque du dessus à environ 65 degrés, un sujet gourmand très lisible en miniature. SUPPORT constant : fond entièrement constitué de bois de noyer foncé patiné à fines rayures d’un billot de boucher. Le bois va jusqu'aux bords sans contour de planche. Lumière naturelle latérale venant du haut gauche, beaux contrastes chauds sur fond très sombre brun espresso, teintes riches et réalistes, profondeur de champ modérée, photo magazine haut de gamme avec matière naturelle, pas de lissage plastique. Composition vivante au centre et dans le haut, cadre rempli aux trois quarts, bas de l'image plus sombre avec un peu de bois visible pour un titre qui sera ajouté ailleurs. Ni écriture, ni cadre, ni étiquette, ni collage, ni mains, ni couteau, ni torchon, ni emballage. Sujet unique : Nature morte colorée cadrée de très près sur un trio de petits bols artisanaux en céramique noire mate, remplis à ras bord de trois poudres aux couleurs intenses, paprika rouge profond, ras el hanout doré et cumin beige ocre. Leurs formes se chevauchent légèrement, les épices en petits dômes irréguliers pleins de texture. En bordure, deux bâtons de cannelle et quelques graines de cumin. Aucune viande.
+### Photos conservées
+
+Le filet de veau est en médaillons et le collier d’agneau est présenté désossé. Le [paleron](https://unsplash.com/photos/a-slab-of-raw-meat-on-a-cutting-board-with-vegetables-and-a-bowl-of-sauce-ZKv9WGWMOLk) est identifié comme « top blade steak » par son photographe. Le [faux-filet](https://unsplash.com/photos/raw-meat-on-brown-wooden-table-QH8SHBARVVk) est légendé « Belted Galloway Sirloin ».
+
+Le [dessous de palette](https://www.inac.uy/innovaportal/file/24838/1/manual-uruguayo-de-cortes-bovinos.pdf#page=115) correspond au sous-scapulaire, coupe 2265 du manuel de l’INAC de 2023. [La reproduction est autorisée avec mention de la source](https://www.inac.uy/innovaportal/file/24838/1/manual-uruguayo-de-cortes-bovinos.pdf#page=4).
 
 ## Identité de la boucherie
 
-Concept du monogramme généré avec ImageGen intégré, puis redessiné en tracés vectoriels et associé au lettrage Barlow Condensed. Déclinaisons dans `public/images/b-market.svg`, `public/images/b-market-encre.svg`, `public/images/bouissa.svg`, `public/images/logo_bmarket.png`, `public/apple-touch-icon.png`, `src/app/icon.png` et `src/app/favicon.ico`.
-
-Create one elegant, bold pictorial identity symbol only. Professional French artisan butcher monogram, a highly legible capital letter B with a pair of sculptural symmetrical upward-swept bull horns emerging from the top left and top right of the letter. Letter B should be upright with a strong solid vertical stem, confident curves and well cut angular internal counters, subtle bespoke contrast. Firm slab-serif cut detailing. The B is dominant. Simple silhouette recognisable at 16 pixels. Quietly luxurious contemporary graphic design, timeless identity, striking and original. Pure flat black 1-bit ink shapes on plain pure white, perfect vector-like geometric accuracy. Icon only centered with margin, square canvas. NO logo mockup, no photograph, no additional text or letters, no watermark, no frame, no circle, no gradients, no decoration, no stars.
+Le monogramme de marque existant a été redessiné en tracés vectoriels à partir d’un concept ImageGen et associé au lettrage Barlow Condensed. Ses déclinaisons servent de logo et d’icônes du site.

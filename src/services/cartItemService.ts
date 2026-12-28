@@ -10,7 +10,7 @@ export async function addOrUpdateCartItem(
 	return prisma.$transaction(
 		async tx => {
 			const article = await tx.article.findUnique({
-				where: { id: articleId },
+				where: { id: articleId, archivedAt: null },
 				select: { unit: true },
 			});
 			if (

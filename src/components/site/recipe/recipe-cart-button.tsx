@@ -29,6 +29,7 @@ import { productHref } from '@/lib/catalogue';
 import { formatPrice, totals } from '@/lib/reservation';
 import { useCartStore } from '@/store/useCartStore';
 import { EstimateNotice } from '@/components/site/estimate-notice';
+import { PriceMark } from '@/components/site/price-mark';
 import type { RecipeIngredientDto } from '@/types/recipe';
 
 type Selection = {
@@ -254,7 +255,9 @@ function SelectionDialog({ returnFocus }: { returnFocus: () => void }) {
 								</span>
 							</div>
 							<p className="mt-1 mb-2 text-sm text-stone-300 break-words">
-								Recette · {needs.join(' + ')}
+								{formatPrice(a.price)}
+								<PriceMark article={a} /> / {a.unit} · Recette ·{' '}
+								{needs.join(' + ')}
 							</p>
 							<div className="flex items-center gap-3 flex-wrap">
 								<div className="cook-stepper">

@@ -46,6 +46,7 @@ model Article {
   name              String             @unique
   unit              String
   price             Float
+  archivedAt        DateTime?
   image             String
   description       String?
   createdAt         DateTime           @default(now())

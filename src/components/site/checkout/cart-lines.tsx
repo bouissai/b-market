@@ -2,6 +2,7 @@
 
 import { Trash2 } from 'lucide-react';
 import { ShopImage } from '@/components/site/shop-image';
+import { PriceMark } from '@/components/site/price-mark';
 import { QuantityPicker } from '@/components/quantity-picker';
 import { imageUrl } from '@/lib/catalogue';
 import { Button } from '@/components/ui/button';
@@ -30,8 +31,8 @@ export function CartLines({ disabled = false }: { disabled?: boolean }) {
 							<p className="text-sm text-accent" role="alert">
 								L’unité de vente a changé. Votre ancienne sélection de{' '}
 								{displayQuantity(quantity, unitAtAdd)} est en attente.
-								Le nouveau prix indicatif est de{' '}
-								{formatPrice(article.price!)} / {article.unit}.
+								Le nouveau prix est de {formatPrice(article.price!)}
+								<PriceMark article={article} /> / {article.unit}.
 							</p>
 							<div className="flex flex-wrap gap-2">
 								<Button
@@ -72,7 +73,8 @@ export function CartLines({ disabled = false }: { disabled?: boolean }) {
 						<div className="min-w-0">
 							<p className="break-words font-medium">{article.name}</p>
 							<p className="mt-1 text-sm text-muted-foreground">
-								{formatPrice(article.price!)} /{' '}
+								{formatPrice(article.price!)}
+								<PriceMark article={article} /> /{' '}
 								{isByWeight(article.unit) ? 'kg' : article.unit}
 							</p>
 						</div>

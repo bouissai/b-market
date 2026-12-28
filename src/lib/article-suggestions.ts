@@ -1,171 +1,105 @@
 import { z } from 'zod';
 import { articleKey, articlePrice } from './article-admin';
 import { normalizeWords } from './kitchen';
+import { shopPrices } from './shop-prices';
 
 type Cut = [
 	id: string,
 	name: string,
-	rayon: 'Bœuf' | 'Agneau' | 'Veau' | 'Volaille',
-	a: number,
-	b: number,
+	rayon: 'Bœuf' | 'Agneau' | 'Veau',
+	price: number,
 	description: string,
 ];
 
-// Prix de deux vendeurs en centimes par kg. Méthode et relevés dans docs/tarifs-indicatifs.md.
+// Prix TTC au kilo. Grille communiquée par la boutique.
 const cuts: Cut[] = [
 	[
 		'cote-boeuf',
 		'Côte de bœuf avec os',
 		'Bœuf',
-		2495,
-		2699,
+		shopPrices['Côte de bœuf avec os'],
 		'Une pièce à partager au gril. Précisez le nombre de convives pour guider la découpe.',
 	],
 	[
 		'faux-filet',
 		'Faux-filet de bœuf',
 		'Bœuf',
-		2620,
-		3099,
+		shopPrices['Faux-filet de bœuf'],
 		'Pour une cuisson à la poêle ou au gril. Indiquez l’épaisseur souhaitée pour vos tranches.',
 	],
 	[
 		'filet-boeuf',
 		'Filet de bœuf',
 		'Bœuf',
-		3870,
-		5099,
+		shopPrices['Filet de bœuf'],
 		'À demander en médaillons pour la poêle ou en un seul morceau pour un rôti.',
 	],
 	[
 		'rumsteck',
 		'Rumsteck de bœuf',
 		'Bœuf',
-		3720,
-		2999,
+		shopPrices['Rumsteck de bœuf'],
 		'À griller en steak ou à saisir en fines lamelles pour un wok.',
 	],
 	[
 		'paleron',
 		'Paleron de bœuf',
 		'Bœuf',
-		1745,
-		2399,
+		shopPrices['Paleron de bœuf'],
 		'Un morceau à braiser en cocotte avec des carottes et des oignons.',
 	],
 	[
 		'jarret-boeuf',
 		'Jarret de bœuf',
 		'Bœuf',
-		1495,
-		1799,
+		shopPrices['Jarret de bœuf'],
 		'Pour un pot-au-feu ou une chorba. Prévoyez une cuisson longue dans le bouillon.',
-	],
-	[
-		'bourguignon',
-		'Bœuf pour bourguignon',
-		'Bœuf',
-		1620,
-		1799,
-		'Pour un mijoté de bœuf aux légumes. Demandez des morceaux réguliers pour une cuisson homogène.',
 	],
 	[
 		'epaule-agneau',
 		'Épaule d’agneau',
 		'Agneau',
-		1870,
-		2499,
+		shopPrices['Épaule d’agneau'],
 		'À rôtir au four avec des aromates ou à découper en morceaux pour un tajine.',
-	],
-	[
-		'souris-agneau',
-		'Souris d’agneau',
-		'Agneau',
-		2370,
-		2699,
-		'À confire en cocotte. Indiquez le nombre de souris souhaité en plus du poids estimé.',
 	],
 	[
 		'cotes-filet',
 		'Côtes filet d’agneau',
 		'Agneau',
-		2370,
-		2599,
+		shopPrices['Côtes filet d’agneau'],
 		'Côtes à griller ou à poêler. Précisez combien de personnes partageront le repas.',
 	],
 	[
-		'blanquette',
-		'Veau pour blanquette',
-		'Veau',
-		2120,
-		2499,
-		'Pour une blanquette ou un sauté de veau. Précisez la taille des morceaux à la réservation.',
-	],
-	[
-		'escalope-veau',
-		'Escalope de veau',
-		'Veau',
-		2245,
-		2499,
-		'À poêler ou à paner chez vous. Indiquez le nombre de tranches souhaité.',
-	],
-	[
 		'jarret-veau',
-		'Jarret de veau',
+		'Jarret de veau avec os',
 		'Veau',
-		1745,
-		1799,
+		shopPrices['Jarret de veau avec os'],
 		'Pour un osso buco, demandez des tranches épaisses à faire mijoter.',
 	],
 	[
 		'epaule-veau',
-		'Épaule de veau',
+		'Épaule de veau avec os',
 		'Veau',
-		1495,
-		1799,
+		shopPrices['Épaule de veau avec os'],
 		'Une pièce à braiser en cocotte ou à cuisiner en sauté avec des légumes.',
-	],
-	[
-		'roti-veau',
-		'Rôti de veau',
-		'Veau',
-		2495,
-		2899,
-		'Pour une cuisson au four. Indiquez le nombre de convives pour adapter la taille du rôti.',
-	],
-	[
-		'cuisse-poulet',
-		'Cuisse de poulet',
-		'Volaille',
-		620,
-		799,
-		'À cuire au four ou en tajine. Indiquez le nombre de cuisses souhaité en plus du poids.',
-	],
-	[
-		'filet-poulet',
-		'Filet de poulet',
-		'Volaille',
-		1495,
-		1699,
-		'À préparer en cubes pour les brochettes ou en lanières pour un émincé.',
-	],
-	[
-		'escalope-dinde',
-		'Escalope de dinde',
-		'Volaille',
-		1620,
-		1599,
-		'Pour la poêle ou les roulés de dinde. Précisez le nombre de tranches souhaité.',
 	],
 ];
 
-export const suggestions = cuts.map(([id, name, rayon, a, b, description]) => ({
-	id,
-	name,
-	rayon,
-	description,
-	price: Math.round((a + b) / 2) / 100,
-}));
+// Garder les nouvelles fiches en accord avec le catalogue vérifié.
+const pendingPhotos = new Set(['rumsteck', 'epaule-veau']);
+
+export const suggestions = cuts.map(
+	([id, name, rayon, price, description]) => ({
+		id,
+		name,
+		rayon,
+		description,
+		price,
+		image: pendingPhotos.has(id)
+			? '/images/no-img.png'
+			: `/images/${id}.webp`,
+	}),
+);
 
 export const choicesInput = z
 	.array(

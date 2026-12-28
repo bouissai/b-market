@@ -250,7 +250,7 @@ async function validateArticleIds(
 
 	const uniqueIds = [...new Set(articleIds)];
 	const articles = await prisma.article.findMany({
-		where: { id: { in: uniqueIds } },
+		where: { id: { in: uniqueIds }, archivedAt: null },
 		select: { id: true, unit: true },
 	});
 	return recipeUnitError(

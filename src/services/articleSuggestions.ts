@@ -34,8 +34,7 @@ export async function publishSuggestions(
 						unit: 'kg',
 						categoryId: item.categoryId,
 						description: item.description,
-						// Le catalogue signale en clair qu’il s’agit d’une image du rayon.
-						image: '/images/no-img.png',
+						image: item.image,
 					},
 				];
 			});

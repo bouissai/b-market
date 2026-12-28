@@ -25,7 +25,7 @@ export default function EventsPage() {
 					src="/images/experiences.webp"
 					width={1600}
 					height={893}
-					alt="Volaille et brochettes prêtes à cuire"
+					alt="Préparations ficelées pour les fêtes au comptoir de la boucherie Bouissa"
 					sizes="(max-width:1024px) 90vw, 45vw"
 					className="rounded-lg w-full"
 				/>

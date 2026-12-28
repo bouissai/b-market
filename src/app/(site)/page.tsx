@@ -11,13 +11,13 @@ import { categoryHref, imageUrl } from '@/lib/catalogue';
 export const metadata = pageMetadata(
 	'/',
 	'Boucherie Bouissa à Fontaine · Viandes halal près de Grenoble',
-	'B Market, la boucherie halal de Hassan Bouissa au 39 bis avenue du Vercors à Fontaine. Bœuf, agneau, veau et volaille à la découpe. Retrait en boutique.',
+	'B Market, boucherie halal de Hassan Bouissa au 39 bis avenue du Vercors à Fontaine. Bœuf, agneau, veau, poulet et épices. Retrait en boutique.',
 );
 
 export default async function Home() {
 	const categories = await prisma.category
 		.findMany({
-			where: { featured: true, articles: { some: {} } },
+			where: { featured: true, articles: { some: { archivedAt: null } } },
 			orderBy: { name: 'asc' },
 			take: 5,
 			select: { id: true, name: true, image: true },
@@ -53,7 +53,7 @@ export default async function Home() {
 									alt=""
 									src={imageUrl(category.image)}
 									fill
-									sizes="(max-width: 760px) 48vw, 22vw"
+									sizes="(max-width: 760px) 48vw, 33vw"
 									className="object-cover"
 								/>
 								<span>
@@ -69,7 +69,7 @@ export default async function Home() {
 				<div className="relative overflow-hidden rounded-lg aspect-[4/3]">
 					<Image
 						src="/images/comptoir-bouissa.webp"
-						alt="Découpe de la viande derrière le comptoir de B Market à Fontaine"
+						alt="Pièces de viande dans la vitrine de la boucherie Bouissa à Fontaine"
 						fill
 						sizes="(min-width:768px) 48vw, 92vw"
 						className="object-cover"

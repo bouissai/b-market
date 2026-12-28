@@ -1,0 +1,538 @@
+{
+	"licenses": {
+		"CC BY-SA 3.0": "https://creativecommons.org/licenses/by-sa/3.0/",
+		"CC BY 2.0": "https://creativecommons.org/licenses/by/2.0/",
+		"Unsplash": "https://unsplash.com/license",
+		"Attribution": "https://commons.wikimedia.org/wiki/File:4622_-_Cumino_al_mercato_di_Ortigia,_Siracusa_-_Foto_Giovanni_Dall%27Orto,_20_marzo_2014.jpg#Summary",
+		"CC BY-SA 2.0": "https://creativecommons.org/licenses/by-sa/2.0/",
+		"Pexels": "https://www.pexels.com/license/",
+		"CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
+		"CC BY 3.0": "https://creativecommons.org/licenses/by/3.0/",
+		"CC0 1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"CC BY-SA 3.0 Allemagne": "https://creativecommons.org/licenses/by-sa/3.0/de/",
+		"CC BY-SA 2.5": "https://creativecommons.org/licenses/by-sa/2.5/",
+		"CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
+		"INAC · Reproduction avec mention de la source": "https://www.inac.uy/innovaportal/file/24838/1/manual-uruguayo-de-cortes-bovinos.pdf#page=4"
+	},
+	"photos": {
+		"ail-poudre": {
+			"label": "Ail en poudre",
+			"author": "Ivan Radic",
+			"source": "https://www.flickr.com/photos/26344495@N05/51158407687/",
+			"license": "CC BY 2.0",
+			"title": "Close-up of garlic cloves and a small spoon of garlic powder on black background"
+		},
+		"ail-semoule": {
+			"label": "Ail semoule",
+			"author": "John Phelan",
+			"source": "https://commons.wikimedia.org/wiki/File:Garlic_Powder,_Penzeys_Spices,_Arlington_Heights_MA.jpg",
+			"license": "CC BY-SA 3.0",
+			"title": "Garlic Powder, Penzeys Spices, Arlington Heights MA"
+		},
+		"aile-poulet": {
+			"label": "Aile de poulet",
+			"author": "ProjectManhattan",
+			"source": "https://commons.wikimedia.org/wiki/File:Raw_chicken_wings.jpg",
+			"license": "CC BY-SA 3.0",
+			"title": "Raw chicken wings"
+		},
+		"kefta": {
+			"label": "Assaisonnement kefta",
+			"author": "Christina Rumpf",
+			"source": "https://unsplash.com/photos/brown-powder-in-clear-glass-bowl-gRMTVZTxQXM",
+			"license": "Unsplash"
+		},
+		"bourguignon": {
+			"label": "Bœuf pour bourguignon",
+			"author": "Sakartvelo",
+			"source": "https://commons.wikimedia.org/wiki/File:Diced_meat.JPG",
+			"license": "CC BY-SA 3.0",
+			"title": "Diced meat"
+		},
+		"cannelle": {
+			"label": "Cannelle moulue 100 g",
+			"author": "nilufar nattaq",
+			"source": "https://unsplash.com/photos/cinnamon-sticks-and-cinnamon-powder-on-a-table-hUxVuTrIC4U",
+			"license": "Unsplash"
+		},
+		"collier-agneau": {
+			"label": "Collier d’agneau",
+			"author": "Andy / Andrew Fogg",
+			"source": "https://www.flickr.com/photos/ndrwfgg/2664535257/",
+			"license": "CC BY 2.0",
+			"title": "Lamb neck fillet"
+		},
+		"cote-de-boeuf": {
+			"label": "Couverture de l’accueil",
+			"author": "Sergey Kotenev",
+			"source": "https://unsplash.com/photos/a-couple-of-steaks-sitting-on-top-of-a-table-j-17JLHMIpk",
+			"license": "Unsplash"
+		},
+		"cumin": {
+			"label": "Cumin moulu",
+			"author": "Giovanni Dall’Orto, 20 mars 2014",
+			"source": "https://commons.wikimedia.org/wiki/File:4622_-_Cumino_al_mercato_di_Ortigia,_Siracusa_-_Foto_Giovanni_Dall%27Orto,_20_marzo_2014.jpg",
+			"license": "Attribution",
+			"title": "4622 – Cumino al mercato di Ortigia, Siracusa"
+		},
+		"cote-boeuf": {
+			"label": "Côte de bœuf avec os",
+			"author": "Alexander Van Steenberge",
+			"source": "https://unsplash.com/photos/raw-ribeye-steak-on-metal-platter-hl6rsgrR0Kk",
+			"license": "Unsplash"
+		},
+		"cote-veau": {
+			"label": "Côte de veau",
+			"author": "stu_spivack",
+			"source": "https://commons.wikimedia.org/wiki/File:Veal_chop%2C_2006.jpg",
+			"license": "CC BY-SA 2.0",
+			"title": "Veal chop, 2006"
+		},
+		"cotelettes-agneau": {
+			"label": "Côte d’agneau",
+			"author": "Mohamed Olwy",
+			"source": "https://www.pexels.com/photo/fresh-lamb-chops-with-rosemary-on-tray-36691281/",
+			"license": "Pexels"
+		},
+		"cotes-filet": {
+			"label": "Côtes filet d’agneau",
+			"author": "Inapond",
+			"source": "https://commons.wikimedia.org/wiki/File:Lammkotletter.jpg",
+			"license": "CC BY-SA 4.0",
+			"title": "Lammkotletter"
+		},
+		"entrecote": {
+			"label": "Entrecôte de bœuf",
+			"author": "Magnus Jonasson",
+			"source": "https://unsplash.com/photos/two-raw-ribeye-steaks-seasoned-with-salt-on-a-rack-E5GBbE74cLc",
+			"license": "Unsplash"
+		},
+		"escalope-dinde": {
+			"label": "Escalope de dinde",
+			"author": "Dezidor",
+			"source": "https://commons.wikimedia.org/wiki/File:Kr%C5%AFt%C3%AD_prsa.jpg",
+			"license": "CC BY 3.0",
+			"title": "Krůtí prsa"
+		},
+		"escalopes-poulet": {
+			"label": "Escalopes de poulet",
+			"author": "Алёна Соловьёва",
+			"source": "https://www.pexels.com/photo/close-up-shot-of-chicken-fillet-on-a-wooden-chopping-board-9605468/",
+			"license": "Pexels"
+		},
+		"faux-filet": {
+			"label": "Faux-filet de bœuf",
+			"author": "Kyle Mackie",
+			"source": "https://unsplash.com/photos/raw-meat-on-brown-wooden-table-QH8SHBARVVk",
+			"license": "Unsplash"
+		},
+		"filet-boeuf": {
+			"label": "Filet de bœuf",
+			"author": "Mark Miller",
+			"source": "https://commons.wikimedia.org/wiki/File:Chateaubriand_cut.jpg",
+			"license": "CC BY-SA 4.0",
+			"title": "Chateaubriand cut"
+		},
+		"filet-poulet": {
+			"label": "Filet de poulet",
+			"author": "kakyusei",
+			"source": "https://commons.wikimedia.org/wiki/File:Raw_chicken_slices.jpg",
+			"license": "CC0 1.0"
+		},
+		"foie-boeuf": {
+			"label": "Foie de bœuf",
+			"author": "Ldays",
+			"source": "https://commons.wikimedia.org/wiki/File:%E7%84%BC%E8%82%89%E7%94%A8%E7%89%9B%E3%83%AC%E3%83%90%E3%83%BC.jpg",
+			"license": "CC BY-SA 4.0",
+			"title": "焼肉用牛レバー"
+		},
+		"gigot-agneau": {
+			"label": "Gigot d’agneau",
+			"author": "Inapond",
+			"source": "https://commons.wikimedia.org/wiki/File:Lammstek.jpg",
+			"license": "CC BY-SA 4.0",
+			"title": "Lammstek"
+		},
+		"huile-olive": {
+			"label": "Huile d’olive",
+			"author": "Asli Dokuzeylul",
+			"source": "https://unsplash.com/photos/olive-oil-being-poured-into-a-bowl-of-herbs-102NToxkJFA",
+			"license": "Unsplash"
+		},
+		"jarret-boeuf": {
+			"label": "Jarret de bœuf",
+			"author": "H. Alexander Talbot",
+			"source": "https://commons.wikimedia.org/wiki/File:BeefShanks_(8364503762).jpg",
+			"license": "CC BY 2.0",
+			"title": "BeefShanks"
+		},
+		"jarret-veau": {
+			"label": "Jarret de veau avec os",
+			"author": "Mogens Engelund",
+			"source": "https://commons.wikimedia.org/wiki/File:Veal-shank.jpg",
+			"license": "CC BY-SA 3.0",
+			"title": "Veal-shank"
+		},
+		"macreuse": {
+			"label": "Macreuse",
+			"author": "AlisonBlair2",
+			"source": "https://www.flickr.com/photos/83951909@N04/7686217966/",
+			"license": "CC BY 2.0",
+			"title": "Beef chuck, shoulder clod"
+		},
+		"merguez": {
+			"label": "Merguez",
+			"author": "Abdellah zou",
+			"source": "https://commons.wikimedia.org/wiki/File:Algerian_Merguez.jpg",
+			"license": "CC BY-SA 4.0",
+			"title": "Algerian Merguez"
+		},
+		"ras-el-hanout": {
+			"label": "Mélange Ras el hanout",
+			"author": "Sarefo, balance des couleurs par Grzegorz Wysocki",
+			"source": "https://commons.wikimedia.org/wiki/File:Ras.el.hanout.jpg",
+			"license": "CC BY-SA 4.0",
+			"title": "Ras el hanout du Maroc"
+		},
+		"paleron": {
+			"label": "Paleron de bœuf",
+			"author": "Sergey Kotenev",
+			"source": "https://unsplash.com/photos/a-slab-of-raw-meat-on-a-cutting-board-with-vegetables-and-a-bowl-of-sauce-ZKv9WGWMOLk",
+			"license": "Unsplash"
+		},
+		"pilon-poulet": {
+			"label": "Pilon de poulet",
+			"author": "Tamorlan",
+			"source": "https://commons.wikimedia.org/wiki/File:Muslos_de_Pollo.jpg",
+			"license": "CC BY-SA 3.0",
+			"title": "Muslos de Pollo"
+		},
+		"piment-doux": {
+			"label": "Piment doux",
+			"author": "engin akyurt",
+			"source": "https://unsplash.com/photos/close-up-of-vibrant-red-paprika-powder-3b_pXi4E_VI",
+			"license": "Unsplash"
+		},
+		"poulet-entier": {
+			"label": "Poulet entier",
+			"author": "Karyna Panchenko",
+			"source": "https://www.pexels.com/photo/overhead-shot-of-a-dressed-chicken-10842248/",
+			"license": "Pexels"
+		},
+		"rayon-agneau": {
+			"label": "Rayon agneau",
+			"author": "Ragil Tagiyev",
+			"source": "https://www.pexels.com/photo/raw-meat-on-the-wooden-chopping-board-6281509/",
+			"license": "Pexels"
+		},
+		"rayon-veau": {
+			"label": "Rayon veau",
+			"author": "stu_spivack",
+			"source": "https://commons.wikimedia.org/wiki/File:C%C3%B4tes_de_veau.jpg",
+			"license": "CC BY-SA 2.0",
+			"title": "Côtes de veau"
+		},
+		"rayon-epices": {
+			"label": "Rayon épices",
+			"author": "Marion Botella",
+			"source": "https://unsplash.com/photos/cinnamon-sticks-and-assorted-culinary-spices-uaHShoIDGeo",
+			"license": "Unsplash"
+		},
+		"rumsteck": {
+			"label": "Rumsteck de bœuf",
+			"author": "David Foodphototasty",
+			"source": "https://unsplash.com/photos/two-steaks-on-a-plate-with-parsley-U5lLwx17rWs",
+			"license": "Unsplash"
+		},
+		"roti-veau": {
+			"label": "Rôti de veau",
+			"author": "Andreas Kaiser, Neu-Ulm Pfuhl, Allemagne",
+			"source": "https://commons.wikimedia.org/wiki/File:Kalbsnuss.jpg",
+			"license": "CC BY-SA 3.0 Allemagne",
+			"title": "Kalbsnuss"
+		},
+		"semoule": {
+			"label": "Semoule fine",
+			"author": "Horcrux",
+			"source": "https://commons.wikimedia.org/wiki/File:Durum_wheat_flour_(2).jpg",
+			"license": "CC BY 4.0",
+			"title": "Durum wheat flour (2)"
+		},
+		"souris-agneau": {
+			"label": "Souris d’agneau",
+			"author": "Jennifer (jspatchwork)",
+			"source": "https://www.flickr.com/photos/23126594@N00/1679981828",
+			"license": "CC BY 2.0",
+			"title": "20071021 lamb shank 01"
+		},
+		"steak-hache": {
+			"label": "Bifteck haché",
+			"author": "Paras Kapoor",
+			"source": "https://unsplash.com/photos/brown-bread-with-red-sauce-on-brown-wooden-tray-ABUkdB5aP8c",
+			"license": "Unsplash"
+		},
+		"blanquette": {
+			"label": "Épaule de veau pour blanquette",
+			"author": "Gerda Arendt",
+			"source": "https://commons.wikimedia.org/wiki/File:Blanchette_de_veau,_Paris.jpg",
+			"license": "CC0 1.0"
+		},
+		"epaule-veau": {
+			"label": "Épaule de veau avec os",
+			"author": "Jason Lam",
+			"source": "https://www.flickr.com/photos/mesohungry/3916914181/",
+			"license": "CC BY-SA 2.0",
+			"title": "01 Veal Shoulder Chop Blade Cut"
+		},
+		"epaule-agneau": {
+			"label": "Épaule d’agneau",
+			"author": "Inapond",
+			"source": "https://commons.wikimedia.org/wiki/File:Lammbog.jpg",
+			"license": "CC BY-SA 4.0",
+			"title": "Lammbog"
+		},
+		"epices-poulet": {
+			"label": "Épices pour poulet",
+			"author": "Min Ling",
+			"source": "https://unsplash.com/photos/red-spices-on-blue-bowl-with-peppers-scattered-on-table-36g2WADarDk",
+			"license": "Unsplash"
+		},
+		"tex-mex": {
+			"label": "Épices tex-mex",
+			"author": "Sonika Agarwal",
+			"source": "https://unsplash.com/photos/three-spoons-filled-with-different-types-of-spices-eFwOKxmByEc",
+			"license": "Unsplash"
+		},
+		"queue-boeuf": {
+			"label": "Queue de bœuf",
+			"author": "FotoosVanRobin",
+			"source": "https://commons.wikimedia.org/wiki/File:Raw_oxtail-01.jpg",
+			"license": "CC BY-SA 2.0",
+			"title": "Raw oxtail-01"
+		},
+		"poitrine-boeuf": {
+			"label": "Poitrine de bœuf",
+			"author": "hindyg",
+			"source": "https://www.flickr.com/photos/hindyg/8589943758/",
+			"license": "CC BY 2.0",
+			"title": "raw brisket"
+		},
+		"plat-de-cotes": {
+			"label": "Plat de côtes de bœuf",
+			"author": "Tim Evanson",
+			"source": "https://commons.wikimedia.org/wiki/File:Bone-in_chuck_short_ribs.jpg",
+			"license": "CC BY-SA 2.0",
+			"title": "Bone-in chuck short ribs"
+		},
+		"gite-boeuf": {
+			"label": "Gîte de bœuf",
+			"author": "Dragontail ys",
+			"source": "https://commons.wikimedia.org/wiki/File:Beef_shank.jpg",
+			"license": "CC BY-SA 4.0",
+			"title": "Beef shank"
+		},
+		"basse-cote": {
+			"label": "Basse côte de bœuf",
+			"author": "Ted Eytan",
+			"source": "https://www.flickr.com/photos/taedc/50845607758/",
+			"license": "CC BY-SA 2.0",
+			"title": "2021.01.07 Chuck Eye Steak, Washington, DC USA 007 29219-Edit-2"
+		},
+		"jumeau-boeuf": {
+			"label": "Jumeau de bœuf",
+			"author": "openfoodfacts-contributors (fiche de pachou) / Open Food Facts",
+			"source": "https://world.openfoodfacts.org/product/01121109",
+			"license": "CC BY-SA 3.0",
+			"title": "jumeau de bœuf au kilo local"
+		},
+		"hampe-boeuf": {
+			"label": "Hampe de bœuf",
+			"author": "Arnold Gatilao (arnold | inuyaki)",
+			"source": "https://www.flickr.com/photos/arndog/1786393525/",
+			"license": "CC BY 2.0",
+			"title": "Raw Skirt Steak"
+		},
+		"bavette-flanchet": {
+			"label": "Bavette de flanchet",
+			"author": "Pannet",
+			"source": "https://commons.wikimedia.org/wiki/File:Flank_steaks.jpg",
+			"license": "CC BY-SA 4.0",
+			"title": "Flank steaks"
+		},
+		"bavette-aloyau": {
+			"label": "Bavette d’aloyau",
+			"author": "The Meat Case",
+			"source": "https://www.flickr.com/photos/b1ll/16133561929/",
+			"license": "CC BY 2.0",
+			"title": "Bavette Steak cut into portions"
+		},
+		"tende-tranche": {
+			"label": "Tende de tranche",
+			"author": "David Benbennick",
+			"source": "https://commons.wikimedia.org/wiki/File:Beef_round_top_round_steak_in_pan,_raw.jpg",
+			"license": "CC BY-SA 3.0",
+			"title": "Beef round top round steak in pan, raw"
+		},
+		"aloyau-os": {
+			"label": "Aloyau à l’os",
+			"author": "Michael C. Berch (MCB)",
+			"source": "https://commons.wikimedia.org/wiki/File:T-bone-raw-MCB.jpg",
+			"license": "CC BY-SA 2.5",
+			"title": "T-bone-raw-MCB"
+		},
+		"noix-entrecote": {
+			"label": "Noix d’entrecôte",
+			"author": "dronepicr",
+			"source": "https://commons.wikimedia.org/wiki/File:Grillfleisch_Rindersteak_Ribeye_%2826152657274%29.jpg",
+			"license": "CC BY 2.0",
+			"title": "Grillfleisch Rindersteak Ribeye"
+		},
+		"onglet-boeuf": {
+			"label": "Onglet de bœuf",
+			"author": "stu_spivack",
+			"source": "https://www.flickr.com/photos/stuart_spivack/602287952/",
+			"license": "CC BY-SA 2.0",
+			"title": "hanger steak"
+		},
+		"araignee-boeuf": {
+			"label": "Araignée de bœuf",
+			"author": "macrofactor / Open Food Facts",
+			"source": "https://world.openfoodfacts.org/product/2289988036012",
+			"license": "CC BY-SA 3.0",
+			"title": "Araignée de Boeuf"
+		},
+		"poitrine-agneau": {
+			"label": "Poitrine d’agneau",
+			"author": "Inapond",
+			"source": "https://commons.wikimedia.org/wiki/File:Lammbringa.jpg",
+			"license": "CC BY-SA 4.0",
+			"title": "Lammbringa.jpg"
+		},
+		"gigot-raccourci": {
+			"label": "Gigot raccourci d’agneau",
+			"author": "Ted Kerwin",
+			"source": "https://www.flickr.com/photos/tedkerwin/7167422905/",
+			"license": "CC BY 2.0",
+			"title": "Leg of Lamb"
+		},
+		"carre-agneau": {
+			"label": "Carré d’agneau",
+			"author": "Inapond",
+			"source": "https://commons.wikimedia.org/wiki/File:Lammracks.jpg",
+			"license": "CC BY-SA 4.0",
+			"title": "Lammracks.jpg"
+		},
+		"epaule-semi-desossee": {
+			"label": "Épaule d’agneau semi-désossée",
+			"author": "Juan Emilio Prades Bel",
+			"source": "https://commons.wikimedia.org/wiki/File:Paletillas_de_cordero.jpg",
+			"license": "CC BY 4.0",
+			"title": "Paletillas de cordero.jpg"
+		},
+		"cote-decouverte-agneau": {
+			"label": "Côte découverte d’agneau",
+			"author": "Stuart Webster",
+			"source": "https://www.flickr.com/photos/stuartwebster/4853535661/",
+			"license": "CC BY 2.0",
+			"title": "Lamb Chops in a bowl"
+		},
+		"cote-filet-veau": {
+			"label": "Côte filet de veau",
+			"author": "stu_spivack",
+			"source": "https://www.flickr.com/photos/stuart_spivack/297549338/",
+			"license": "CC BY-SA 2.0",
+			"title": "veal chops"
+		},
+		"cote-decouverte-veau": {
+			"label": "Côte découverte de veau",
+			"author": "stu_spivack",
+			"source": "https://www.flickr.com/photos/stuart_spivack/297551109/",
+			"license": "CC BY-SA 2.0",
+			"title": "veal chops"
+		},
+		"aiguillette-baronne": {
+			"author": "The Meat Case",
+			"source": "https://www.flickr.com/photos/b1ll/15786271279/",
+			"license": "CC BY 2.0",
+			"title": "Tri-tip in the case",
+			"label": "Aiguillette baronne"
+		},
+		"noix-veau": {
+			"label": "Noix de veau",
+			"author": "Andreas Kaiser, Neu-Ulm Pfuhl, Allemagne",
+			"source": "https://commons.wikimedia.org/wiki/File:Kalbsnuss.jpg",
+			"license": "CC BY-SA 3.0 Allemagne",
+			"title": "Kalbsnuss"
+		},
+		"collier-boeuf": {
+			"label": "Collier de bœuf",
+			"author": "serpicozaure / Open Food Facts",
+			"source": "https://world.openfoodfacts.org/product/0201510100895",
+			"license": "CC BY-SA 3.0",
+			"title": "Collier de bœuf à pot-au-feu"
+		},
+		"gite-noix": {
+			"label": "Gîte à la noix",
+			"author": "kiliweb / Open Food Facts",
+			"source": "https://world.openfoodfacts.org/product/2866971079968",
+			"license": "CC BY-SA 3.0",
+			"title": "Steak Gite Noix x6"
+		},
+		"tranche-boeuf": {
+			"author": "Alpha (avlxyz)",
+			"license": "CC BY-SA 2.0",
+			"title": "Round Steak - Little Creek Cattle Company",
+			"source": "https://www.flickr.com/photos/avlxyz/4702604301/",
+			"label": "Tranche de bœuf"
+		},
+		"dessous-palette-cru": {
+			"label": "Dessous de palette de bœuf",
+			"author": "Instituto Nacional de Carnes (Uruguay) · Pablo Bielli, INAC et Envato",
+			"source": "https://www.inac.uy/innovaportal/file/24838/1/manual-uruguayo-de-cortes-bovinos.pdf#page=115",
+			"license": "INAC · Reproduction avec mention de la source",
+			"title": "Manual uruguayo de cortes bovinos (2023), p. 107, Tapa de aguja, n° 2265"
+		},
+		"rond-gite-decoupe": {
+			"label": "Rond de gîte en steak",
+			"author": "kiliweb / Open Food Facts",
+			"source": "https://world.openfoodfacts.org/product/0201482306516",
+			"license": "CC BY-SA 3.0",
+			"title": "Eye of round steak"
+		},
+		"piece-paree": {
+			"label": "Persillé de bœuf, découpe Denver",
+			"author": "Pannet",
+			"source": "https://commons.wikimedia.org/wiki/File:Denver_steak.jpg",
+			"license": "CC BY-SA 4.0",
+			"title": "Denver steak.jpg"
+		},
+		"filet-veau-decoupe": {
+			"label": "Filet de veau",
+			"author": "Lameiro",
+			"source": "https://commons.wikimedia.org/wiki/File:Solombo_de_becerra.jpg",
+			"license": "CC BY-SA 4.0",
+			"title": "Solombo de becerra"
+		},
+		"selle-agneau-decoupe": {
+			"label": "Selle anglaise d’agneau découpée en doubles côtes filet",
+			"author": "Beck",
+			"source": "https://www.flickr.com/photos/beckayork/4279900632/",
+			"license": "CC BY 2.0",
+			"title": "Barnsley Lamb Chops"
+		},
+		"collier-veau-seul": {
+			"label": "Collier de veau cru, partie arrière du cou",
+			"author": "Akademia Finansów i Biznesu Vistula",
+			"source": "https://zpe.gov.pl/a/charakterystyka-elementow-kulinarnych-miesa/D1Fxw4ZsH",
+			"license": "CC BY 3.0",
+			"title": "Elementy kulinarne tuszy cielęcej — karkówka (2 min 37 s) · extrait recadré"
+		},
+		"poitrine-veau": {
+			"label": "Poitrine de veau",
+			"author": "Système U (org-systeme-u) / Open Food Facts",
+			"source": "https://world.openfoodfacts.org/product/2863517000004",
+			"license": "CC BY-SA 3.0",
+			"title": "Tendron de veau, à griller ou à mijoter, France, 3 pièces"
+		}
+	}
+}

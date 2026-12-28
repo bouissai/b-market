@@ -2,10 +2,16 @@ import { getRecipesForArticle } from '@/services/recipeService';
 import RecipeGrid from '@/components/site/recipe/recipe-grid';
 import { breadcrumbs } from '@/lib/site-seo';
 import { isByWeight } from '@/lib/quantities';
+import { hasShopPrice, priceNotice, DATED_PRICE } from '@/lib/shop-prices';
 import { ProductImage, Price } from '@/components/site/products/products';
 import { AddToCart } from '@/components/site/products/product-card';
 import { StructuredData } from '@/components/site/structured-data';
-import { categoryHref, imageUrl, productHref } from '@/lib/catalogue';
+import {
+	categoryHref,
+	imageUrl,
+	isPhotoPending,
+	productHref,
+} from '@/lib/catalogue';
 import { prisma } from '@/lib/prisma';
 import {
 	BUSINESS_INFO,
@@ -21,43 +27,44 @@ import { cache } from 'react';
 type Props = { params: Promise<{ id: string }> };
 const getProduct = cache(async (id: string) => {
 	const item = await prisma.article.findUnique({
-		where: { id },
-		include: { category: { select: { name: true, image: true } } },
+		where: { id, archivedAt: null },
+		include: { category: { select: { name: true } } },
 	});
 	if (!item) notFound();
 	const { category, name, unit, price, description, image, categoryId } = item;
 	return {
-		article: {
-			id,
-			name,
-			unit,
-			price,
-			description: description || '',
-			image: imageUrl(image),
-			categoryId,
-			categoryName: category.name,
-		},
-		fallback: category.image,
+		id,
+		name,
+		unit,
+		price,
+		description: description || '',
+		image: imageUrl(image),
+		categoryId,
+		categoryName: category.name,
 	};
 });
 
 export async function generateMetadata({ params }: Props) {
-	const { article: a } = await getProduct((await params).id);
+	const a = await getProduct((await params).id);
 	return pageMetadata(
 		productHref(a.id),
 		a.name + ' à Fontaine',
 		a.name +
 			' chez B Market, boucherie Bouissa à Fontaine près de Grenoble. ' +
-			(isByWeight(a.unit)
-				? 'Prix indicatif au kilo et découpe dès 250 g.'
-				: 'Prix indicatif et conseils du boucher.') +
+			(hasShopPrice(a)
+				? DATED_PRICE
+				: isByWeight(a.unit)
+					? 'Prix indicatif au kilo. Réservation dès 250 g.'
+					: a.unit === '100g'
+						? 'Prix indicatif pour 100 g et au kilo.'
+						: 'Prix indicatif et conseils du boucher.') +
 			' Retrait en boutique.',
-		a.image === '/images/no-img.png' ? undefined : a.image,
+		isPhotoPending(a.image) ? '/images/logo_bmarket.png' : a.image,
 	);
 }
 
 export default async function ProductDetail({ params }: Props) {
-	const { article: a, fallback } = await getProduct((await params).id);
+	const a = await getProduct((await params).id);
 	const url = SITE_URL + productHref(a.id);
 	const recipes = await getRecipesForArticle(a.id);
 	return (
@@ -69,8 +76,7 @@ export default async function ProductDetail({ params }: Props) {
 					{ name: a.name, path: productHref(a.id) },
 				])}
 			/>
-			{/* Les tarifs sont des estimations. Une offre chiffrée donnerait
-			    aux moteurs de recherche un prix de vente potentiellement périmé. */}
+			{/* Le tarif peut évoluer entre la réservation et la pesée. */}
 			<StructuredData
 				data={{
 					'@context': 'https://schema.org',
@@ -80,10 +86,9 @@ export default async function ProductDetail({ params }: Props) {
 					url,
 					inLanguage: 'fr-FR',
 					publisher: { '@id': SITE_URL + '/#boutique' },
-					image:
-						a.image === '/images/no-img.png'
-							? undefined
-							: new URL(a.image, SITE_URL).href,
+					image: isPhotoPending(a.image)
+						? undefined
+						: new URL(a.image, SITE_URL).href,
 					mainEntity: {
 						'@type': 'Thing',
 						name: a.name,
@@ -98,7 +103,7 @@ export default async function ProductDetail({ params }: Props) {
 				Rayon {a.categoryName}
 			</Link>
 			<div className="grid md:grid-cols-2 gap-5 md:gap-10 lg:gap-16">
-				<ProductImage preload article={a} fallback={fallback} />
+				<ProductImage preload article={a} />
 				<div className="min-w-0 space-y-4 md:space-y-6 self-center">
 					<h1 className="shop-heading break-words">{a.name}</h1>
 					<div className="flex flex-wrap gap-3 items-center justify-between lg:justify-start lg:gap-8">
@@ -111,9 +116,11 @@ export default async function ProductDetail({ params }: Props) {
 						</p>
 					)}
 					<p className="text-sm leading-relaxed text-muted-foreground">
-						Le prix varie selon les saisons et les arrivages.{' '}
+						<strong className="text-foreground">
+							{priceNotice([a])}
+						</strong>{' '}
 						{isByWeight(a.unit)
-							? 'Indiquez le poids souhaité. La découpe peut varier. Le montant dépend du poids net et du prix au kilo affiché en boutique le jour du retrait.'
+							? 'Indiquez le poids souhaité. Le montant dépend du poids net et du prix au kilo affiché en boutique le jour du retrait.'
 							: 'Le tarif affiché en boutique le jour du retrait s’applique.'}{' '}
 						Pour connaître le prix du jour, l’origine, la composition et
 						les allergènes du lot, appelez le{' '}

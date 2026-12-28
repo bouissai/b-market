@@ -31,7 +31,9 @@ export async function GET(req: Request) {
 		}
 
 		const { categoryId, page, limit } = result.data;
-		const whereClause: { categoryId?: string } = {};
+		const whereClause: { categoryId?: string; archivedAt: null } = {
+			archivedAt: null,
+		};
 
 		if (categoryId) {
 			const categoryExists = await prisma.category.findUnique({

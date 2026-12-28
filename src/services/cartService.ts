@@ -17,6 +17,7 @@ export async function getCartByUserId(
 			id: true,
 			userId: true,
 			cartItems: {
+				where: { article: { archivedAt: null } },
 				select: {
 					quantity: true,
 					unitAtAdd: true,
@@ -47,7 +48,10 @@ export async function replaceCartByUserId(
 	return prisma.$transaction(
 		async tx => {
 			const articles = await tx.article.findMany({
-				where: { id: { in: items.map(i => i.articleId) } },
+				where: {
+					id: { in: items.map(i => i.articleId) },
+					archivedAt: null,
+				},
 				select: { id: true, unit: true },
 			});
 			const units = new Map(articles.map(a => [a.id, a.unit]));
@@ -96,13 +100,13 @@ export async function addRecipeItems(
 				where: { userId },
 				create: { userId },
 				update: {},
-				include: { cartItems: true },
+				include: { cartItems: { where: { article: { archivedAt: null } } } },
 			});
 			const quantities = new Map(
 				cart.cartItems.map(line => [line.articleId, line.quantity]),
 			);
 			const articles = await tx.article.findMany({
-				where: { id: { in: [...grouped.keys()] } },
+				where: { id: { in: [...grouped.keys()] }, archivedAt: null },
 				select: { id: true, name: true, unit: true },
 			});
 			const byId = new Map(articles.map(article => [article.id, article]));

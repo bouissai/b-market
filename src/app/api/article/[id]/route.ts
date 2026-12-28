@@ -25,7 +25,7 @@ export async function GET(
 
 		// Recherche de l'article
 		const article = await prisma.article.findUnique({
-			where: { id },
+			where: { id, archivedAt: null },
 		});
 
 		if (!article) {
@@ -81,7 +81,7 @@ export async function PATCH(
 			expectedVersion,
 		} = parsed.data;
 		const existingArticle = await prisma.article.findUnique({
-			where: { id },
+			where: { id, archivedAt: null },
 			include: {
 				_count: { select: { recipeIngredients: true, cartItems: true } },
 			},
@@ -216,7 +216,7 @@ export async function DELETE(
 
 		// 2️⃣ Vérifier si l'article existe
 		const existingArticle = await prisma.article.findUnique({
-			where: { id },
+			where: { id, archivedAt: null },
 		});
 
 		if (!existingArticle) {

@@ -2,6 +2,7 @@ import { getLegalDetails } from '@/lib/legal';
 import { BUSINESS_INFO, SITE_URL, pageMetadata } from '@/lib/site-seo';
 import Link from 'next/link';
 import { LegalDocument, Mediation, ShopContact } from './legal-document';
+import { licenses, photos } from './photos.json';
 
 export const dynamic = 'force-dynamic';
 
@@ -114,17 +115,51 @@ export default function MentionsLegalesPage() {
 				{storage && <p className="whitespace-pre-line">{storage}</p>}
 			</section>
 			<Mediation />
+			<section id="photos">
+				<h2>Crédits photos</h2>
+				<p>
+					Les photos du comptoir, des préparations de fête, des escalopes
+					de veau, des cuisses de poulet et des rayons bœuf et volaille ont
+					été prises chez B Market. Les autres photos du catalogue
+					illustrent les produits ou leur préparation. La découpe et la
+					présentation peuvent varier.
+				</p>
+				<details className="mt-4">
+					<summary className="cursor-pointer font-semibold">
+						Voir les auteurs, les sources et les licences
+					</summary>
+					<p className="mt-3">
+						Les photographies ont été redimensionnées, parfois recadrées,
+						puis converties en WebP. La balance des blancs a été corrigée
+						sur la photo des pilons de poulet. Les versions adaptées des
+						photos sous licence Creative Commons conservent la licence
+						indiquée.
+					</p>
+					<ul className="mt-3 divide-y text-sm leading-6">
+						{Object.entries(photos).map(([id, photo]) => (
+							<li className="py-2" key={id}>
+								<strong>{photo.label}</strong> · {photo.author} ·{' '}
+								<a href={photo.source}>
+									{'title' in photo ? photo.title : 'Photo originale'}
+								</a>{' '}
+								·{' '}
+								<a
+									href={
+										licenses[photo.license as keyof typeof licenses]
+									}>
+									{photo.license}
+								</a>
+							</li>
+						))}
+					</ul>
+				</details>
+			</section>
 			<section>
 				<h2>Utilisation du site</h2>
 				<p>
-					Les visuels de couverture et de rayons ont été générés par
-					intelligence artificielle. La photo du comptoir a été retouchée.
-					La découpe et l’aspect des produits en boutique peuvent varier.
-				</p>
-				<p>
-					Avant de réutiliser un texte, une photographie ou un logo
-					protégé, demandez l’autorisation du titulaire des droits, sauf
-					exception prévue par la loi.
+					Pour réutiliser une photographie, respectez sa licence. Pour tout
+					autre contenu protégé, demandez l’autorisation du titulaire des
+					droits, sauf exception prévue par la loi.
 				</p>
 				<p>
 					Consultez les{' '}

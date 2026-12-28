@@ -1,3 +1,18 @@
+// Les anciens intitulés restent utilisables dans la recherche et l’assistant.
+const aliases = new Map([
+	['Bifteck haché', 'steak haché'],
+	['Côte d’agneau', 'côtelettes d’agneau'],
+	['Rumsteck de bœuf', 'rumsteack'],
+	['Piment doux', 'paprika'],
+	['Ail semoule', 'ail granulé'],
+	['Aile de poulet', 'ailes de poulet'],
+	['Pilon de poulet', 'pilons de poulet'],
+]);
+
+export function productSearchText(name: string, category: string) {
+	return [name, category, aliases.get(name)].filter(Boolean).join(' ');
+}
+
 export function imageUrl(value?: string | null) {
 	if (
 		value &&
@@ -8,6 +23,11 @@ export function imageUrl(value?: string | null) {
 	)
 		return value;
 	return '/images/no-img.png';
+}
+
+// Une vue du rayon peut montrer une autre découpe que celle de la fiche.
+export function isPhotoPending(image: string) {
+	return image === '/images/no-img.png' || image.startsWith('/images/rayon-');
 }
 
 export function categoryHref(category?: string, page = 1, q = '') {

@@ -25,15 +25,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	}));
 	const select = { id: true, updatedAt: true, image: true };
 	const [articles, recipes, categories] = await Promise.all([
-		prisma.article.findMany({ select, orderBy: { id: 'asc' } }),
+		prisma.article.findMany({
+			where: { archivedAt: null },
+			select,
+			orderBy: { id: 'asc' },
+		}),
 		prisma.recipe.findMany({ select, orderBy: { id: 'asc' } }),
 		prisma.category.findMany({
-			where: { articles: { some: {} } },
+			where: { articles: { some: { archivedAt: null } } },
 			select: {
 				name: true,
 				image: true,
 				updatedAt: true,
 				articles: {
+					where: { archivedAt: null },
 					orderBy: { updatedAt: 'desc' },
 					take: 1,
 					select: { updatedAt: true },

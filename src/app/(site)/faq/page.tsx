@@ -1,4 +1,5 @@
 import { BUSINESS_INFO, pageMetadata, PHONE_LINK } from '@/lib/site-seo';
+import { PRICE_DATE } from '@/lib/shop-prices';
 import Link from 'next/link';
 import { OPEN_DAYS, HOURS_LABEL, CLOSED_DAY } from '@/lib/opening-hours';
 
@@ -69,11 +70,11 @@ export default function FaqPage() {
 				<section>
 					<h2>Pourquoi le total est-il estimé ?</h2>
 					<p>
-						Les prix TTC en ligne sont indicatifs. Ils peuvent évoluer
-						avec les saisons, les arrivages et les coûts d’achat. Au
-						retrait, vérifiez le tarif affiché en boutique et le poids net
-						après découpe. Vous pouvez refuser l’achat sans frais, même
-						après confirmation.{' '}
+						L’astérisque (*) signale les prix TTC mis à jour le{' '}
+						{PRICE_DATE}. Les tarifs peuvent évoluer avec les saisons, les
+						arrivages et les coûts d’achat. Au retrait, vérifiez le tarif
+						affiché en boutique et le poids net après découpe. Vous pouvez
+						refuser l’achat sans frais, même après confirmation.{' '}
 						<Link href="/cgv">Conditions de réservation et de vente</Link>
 					</p>
 				</section>

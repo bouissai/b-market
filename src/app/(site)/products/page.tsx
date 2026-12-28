@@ -2,11 +2,13 @@ import { cache } from 'react';
 import { StructuredData } from '@/components/site/structured-data';
 import { rayon, rayonName } from '@/lib/rayons';
 import { normalizeWords } from '@/lib/kitchen';
+import { priceNotice } from '@/lib/shop-prices';
 import { ProductCard } from '@/components/site/products/products';
 import {
 	catalogueParams,
 	categoryHref,
 	imageUrl,
+	productSearchText,
 	productHref,
 } from '@/lib/catalogue';
 import { prisma } from '@/lib/prisma';
@@ -30,7 +32,7 @@ const perPage = 12;
 const getCategories = cache(async () =>
 	prisma.category
 		.findMany({
-			where: { articles: { some: {} } },
+			where: { articles: { some: { archivedAt: null } } },
 			orderBy: { name: 'asc' },
 			select: { id: true, name: true, image: true },
 		})
@@ -48,15 +50,15 @@ export async function generateMetadata({
 	const photo = imageUrl(selected?.image);
 	const subject = category
 		? info?.title || rayonName(category) + ' à Fontaine'
-		: 'Boucherie halal à Fontaine · Viandes et épicerie';
+		: 'Boucherie halal à Fontaine · Viandes et épices';
 	const meta = pageMetadata(
 		categoryHref(category, page),
 		subject + (page > 1 ? ' – page ' + page : ''),
 		'Retrouvez ' +
 			(category
 				? 'le rayon ' + rayonName(category)
-				: 'les viandes et épices') +
-			' de la boucherie Bouissa à Fontaine, près de Grenoble. Prix TTC indicatifs, découpe et retrait chez B Market.',
+				: 'les viandes et les épices') +
+			' de la boucherie Bouissa à Fontaine, près de Grenoble. Prix TTC et retrait chez B Market.',
 		photo === '/images/no-img.png' ? undefined : photo,
 	);
 	return q ? { ...meta, robots: { index: false, follow: true } } : meta;
@@ -81,7 +83,10 @@ export default async function ProductsPage({ searchParams }: Props) {
 		);
 	const selected = categories.find(c => c.name === category);
 	if (category && !selected) notFound();
-	const where: Prisma.ArticleWhereInput = { categoryId: selected?.id };
+	const where: Prisma.ArticleWhereInput = {
+		categoryId: selected?.id,
+		archivedAt: null,
+	};
 	const info = rayon(category);
 	if (q) {
 		// La recherche ne dépend ni de la casse ni des accents du clavier.
@@ -93,7 +98,9 @@ export default async function ProductsPage({ searchParams }: Props) {
 		where.id = {
 			in: names
 				.filter(a => {
-					const fullName = normalizeWords(a.name + ' ' + a.category.name);
+					const fullName = normalizeWords(
+						productSearchText(a.name, a.category.name),
+					);
 					return (
 						terms.length && terms.every(word => fullName.includes(word))
 					);
@@ -191,8 +198,12 @@ export default async function ProductsPage({ searchParams }: Props) {
 				</div>
 			)}
 			<p className="mt-4 text-sm sm:text-base text-muted-foreground max-w-3xl">
-				Prix TTC indicatifs. Au kilo, choisissez par tranches de 250 g. Le
-				tarif du jour et la pesée en boutique déterminent le total.{' '}
+				<strong className="block text-foreground">
+					{priceNotice(articles)}
+				</strong>
+				Le tarif du jour et la pesée en boutique déterminent le total.{' '}
+				{category !== 'Épices' &&
+					'Au kilo, choisissez par tranches de 250 g. '}
 				<Link className="underline" href="/faq#retrait">
 					Qui peut réserver en ligne ?
 				</Link>
@@ -244,7 +255,6 @@ export default async function ProductsPage({ searchParams }: Props) {
 								description: item.description ?? '',
 								categoryName: group?.name ?? '',
 							}}
-							fallback={group?.image}
 						/>
 					);
 				})}

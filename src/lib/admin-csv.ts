@@ -103,6 +103,7 @@ function parseOptionalNumber(value: string) {
 
 export async function exportArticlesCsv() {
 	const articles = await prisma.article.findMany({
+		where: { archivedAt: null },
 		orderBy: { name: 'asc' },
 		include: { category: { select: { name: true } } },
 	});
@@ -157,10 +158,12 @@ export async function importArticlesCsv(
 		categories.map(category => [category.name.toLowerCase(), category]),
 	);
 	const existingArticles = await prisma.article.findMany({
-		select: { id: true, name: true },
+		select: { id: true, name: true, archivedAt: true },
 	});
 	const existingById = new Map(
-		existingArticles.map(article => [article.id, article]),
+		existingArticles
+			.filter(article => !article.archivedAt)
+			.map(article => [article.id, article]),
 	);
 	const existingNameSet = new Set(
 		existingArticles.map(article => article.name.toLowerCase()),
@@ -437,9 +440,12 @@ export async function importRecipesCsv(
 	);
 
 	const articleUnits = new Map(
-		(await prisma.article.findMany({ select: { id: true, unit: true } })).map(
-			a => [a.id, a.unit],
-		),
+		(
+			await prisma.article.findMany({
+				where: { archivedAt: null },
+				select: { id: true, unit: true },
+			})
+		).map(a => [a.id, a.unit]),
 	);
 	const existingRecipes = await prisma.recipe.findMany({
 		select: {

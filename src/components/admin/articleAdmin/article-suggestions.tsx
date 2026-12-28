@@ -113,9 +113,8 @@ export function ArticleSuggestions({
 					) : (
 						<>
 							<p className="text-sm text-stone-700">
-								Prix de départ calculés sur deux tarifs de boucheries
-								halal en ligne. L’image du rayon sera utilisée en
-								attendant votre photo.
+								Vérifiez le prix au kilo avant publication. Vous pouvez
+								remplacer la photo de chaque fiche.
 							</p>
 							{groups.map(rayon => {
 								const rows = plan.filter(item => item.rayon === rayon);

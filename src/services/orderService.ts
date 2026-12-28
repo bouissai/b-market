@@ -169,6 +169,7 @@ export async function createOrder(
 					select: {
 						id: true,
 						cartItems: {
+							where: { article: { archivedAt: null } },
 							select: {
 								articleId: true,
 								quantity: true,
@@ -191,7 +192,7 @@ export async function createOrder(
 						'Une unité de vente a changé. Choisissez à nouveau la quantité dans votre panier.',
 					);
 				const removed = await tx.cartItem.deleteMany({
-					where: { cartId: cart.id },
+					where: { cartId: cart.id, article: { archivedAt: null } },
 				});
 				if (removed.count !== request.orderItems.length)
 					throw new OrderError('Panier déjà traité.');
@@ -200,6 +201,7 @@ export async function createOrder(
 			const articles = await tx.article.findMany({
 				where: {
 					id: { in: request.orderItems.map(item => item.articleId) },
+					archivedAt: null,
 				},
 				select: { id: true, price: true, unit: true, name: true },
 			});
@@ -425,7 +427,7 @@ export async function updateOrder(id: number, changes: OrderChanges) {
 			for (const change of changes.updates) {
 				if (change.action === 'add') {
 					const article = await tx.article.findUnique({
-						where: { id: change.articleId },
+						where: { id: change.articleId, archivedAt: null },
 						select: { id: true, price: true, unit: true, name: true },
 					});
 					if (!article) throw new OrderError('Article introuvable.', 404);

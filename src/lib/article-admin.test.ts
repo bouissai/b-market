@@ -58,6 +58,24 @@ test('Les unités et les libellés existants gardent la même signification', ()
 	assert.equal(articleKey('BŒUF'), articleKey('Boeuf'));
 });
 
+test('Les anciennes fiches à prix indicatif ne peuvent plus être publiées par lot', () => {
+	for (const id of [
+		'blanquette',
+		'bourguignon',
+		'souris-agneau',
+		'escalope-veau',
+		'roti-veau',
+		'cuisse-poulet',
+		'filet-poulet',
+		'escalope-dinde',
+	]) {
+		assert.equal(
+			choicesInput.safeParse([{ id, price: 15.99 }]).success,
+			false,
+		);
+	}
+});
+
 test('Chaque suggestion a un prix au kilo révisable, un rayon unique et une identité stable', () => {
 	const categories = ['Boeuf', 'Veau', 'Volaille', 'Agneau'].map(name => ({
 		id: name,
@@ -65,11 +83,25 @@ test('Chaque suggestion a un prix au kilo révisable, un rayon unique et une ide
 	}));
 	const existing = [{ name: 'FAUX FILET de Boeuf' }];
 	const plan = planSuggestions(existing, categories);
-	assert.equal(plan.length, 18);
+	assert.equal(plan.length, 10);
 	assert.equal(plan.filter(item => item.exists).length, 1);
 	assert.ok(plan.every(item => item.categoryId));
 	assert.ok(!plan.some(item => articleKey(item.name).includes('pouletroti')));
-	assert.equal(plan.find(item => item.id === 'paleron')?.price, 20.72);
+	assert.equal(plan.find(item => item.id === 'paleron')?.price, 19.99);
+	assert.deepEqual(
+		plan
+			.filter(item => item.image === '/images/no-img.png')
+			.map(item => item.id),
+		['rumsteck', 'epaule-veau'],
+	);
+	const withPhoto = plan.filter(item => item.image !== '/images/no-img.png');
+	assert.equal(
+		new Set(withPhoto.map(item => item.image)).size,
+		withPhoto.length,
+	);
+	assert.ok(
+		withPhoto.every(item => item.image === '/images/' + item.id + '.webp'),
+	);
 	assert.ok(planSuggestions([], []).every(item => item.categoryId === null));
 	assert.equal(
 		planSuggestions([], categories.concat({ id: 'B', name: 'Bœuf' })).find(

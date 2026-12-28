@@ -92,6 +92,25 @@ function loadLocal(): CartItem[] {
 	return [];
 }
 
+// Un panier invité peut contenir des photos et des prix vieux de 30 jours.
+// En cas de panne, garder la sélection. Ne jamais convertir une quantité.
+async function refreshGuestCart(items: CartItem[]) {
+	try {
+		const response = await fetch('/api/article', { cache: 'no-store' });
+		if (!response.ok) return items;
+		const { articles }: { articles: ArticleGetDto[] } = await response.json();
+		const current = new Map(articles.map(a => [a.id, a]));
+		return items.flatMap((item): CartItem[] => {
+			const fresh = current.get(item.article.id!);
+			if (!fresh) return [];
+			if (unitChanged(item.article.unit, fresh.unit)) return [item];
+			return [{ ...item, article: fresh }];
+		});
+	} catch {
+		return items;
+	}
+}
+
 export function lineItems(items: CartItem[]) {
 	return items.map(item => ({
 		articleId: item.article.id!,
@@ -174,12 +193,22 @@ export const useCartStore = create<CartStore>((set, get) => ({
 				isLoading: true,
 				loadingItems: new Set(),
 			});
-		const local = loadLocal();
+		let local = loadLocal();
 		try {
-			if (!owner) {
-				set(cartState(local));
-				return;
+			if (!owner) set(cartState(local));
+			if (local.length) {
+				const refreshed = await refreshGuestCart(local);
+				// Le client a pu ajouter un article pendant la requête.
+				if (
+					token !== latestRequest ||
+					(!owner && get().cartItems !== local)
+				)
+					return;
+				if (refreshed.length !== local.length) saveLocal(refreshed);
+				local = refreshed;
+				if (!owner) set(cartState(local));
 			}
+			if (!owner) return;
 			const { cartItems: remote } = await request(
 				'/' + encodeURIComponent(owner),
 			);

@@ -3,7 +3,7 @@ import { normalizeWords } from './kitchen';
 const rayons = {
 	boeuf: {
 		title: 'Bœuf halal à Fontaine',
-		intro: 'Pour une cuisson rapide, choisissez une entrecôte. Pour un bourguignon, demandez de la macreuse. Vous préparez des keftas ? Retrouvez le steak haché et les épices dans nos recettes.',
+		intro: 'Pour une cuisson rapide, choisissez une entrecôte. Pour un bourguignon, demandez de la macreuse. Pour des keftas, choisissez le bifteck haché.',
 		recipe: 'Recettes au bœuf',
 	},
 	agneau: {
@@ -18,12 +18,12 @@ const rayons = {
 	},
 	volaille: {
 		title: 'Poulet et volaille halal à Fontaine',
-		intro: 'Le poulet entier est vendu à la pièce, les escalopes, ailes et pilons au poids. La boutique peut vous conseiller sur les quantités pour votre repas.',
+		intro: 'Ailes, pilons et escalopes de poulet sont vendus au poids. Vous pouvez préciser le nombre de morceaux souhaité lors de la réservation.',
 		recipe: 'Recettes de volaille',
 	},
 	epices: {
 		title: 'Épices et semoule à Fontaine',
-		intro: 'Cumin, paprika, ras el hanout et assaisonnement pour kefta accompagnent vos viandes. Retrouvez les dosages et les étapes dans les recettes du boucher.',
+		intro: 'Les épices et les mélanges sont proposés par 100 g. La semoule fine se réserve au poids, par tranches de 250 g.',
 		recipe: 'Cuisiner avec du cumin',
 	},
 };

@@ -240,9 +240,9 @@ html {
 	z-index: -1;
 	background: linear-gradient(
 		90deg,
-		#0d0e0ec2,
-		#0d0e0e78 36%,
-		transparent 62%
+		#0d0e0ee0,
+		#0d0e0eae 40%,
+		transparent 66%
 	);
 }
 .butcher-hero .shop-width {

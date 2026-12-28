@@ -9,7 +9,6 @@ import { ArrowLeft, ArrowRight, Check, Phone } from 'lucide-react';
 import { Loading } from '@/components/loading';
 import { Button } from '@/components/ui/button';
 import { Promotion } from './promotion';
-import { isByWeight } from '@/lib/quantities';
 import { loginLink } from '@/lib/login-target';
 import { useCartStore, lineItems } from '@/store/useCartStore';
 import { CartLines } from './cart-lines';
@@ -348,22 +347,7 @@ function CheckoutForm() {
 										</p>
 									</div>
 									<p className="text-xs md:text-sm text-muted-foreground leading-relaxed">
-										{canReserve ? (
-											<>
-												<span className="md:hidden">
-													{cartItems.some(i =>
-														isByWeight(i.article.unit),
-													)
-														? 'Prix final après pesée, au tarif du jour.'
-														: 'Tarifs du jour en boutique.'}
-												</span>
-												<span className="hidden md:inline">
-													<EstimateNotice items={cartItems} />
-												</span>
-											</>
-										) : (
-											<EstimateNotice items={cartItems} />
-										)}
+										<EstimateNotice items={cartItems} />
 										{!canReserve &&
 											' Vous pouvez refuser l’achat sans frais.'}
 									</p>
