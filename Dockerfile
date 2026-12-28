@@ -15,10 +15,13 @@ RUN pnpm install --frozen-lockfile
 FROM base AS migrator
 ENV NODE_ENV=production CHECKPOINT_DISABLE=1
 COPY --from=dependencies /app/node_modules ./node_modules
-COPY --chmod=644 prisma/schema.prisma ./prisma/
+COPY prisma/schema.prisma ./prisma/schema.prisma
 COPY --chmod=u=rwX,go=rX prisma/migrations ./prisma/migrations
+# Le dossier parent doit être traversable sous le compte de migration.
+RUN chmod -R u=rwX,go=rX /app/prisma
 USER node
-RUN ./node_modules/.bin/prisma --version
+RUN test -r prisma/schema.prisma && test -r prisma/migrations/migration_lock.toml && \
+    DATABASE_URL=postgresql://localhost:1/validation ./node_modules/.bin/prisma validate
 CMD ["./node_modules/.bin/prisma", "migrate", "deploy"]
 
 FROM dependencies AS builder
