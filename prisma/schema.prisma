@@ -30,6 +30,7 @@ model User {
   cart          Cart?           @relation
   orders        Order[]
   loginCode     LoginCode?
+  authAttempts  AuthAttempt[]
   roastBookings RoastBooking[]
   image         String?
   accounts      Account[]
@@ -334,4 +335,26 @@ model AdminGrantKey {
   id Int @id
   hash String
   version Int @default(1)
+}
+
+// Une ligne par compte et par usage, réutilisée à l’expiration.
+model AuthAttempt {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scope     String
+  attempts  Int
+  expiresAt DateTime @prisma.Timestamptz(3)
+
+  @@id([userId, scope])
+}
+
+// Historique indépendant du cycle de vie des comptes, sans données de connexion.
+model AdminGrantEvent {
+  id        Int      @id @default(autoincrement())
+  actorId   String
+  targetId  String
+  action    String
+  createdAt DateTime @default(now()) @prisma.Timestamptz(3)
+
+  @@index([createdAt])
 }

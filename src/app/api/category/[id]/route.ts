@@ -14,7 +14,6 @@ export async function DELETE(
 
     // 1️⃣ Vérification de l'ID
     if (!id) {
-      console.error('❌ ID manquant !');
       return NextResponse.json(
         { message: "L'ID de la categorie est requis" },
         { status: 400 },
@@ -51,8 +50,8 @@ export async function DELETE(
       { message: 'Catégorie supprimée avec succès' },
       { status: 200 },
     );
-  } catch (error) {
-    console.error('❌ Erreur Prisma lors de la suppression :', error);
+  } catch {
+    console.error('[DELETE /api/category/[id]] Erreur interne.');
     return NextResponse.json(
       { message: 'Erreur interne lors de la suppression' },
       { status: 500 },
@@ -118,8 +117,8 @@ export async function PUT(
     });
 
     return NextResponse.json(updatedCategory, { status: 200 });
-  } catch (error) {
-    console.error('Erreur lors de la mise à jour de la catégorie', error);
+  } catch {
+    console.error('[PUT /api/category/[id]] Erreur interne.');
     return NextResponse.json(
       { message: 'Erreur serveur lors de la mise à jour.' },
       { status: 500 },

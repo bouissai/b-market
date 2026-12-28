@@ -36,8 +36,8 @@ export async function GET(
 		}
 
 		return NextResponse.json(article, { status: 200 });
-	} catch (error) {
-		console.error('Failed to fetch article:', error);
+	} catch {
+		console.error('[GET /api/article/[id]] Erreur interne.');
 		return NextResponse.json(
 			{ message: 'Failed to fetch article' },
 			{ status: 500 },
@@ -123,7 +123,6 @@ export async function PATCH(
 			});
 
 			if (!category) {
-				console.error(`❌ La catégorie '${categoryName}' n'existe pas`);
 				return NextResponse.json(
 					{ message: `La catégorie '${categoryName}' n'existe pas` },
 					{ status: 400 },
@@ -207,7 +206,6 @@ export async function DELETE(
 		const id = (await params).id;
 		// 1️⃣ Vérification de l'ID
 		if (!id) {
-			console.error('❌ ID manquant !');
 			return NextResponse.json(
 				{ message: "L'ID de l'article est requis" },
 				{ status: 400 },
@@ -220,7 +218,6 @@ export async function DELETE(
 		});
 
 		if (!existingArticle) {
-			console.error('❌ Article introuvable !');
 			return NextResponse.json(
 				{ message: 'Article introuvable' },
 				{ status: 404 },
@@ -271,15 +268,17 @@ export async function DELETE(
 			{ status: 200 },
 		);
 	} catch (error) {
-		console.error("Erreur lors de la suppression de l'article:", error);
-
+		if (
+			error instanceof PrismaClientKnownRequestError &&
+			error.code === 'P2025'
+		) {
+			return NextResponse.json(
+				{ message: 'Article introuvable' },
+				{ status: 404 },
+			);
+		}
+		console.error('[DELETE /api/article/[id]] Erreur interne.');
 		if (error instanceof PrismaClientKnownRequestError) {
-			if (error.code === 'P2025') {
-				return NextResponse.json(
-					{ message: 'Article introuvable' },
-					{ status: 404 },
-				);
-			}
 			return NextResponse.json(
 				{ message: 'Erreur de base de données' },
 				{ status: 500 },

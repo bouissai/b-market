@@ -1,5 +1,11 @@
 import type { NextConfig } from 'next';
 
+const cloud =
+	process.env.BMARKET_CLOUD_NAME || process.env.CLOUDINARY_CLOUD_NAME;
+if (cloud && !/^[a-zA-Z0-9_-]+$/.test(cloud)) {
+	throw new Error('Nom de compte Cloudinary invalide');
+}
+
 const nextConfig: NextConfig = {
 	output: process.platform === 'win32' ? undefined : 'standalone',
 	poweredByHeader: false,
@@ -10,18 +16,17 @@ const nextConfig: NextConfig = {
 			{ pathname: '/images/**' },
 			{ pathname: '/placeholder.svg' },
 		],
-		remotePatterns: [
-			{
-				protocol: 'https',
-				hostname: 'images.unsplash.com',
-				pathname: '/**',
-			},
-			{
-				protocol: 'https',
-				hostname: 'res.cloudinary.com',
-				pathname: '/*/image/upload/**',
-			},
-		],
+		remotePatterns: cloud
+			? [
+					{
+						protocol: 'https',
+						hostname: 'res.cloudinary.com',
+						port: '',
+						pathname: `/${cloud}/image/upload/**`,
+						search: '',
+					},
+				]
+			: [],
 		maximumRedirects: 0,
 	},
 	async redirects() {

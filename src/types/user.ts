@@ -83,20 +83,20 @@ export const signInSchema = z.object({
 
 export const resetRequestSchema = z.object({ email }).strict();
 
-export const customerMinimum = 5;
-export const adminMinimum = 15;
-export const adminPasswordHint =
-	'Un compte administrateur exige au moins 15 caractères.';
-export function needsLoginCode(value: string) {
-	return Array.from(value).length < adminMinimum;
+export const passwordMinimum = 15;
+export const passwordHint = `Choisissez un mot de passe d’au moins ${passwordMinimum} caractères.`;
+
+function isShortPassword(value: string) {
+	return Array.from(value).length < passwordMinimum;
 }
 
-const newPassword = z
+export function needsLoginCode(password: string, isAdmin: boolean) {
+	return isAdmin || isShortPassword(password);
+}
+
+export const newPasswordSchema = z
 	.string()
-	.refine(
-		value => Array.from(value).length >= customerMinimum,
-		'Choisissez un mot de passe d’au moins 5 caractères.',
-	)
+	.refine(value => !isShortPassword(value), passwordHint)
 	.refine(
 		value => !value.includes('\0') && value.trim().length > 0,
 		'Choisissez un mot de passe valide.',
@@ -109,13 +109,13 @@ const newPassword = z
 export const verificationSchema = z
 	.object({
 		token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
-		password: newPassword,
+		password: newPasswordSchema,
 	})
 	.strict();
 
 export const passwordChangeSchema = z
 	.object({
 		currentPassword: signInSchema.shape.password,
-		password: newPassword,
+		password: newPasswordSchema,
 	})
 	.strict();

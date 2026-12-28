@@ -3,12 +3,7 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { updateContact } from '@/services/userService';
-import {
-	adminPasswordHint,
-	needsLoginCode,
-	passwordChangeSchema,
-	profileSchema,
-} from '@/types/user';
+import { passwordChangeSchema, profileSchema } from '@/types/user';
 
 export async function PATCH(request: Request) {
 	const session = await auth();
@@ -52,21 +47,19 @@ export async function PATCH(request: Request) {
 				{ status: 403 },
 			);
 		}
-		const short = needsLoginCode(change.data.password);
-		if (short && session.user.isAdmin)
-			return NextResponse.json(
-				{ message: adminPasswordHint },
-				{ status: 400 },
-			);
 		const password = await hash(change.data.password, 12);
 		await prisma.$transaction([
 			prisma.user.update({
 				where: {
 					id,
 					password: current.password,
-					isAdmin: short ? false : undefined,
+					isAdmin: session.user.isAdmin,
 				},
-				data: { password, sessions: { deleteMany: {} } },
+				data: {
+					password,
+					sessions: { deleteMany: {} },
+					authAttempts: { deleteMany: { scope: 'login' } },
+				},
 				select: { id: true },
 			}),
 			prisma.verificationToken.deleteMany({ where: { identifier: id } }),

@@ -2,17 +2,47 @@ name: Build and deploy B Market
 
 on:
   push:
+    branches: [master, 'security/**']
+  pull_request:
     branches: [master]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: bmarket-production
+  group: bmarket-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  verify:
+    name: Tests et sécurité
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Tester les dépendances et les deux images sans secrets
+        env:
+          BMARKET_CLOUD_NAME: ${{ vars.BMARKET_CLOUD_NAME }}
+        run: |
+          set -euo pipefail
+          bash -n scripts/deploy.sh
+          bash -n scripts/backup-secure.sh
+          docker build --pull --target dependencies -t bm-deps .
+          docker run --rm bm-deps pnpm audit --prod --audit-level high
+          docker run --rm bm-deps pnpm audit --audit-level high
+          docker build --target migrator -t bm-migrate .
+          docker build --build-arg BMARKET_CLOUD_NAME -t bm-web .
+          docker run --rm --network none bm-web node -e "if(process.getuid()===0) process.exit(1); require('sharp'); new (require('@prisma/client').PrismaClient)()"
+          docker run --rm --network none bm-web sh -ec 'test ! -e prisma/populate.sql && test ! -e node_modules/.bin/prisma && apk list --installed busybox'
+          touch .env.runtime .env.migrate
+          POSTGRES_USER=ci POSTGRES_PASSWORD=ci POSTGRES_DB=ci docker compose --profile maintenance config --quiet
   deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -21,7 +51,13 @@ jobs:
           persist-credentials: false
 
       - name: Construire et tester
-        run: docker build -t "bmarket-production:$GITHUB_SHA" .
+        env:
+          BMARKET_CLOUD_NAME: ${{ vars.BMARKET_CLOUD_NAME }}
+        run: |
+          set -euo pipefail
+          test -n "$BMARKET_CLOUD_NAME"
+          docker build --pull --target migrator -t "bmarket-migrator:$GITHUB_SHA" .
+          docker build --build-arg BMARKET_CLOUD_NAME -t "bmarket-production:$GITHUB_SHA" .
 
       - name: Vérifier l’hôte, transférer l’image et déployer
         env:
@@ -44,7 +80,7 @@ jobs:
           image="bmarket-production:$GITHUB_SHA"
           ssh "${opts[@]}" "$target" "test -d '$stage' && docker compose version"
           archive="bmarket-$GITHUB_SHA.tar.gz"
-          docker save "$image" | gzip -1 > "$archive"
+          docker save "$image" "bmarket-migrator:$GITHUB_SHA" | gzip -1 > "$archive"
           digest=$(sha256sum "$archive" | cut -d' ' -f1)
           [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
           scp "${opts[@]}" "$archive" "$target:$stage/$archive"
@@ -55,7 +91,7 @@ jobs:
             echo '$digest  $archive' | sha256sum --check
             docker image load -i '$archive'
           "
-          sed "s|ghcr.io/bouissai/bmarket:latest|$image|" docker-compose.yml > compose-release.yml
+          sed -e "s|ghcr.io/bouissai/bmarket:latest|$image|" -e "s|ghcr.io/bouissai/bmarket-migrator:latest|bmarket-migrator:$GITHUB_SHA|" docker-compose.yml > compose-release.yml
           grep -Fq "image: $image" compose-release.yml
           scp "${opts[@]}" compose-release.yml "$target:$stage/compose-$GITHUB_SHA.yml"
           scp "${opts[@]}" scripts/deploy.sh "$target:$stage/deploy-$GITHUB_SHA.sh"

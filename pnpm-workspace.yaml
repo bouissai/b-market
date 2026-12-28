@@ -17,3 +17,4 @@ overrides:
   'postcss-selector-parser@6': ^6.1.5
   'effect@3': ^3.22.1
   'minimatch@9': ^11.0.8
+  'es-toolkit@1': '1.54.0'

@@ -92,7 +92,7 @@ export default function SignIn() {
 			} else if (!result?.ok || result.error) {
 				setMessage(
 					result?.error === 'CredentialsSignin'
-						? 'Vérifiez votre adresse e-mail et votre mot de passe. Si votre compte n’est pas encore activé, demandez un lien ci-dessous.'
+						? 'Vérifiez votre adresse e-mail et votre mot de passe. Après plusieurs essais, attendez 15 minutes ou demandez un lien de réinitialisation. Pour activer votre compte, demandez un lien ci-dessous.'
 						: unavailable,
 				);
 			} else {
@@ -150,8 +150,8 @@ export default function SignIn() {
 					<p className="text-sm leading-relaxed">
 						Saisissez le code envoyé à{' '}
 						<strong className="[overflow-wrap:anywhere]">{email}</strong>.
-						Il est valable 10 minutes. Pensez à vérifier les courriers
-						indésirables.
+						Il est valable 10 minutes et ne sert qu’une fois. Pensez à
+						vérifier les courriers indésirables.
 					</p>
 					<Label htmlFor="loginCode" className="block">
 						Code à 8 chiffres

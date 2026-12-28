@@ -19,3 +19,12 @@ deploy_key*
 .idea
 .vscode
 *.tsbuildinfo
+**/node_modules
+**/node_modules [0-9]*
+pnpm-lock [0-9]*.yaml
+**/migration [0-9]*.sql
+**/*.gguf
+**/*.bak
+**/*.tar.gz
+**/.npmrc
+**/.DS_Store

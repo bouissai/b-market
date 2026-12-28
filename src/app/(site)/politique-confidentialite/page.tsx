@@ -58,10 +58,11 @@ export default function PolitiqueConfidentialitePage() {
 					prénom et adresse électronique. Nous conservons une empreinte de
 					votre mot de passe. Le téléphone est facultatif à l’inscription.
 					Les liens personnels de vérification ou de réinitialisation
-					expirent après 24 heures et ne sont utilisables qu’une fois. Pour
-					un mot de passe court, un code temporaire envoyé à votre adresse
-					complète la vérification à la connexion. Il expire au bout de dix
-					minutes.
+					expirent après 24 heures et ne sont utilisables qu’une fois. Les
+					nouveaux mots de passe exigent au moins 15 caractères. Pour les
+					comptes administrateurs et les anciens mots de passe plus courts,
+					un code à usage unique envoyé par e-mail complète la vérification
+					à chaque connexion. Il expire après dix minutes.
 				</p>
 				<p>
 					Pour limiter les préparations non retirées, la boutique
@@ -137,7 +138,11 @@ export default function PolitiqueConfidentialitePage() {
 					nous limitons les tentatives répétées. Lorsqu’une adresse IP est
 					disponible, un identifiant calculé à partir de celle-ci permet de
 					compter les requêtes en mémoire pendant quinze minutes au
-					maximum.
+					maximum. Un compteur par compte limite aussi les essais de
+					connexion et les demandes de gestion des droits administrateur
+					sur des périodes de quinze minutes. Pour les droits accordés ou
+					retirés, nous enregistrons la date, l’action et les identifiants
+					internes des deux comptes concernés.
 				</p>
 			</section>
 			<section id="audience">

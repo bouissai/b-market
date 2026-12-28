@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth-guards';
 import { prisma } from '@/lib/prisma';
+import { reserveAuthAttempt } from '@/services/authAttempts';
 import { adminAccount } from '@/lib/auth-security';
 import { hash, compare } from 'bcryptjs';
 import { z } from 'zod';
 
-const owner = 'bouissailyass@gmail.com';
+const owner = process.env.ADMIN_OWNER_ID?.trim();
 const secret = z
 	.string()
 	.max(72)
@@ -41,17 +42,19 @@ const stale = () =>
 export async function GET() {
 	const session = await requireAdmin();
 	if (session instanceof NextResponse) return session;
+	if (!owner) return fail('Compte propriétaire non configuré.', 503);
 	const key = await prisma.adminGrantKey.findUnique({
 		where: { id: 1 },
 		select: { version: true },
 	});
 	const protectedAccount = await prisma.user.findFirst({
-		where: { email: { equals: owner, mode: 'insensitive' } },
+		where: { id: owner, isAdmin: true, emailVerified: { not: null } },
 		select: { id: true },
 	});
+	if (!protectedAccount) return fail('Compte propriétaire invalide.', 503);
 	return NextResponse.json({
-		owner: protectedAccount?.id === session.user.id,
-		ownerId: protectedAccount?.id ?? null,
+		owner: protectedAccount.id === session.user.id,
+		ownerId: protectedAccount.id,
 		actorId: session.user.id,
 		version: key?.version ?? 0,
 	});
@@ -60,6 +63,7 @@ export async function GET() {
 export async function POST(request: Request) {
 	const session = await requireAdmin();
 	if (session instanceof NextResponse) return session;
+	if (!owner) return fail('Compte propriétaire non configuré.', 503);
 	const parsed = input.safeParse(await request.json().catch(() => null));
 	if (!parsed.success)
 		return fail(
@@ -68,6 +72,11 @@ export async function POST(request: Request) {
 		);
 	const v = parsed.data;
 	try {
+		const protectedAccount = await prisma.user.findFirst({
+			where: { id: owner, isAdmin: true, emailVerified: { not: null } },
+			select: { id: true },
+		});
+		if (!protectedAccount) return fail('Compte propriétaire invalide.', 503);
 		const actor = await prisma.user.findUnique({
 			where: {
 				id: session.user.id,
@@ -77,8 +86,10 @@ export async function POST(request: Request) {
 			select: { email: true, password: true },
 		});
 		if (!actor) return fail('Accès refusé.');
+		if (!(await reserveAuthAttempt(session.user.id, 'grants')))
+			return fail('Trop de tentatives. Réessayez dans 15 minutes.', 429);
 		if (v.action === 'configure') {
-			if (actor.email.toLowerCase() !== owner)
+			if (session.user.id !== owner)
 				return fail('Seul le propriétaire peut modifier ce mot de passe.');
 			if (!(await compare(v.personal, actor.password)))
 				return fail('Mot de passe personnel incorrect.');
@@ -149,7 +160,7 @@ export async function POST(request: Request) {
 					where: {
 						id: v.target,
 						isAdmin: revoke,
-						NOT: { email: { equals: owner, mode: 'insensitive' } },
+						NOT: { id: owner },
 						emailVerified: revoke ? undefined : { not: null },
 						updatedAt: new Date(v.expectedVersion),
 					},
@@ -161,6 +172,13 @@ export async function POST(request: Request) {
 				await tx.loginCode.deleteMany({ where: { userId: v.target } });
 				await tx.verificationToken.deleteMany({
 					where: { identifier: v.target },
+				});
+				await tx.adminGrantEvent.create({
+					data: {
+						actorId: session.user.id,
+						targetId: updated.id,
+						action: v.action,
+					},
 				});
 				return updated;
 			},

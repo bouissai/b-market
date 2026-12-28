@@ -8,6 +8,8 @@ release=${1:?Version Git requise}
 staged="compose-${release}.yml"
 test -s "$staged"
 test -s .env
+test -s .env.runtime
+test -s .env.migrate
 exec 9>.delivery.lock
 flock -n 9
 docker compose -f "$staged" config --quiet
@@ -18,17 +20,17 @@ test "$(docker inspect -f '{{.State.Health.Status}}' "$db")" = healthy
 backup="$HOME/backups/bmarket-$(date -u +%Y%m%dT%H%M%SZ)-${release:0:8}"
 mkdir -p -m 700 "$backup"
 install -m 600 docker-compose.yml "$backup/docker-compose.yml"
-install -m 600 .env "$backup/.env"
+# La clé de déchiffrement ne se trouve pas sur le serveur.
+"$HOME/.local/bmarket-sec/backup"
 old_image=$(docker inspect -f '{{.Image}}' "$previous")
 docker tag "$old_image" "bmarket-rollback:${release}"
 printf '%s\n' "$old_image" >"$backup/image.id"
-docker compose exec -T postgres sh -ec 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' >"$backup/database.dump"
-docker compose exec -T postgres pg_restore -l <"$backup/database.dump" >/dev/null
-(cd "$backup" && sha256sum .env docker-compose.yml database.dump image.id >SHA256SUMS)
+(cd "$backup" && sha256sum docker-compose.yml image.id >SHA256SUMS)
 candidate() { docker compose -f "$staged" "$@"; }
 test "$(candidate config --images | grep -Fx "bmarket-production:$release")" = "bmarket-production:$release"
 docker image inspect "bmarket-production:$release" >/dev/null
-candidate run -T --rm --no-deps bmarket ./node_modules/.bin/prisma migrate deploy
+docker image inspect "bmarket-migrator:$release" >/dev/null
+candidate run -T --rm --no-deps migrator
 echo "Vérification de la nouvelle version sans port publié"
 probe=$(candidate run -d --rm --no-deps bmarket)
 cleanup() { docker stop -t 5 "$probe" >/dev/null 2>&1 || true; }
@@ -42,6 +44,17 @@ const assert = require('node:assert/strict');
 const origin = 'http://127.0.0.1:3000';
 async function verify() {
   assert.ok(process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET);
+  assert.ok(process.env.ADMIN_OWNER_ID);
+  assert.ok(!process.env.POSTGRES_PASSWORD && !process.env.SENTRY_AUTH_TOKEN);
+  const { PrismaClient } = require('@prisma/client');
+  const db = new PrismaClient({ log: [] });
+  try {
+    const [access] = await db.$queryRaw`SELECT rolsuper, rolcreatedb, rolcreaterole, rolbypassrls,
+      has_schema_privilege('public', 'CREATE') AS ddl FROM pg_roles WHERE rolname = current_user`;
+    assert.ok(Object.values(access).every(v => v === false));
+    assert.ok(await db.user.findFirst({where:{id:process.env.ADMIN_OWNER_ID,isAdmin:true,emailVerified:{not:null}},select:{id:true}}));
+    await db.authAttempt.findFirst({select:{scope:true}});
+  } finally { await db.$disconnect(); }
   for (const path of ['/', '/products', '/recipes', '/rotisserie', '/rotisserie/affichage', '/contact', '/sitemap.xml', '/auth', '/cgv', '/mentions-legales']) {
     const response = await fetch(origin+path, {redirect:'manual',signal:AbortSignal.timeout(15000)});
     assert.equal(response.status, 200, path);
@@ -69,12 +82,14 @@ NODE
 cleanup
 trap - EXIT
 echo "Remplacement du seul conteneur web"
+chmod 600 "$staged"
 mv "$staged" docker-compose.yml
 if ! docker compose up -d --no-deps --wait --wait-timeout 120 bmarket ||
    ! curl --max-time 20 -fsS -H 'Host: bmarket.fr' http://127.0.0.1:3000/sitemap.xml -o /dev/null ||
    ! curl --max-time 20 -fsS https://bmarket.fr/ -o /dev/null; then
     echo "Échec de la bascule, restauration du précédent conteneur"
     sed -E "s#^([[:space:]]*image: )(ghcr.io/bouissai/bmarket|bmarket-production|bmarket-rollback):.*#\\1bmarket-rollback:$release#" "$backup/docker-compose.yml" > docker-compose.yml
+    chmod 600 docker-compose.yml
     docker compose up -d --no-deps --pull never --wait --wait-timeout 120 bmarket
     exit 1
 fi

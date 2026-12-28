@@ -69,7 +69,7 @@ export function proxy(req: NextRequest) {
 		"default-src 'self'",
 		`script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`,
 		"style-src 'self' 'unsafe-inline'",
-		"img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com",
+		"img-src 'self' data: blob: https://res.cloudinary.com",
 		"font-src 'self'",
 		"connect-src 'self'" + (isDev ? ' ws: wss:' : ''),
 		"object-src 'none'",

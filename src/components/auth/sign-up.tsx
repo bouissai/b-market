@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoneInput } from '@/components/ui/phone-input';
-import { signUpSchema } from '@/types/user';
+import { passwordMinimum, signUpSchema } from '@/types/user';
 import { useRef, useState } from 'react';
 import { AccountPrivacyNotice } from './privacy-notice';
 import { accountRequest } from './account-request';
@@ -59,8 +59,8 @@ export default function SignUp({ fromCart = false }: { fromCart?: boolean }) {
 				hidden={!!requested}
 				className="space-y-4 pt-3">
 				<p className="text-sm leading-relaxed text-foreground/80">
-					Vous choisirez votre mot de passe en suivant le lien envoyé par
-					e-mail.{' '}
+					Le lien envoyé par e-mail vous permettra de choisir un mot de
+					passe d’au moins {passwordMinimum} caractères.{' '}
 					{fromCart &&
 						'Ouvrez ce lien dans ce navigateur pour retrouver votre panier.'}
 				</p>

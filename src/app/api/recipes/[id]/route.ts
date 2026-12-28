@@ -48,8 +48,8 @@ export async function GET(
 		}
 
 		return NextResponse.json(recipe, { status: 200 });
-	} catch (error) {
-		console.error('[GET /api/recipes/[id]] Erreur:', error);
+	} catch {
+		console.error('[GET /api/recipes/[id]] Erreur interne.');
 		return NextResponse.json(
 			{ message: 'Échec de la récupération de la recette' },
 			{ status: 500 },
@@ -116,8 +116,6 @@ export async function PATCH(
 
 		return NextResponse.json(recipe, { status: 200 });
 	} catch (error) {
-		console.error('[PATCH /api/recipes/[id]] Erreur:', error);
-
 		if (error instanceof Error) {
 			if (error.message === 'NOT_FOUND') {
 				return NextResponse.json(
@@ -133,6 +131,7 @@ export async function PATCH(
 			}
 		}
 
+		console.error('[PATCH /api/recipes/[id]] Erreur interne.');
 		return NextResponse.json(
 			{ message: 'Échec de la mise à jour de la recette' },
 			{ status: 500 },
@@ -172,8 +171,6 @@ export async function DELETE(
 			{ status: 200 },
 		);
 	} catch (error) {
-		console.error('[DELETE /api/recipes/[id]] Erreur:', error);
-
 		if (error instanceof Error && error.message === 'NOT_FOUND') {
 			return NextResponse.json(
 				{ message: 'Recette introuvable' },
@@ -181,6 +178,7 @@ export async function DELETE(
 			);
 		}
 
+		console.error('[DELETE /api/recipes/[id]] Erreur interne.');
 		return NextResponse.json(
 			{ message: 'Échec de la suppression de la recette' },
 			{ status: 500 },

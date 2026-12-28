@@ -148,18 +148,35 @@ test('password setup requires the complete link token and rejects bcrypt truncat
 	);
 });
 
-test('Un mot de passe client court requiert un code, sans réduire le minimum administrateur', () => {
+test('Activation, récupération et changement exigent 15 caractères sans invalider l’ancien mot de passe', () => {
 	const token = newSecret();
+	const currentPassword = 'court';
+	for (const password of [
+		'court',
+		'x'.repeat(14),
+		'😃'.repeat(14),
+		' '.repeat(15),
+		'x'.repeat(73),
+	]) {
+		assert.ok(!verificationSchema.safeParse({ token, password }).success);
+		assert.ok(
+			!passwordChangeSchema.safeParse({ currentPassword, password }).success,
+		);
+	}
+	for (const password of ['x'.repeat(15), '😃'.repeat(15), 'x'.repeat(72)]) {
+		assert.ok(verificationSchema.safeParse({ token, password }).success);
+		assert.ok(
+			passwordChangeSchema.safeParse({ currentPassword, password }).success,
+		);
+	}
+});
+
+test('Les anciens mots de passe courts restent acceptés avec code à la connexion', () => {
 	const password = 'court';
-	assert.ok(verificationSchema.safeParse({ token, password }).success);
-	assert.ok(
-		passwordChangeSchema.safeParse({ currentPassword: 'ancien', password })
-			.success,
-	);
-	assert.ok(needsLoginCode(password));
-	assert.ok(needsLoginCode('x'.repeat(14)));
-	assert.ok(needsLoginCode('😃'.repeat(8)));
-	assert.ok(!needsLoginCode('x'.repeat(15)));
+	assert.ok(needsLoginCode(password, false));
+	assert.ok(needsLoginCode('x'.repeat(14), false));
+	assert.ok(needsLoginCode('😃'.repeat(8), false));
+	assert.ok(!needsLoginCode('x'.repeat(15), false));
 	const input = { email: account.email, password };
 	assert.ok(
 		signInSchema.safeParse({ ...input, loginCode: '00123456' }).success,
@@ -169,5 +186,20 @@ test('Un mot de passe client court requiert un code, sans réduire le minimum ad
 	assert.ok(
 		!signInSchema.safeParse({ ...input, password: 'court\0court\0court' })
 			.success,
+	);
+});
+
+test('Le rôle en base impose le code admin indépendamment du minimum de création', () => {
+	for (const password of ['court', 'x'.repeat(15), 'x'.repeat(72)]) {
+		assert.ok(needsLoginCode(password, true));
+	}
+	const password = 'une phrase assez longue pour le test';
+	const request = { email: account.email, password, isAdmin: false };
+	const parsed = signInSchema.parse({ ...request, resend: 'yes' });
+	assert.equal('isAdmin' in parsed, false);
+	assert.equal(parsed.resend, 'yes');
+	assert.equal(
+		signInSchema.parse({ ...request, loginCode: '00001234' }).loginCode,
+		'00001234',
 	);
 });

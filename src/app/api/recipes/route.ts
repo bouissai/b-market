@@ -27,8 +27,8 @@ export async function GET(req: NextRequest) {
 		const data = await getRecipes(result.data);
 
 		return NextResponse.json(data, { status: 200 });
-	} catch (error) {
-		console.error('[GET /api/recipes] Erreur:', error);
+	} catch {
+		console.error('[GET /api/recipes] Erreur interne.');
 		return NextResponse.json(
 			{ message: 'Échec de la récupération des recettes' },
 			{ status: 500 },
@@ -70,16 +70,13 @@ export async function POST(req: NextRequest) {
 
 		return NextResponse.json(recipe, { status: 201 });
 	} catch (error) {
-		console.error('[POST /api/recipes] Erreur:', error);
-
-		if (error instanceof Error) {
-			if (error instanceof RecipeSelectionError) {
-				return NextResponse.json(
-					{ message: error.message },
-					{ status: 400 },
-				);
-			}
+		if (error instanceof RecipeSelectionError) {
+			return NextResponse.json(
+				{ message: error.message },
+				{ status: 400 },
+			);
 		}
+		console.error('[POST /api/recipes] Erreur interne.');
 
 		return NextResponse.json(
 			{ message: 'Échec de la création de la recette' },

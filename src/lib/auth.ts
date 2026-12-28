@@ -3,6 +3,7 @@ import Credentials from 'next-auth/providers/credentials';
 import { compare } from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { needsLoginCode, signInSchema } from '@/types/user';
+import { reserveAuthAttempt } from '@/services/authAttempts';
 import { LoginStep, verifyLoginCode } from '@/services/loginCode';
 import {
 	adminSessionSeconds,
@@ -55,18 +56,21 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 						password: true,
 					},
 				});
+				const allowed =
+					user && (await reserveAuthAttempt(user.id, 'login'));
 				const matches = await compare(
 					password,
-					user?.password || invalidHash,
+					(allowed && user.password) || invalidHash,
 				);
 				if (
+					!allowed ||
 					!matches ||
 					!user?.emailVerified ||
 					user.email.toLowerCase() !== email
 				)
 					return null;
 
-				if (needsLoginCode(password)) {
+				if (needsLoginCode(password, user.isAdmin)) {
 					await verifyLoginCode(
 						user,
 						parsed.data.loginCode,
@@ -78,15 +82,17 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 				const duration = user.isAdmin
 					? adminSessionSeconds
 					: customerSessionSeconds;
-				// La condition sur le hash empêche de créer une session après
-				// une réinitialisation concurrente du mot de passe.
+				// Revalider aussi le rôle si le compte a été promu pendant
+				// la vérification du mot de passe ou du code.
 				await prisma.user.update({
 					where: {
 						id: user.id,
+						isAdmin: user.isAdmin,
 						password: user.password,
 						emailVerified: { not: null },
 					},
 					data: {
+						authAttempts: { deleteMany: { scope: 'login' } },
 						sessions: {
 							deleteMany: { expires: { lte: new Date() } },
 							create: {

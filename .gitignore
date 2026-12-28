@@ -48,3 +48,13 @@ deploy_key.pub
 package-lock.json
 yarn.lock
 docker-compose.override.yml
+
+/node_modules [0-9]*/
+/pnpm-lock [0-9]*.yaml
+prisma/migrations/*/migration [0-9]*.sql
+*.age
+*.agekey
+*.dump
+*.gguf
+*.p12
+*.key

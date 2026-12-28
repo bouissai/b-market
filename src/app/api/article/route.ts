@@ -91,8 +91,8 @@ export async function GET(req: Request) {
 			{ articles: articlesDto, total },
 			{ status: 200 },
 		);
-	} catch (error) {
-		console.error('Erreur lors de la récupération des articles :', error);
+	} catch {
+		console.error('[GET /api/article] Erreur interne.');
 		return NextResponse.json(
 			{ message: 'Échec de la récupération des articles' },
 			{ status: 500 },

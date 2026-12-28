@@ -12,8 +12,8 @@ export async function GET(req: NextRequest) {
       orderBy: { name: 'asc' }, // Optionnel : trier par nom
     });
     return NextResponse.json(categories, { status: 200 });
-  } catch (error) {
-    console.error('Error fetching categories:', error);
+  } catch {
+    console.error('[GET /api/category] Erreur interne.');
     return NextResponse.json(
       { error: 'Failed to fetch categories' },
       { status: 500 },
@@ -40,7 +40,6 @@ export async function POST(req: NextRequest) {
     });
 
     if (existingCategory) {
-      console.error('❌ La catégorie existe déjà en base !');
       return NextResponse.json(
         { message: 'Catégorie existe déjà' },
         { status: 409 },
@@ -57,8 +56,8 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(newCategory, { status: 201 });
-  } catch (error) {
-    console.error('❌ Failed to create category', error);
+  } catch {
+    console.error('[POST /api/category] Erreur interne.');
     return NextResponse.json(
       { error: 'Failed to create category' },
       { status: 500 },

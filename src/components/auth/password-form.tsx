@@ -10,9 +10,8 @@ import { Label } from '@/components/ui/label';
 import { loginLink } from '@/lib/login-target';
 import { useCartStore } from '@/store/useCartStore';
 import {
-	adminMinimum,
-	adminPasswordHint,
-	customerMinimum,
+	passwordHint,
+	passwordMinimum,
 	passwordChangeSchema,
 	verificationSchema,
 } from '@/types/user';
@@ -29,9 +28,7 @@ export function PasswordForm({
 	const [message, setMessage] = useState('');
 	const [done, setDone] = useState(false);
 	const { data: session } = useSession();
-	const admin =
-		(!token && session?.user?.isAdmin) || message === adminPasswordHint;
-	const minimum = admin ? adminMinimum : customerMinimum;
+	const admin = !token && session?.user?.isAdmin;
 	const guestCart = useCartStore(
 		state => state.owner === null && state.cartItems.length > 0,
 	);
@@ -111,12 +108,13 @@ export function PasswordForm({
 					id="password"
 					aria-describedby="passwordHint"
 					autoComplete="new-password"
-					minLength={minimum}
+					minLength={passwordMinimum}
 				/>
 				<p id="passwordHint" className="text-sm text-foreground/80">
-					{admin
-						? adminPasswordHint
-						: '5 caractères minimum. Avec moins de 15 caractères, vous recevrez un code par e-mail à chaque connexion.'}
+					{passwordHint} Une phrase unique de plusieurs mots est plus
+					facile à retenir.
+					{admin &&
+						' Un code par e-mail sera aussi demandé à chaque connexion.'}
 				</p>
 			</div>
 			<div className="space-y-2">
@@ -124,7 +122,7 @@ export function PasswordForm({
 				<PasswordInput
 					id="confirmPassword"
 					autoComplete="new-password"
-					minLength={minimum}
+					minLength={passwordMinimum}
 				/>
 			</div>
 			<p className="text-sm text-foreground/80">
