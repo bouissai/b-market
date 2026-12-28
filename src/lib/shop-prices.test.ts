@@ -1,14 +1,22 @@
+import { originNotice } from './rayons';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { suggestions } from './article-suggestions';
 import { isPhotoPending, productSearchText, unitPrice } from './catalogue';
-import { unitStep } from './quantities';
+import {
+	displayQuantity,
+	isWholeBird,
+	unitStep,
+	validQuantity,
+} from './quantities';
 import {
 	DATED_PRICE,
 	ESTIMATED_PRICE,
 	hasShopPrice,
 	priceNotice,
+	packagedPrices,
+	ROAST_PRICE_CENTS,
 	shopPrices,
 } from './shop-prices';
 
@@ -30,13 +38,10 @@ test('La grille du 28/12/2026 correspond aux 51 prix importés et aux fiches de 
 	})) {
 		assert.equal(lines.filter(row => row[1] === rayon).length, count);
 	}
-	assert.deepEqual(
-		Object.fromEntries(
-			lines.map(([, , name, price]) => [name, Number(price)]),
-		),
-		shopPrices,
+	const initial = Object.fromEntries(
+		lines.map(([, , name, price]) => [name, Number(price)]),
 	);
-	for (const [name, price] of Object.entries(shopPrices)) {
+	for (const [name, price] of Object.entries(initial)) {
 		assert.ok(demo.includes(`'${name}', 'kg', ${price},`), name);
 		assert.equal(hasShopPrice({ name, price, unit: 'kg' }), true);
 	}
@@ -47,7 +52,7 @@ test('La grille du 28/12/2026 correspond aux 51 prix importés et aux fiches de 
 	const kept = [...cleanup.matchAll(/\('([^']+)', (\d+\.\d{2})\)/g)];
 	assert.deepEqual(
 		Object.fromEntries(kept.map(([, name, price]) => [name, Number(price)])),
-		shopPrices,
+		initial,
 	);
 	const articles = demo
 		.split('INSERT INTO "Article"')
@@ -56,7 +61,7 @@ test('La grille du 28/12/2026 correspond aux 51 prix importés et aux fiches de 
 		.join('\n');
 	const images = new Map(
 		[...articles.matchAll(/'([^']+)', 'kg', [\d.]+, '(\/images\/[^']+)'/g)]
-			.filter(([, name]) => Object.hasOwn(shopPrices, name))
+			.filter(([, name]) => Object.hasOwn(initial, name))
 			.map(([, name, image]) => [name, image]),
 	);
 	assert.equal(images.size, 51);
@@ -83,61 +88,95 @@ test('La grille du 28/12/2026 correspond aux 51 prix importés et aux fiches de 
 	}
 });
 
-test('Les 10 références du rayon Épices et les 3 découpes de poulet gardent les tarifs indicatifs de bmarket.fr', () => {
-	const seed = readFileSync('prisma/populate.sql', 'utf8');
+test('Les 86 références du panier et les prix du 28 décembre correspondent aux grilles et aux unités', () => {
+	const demo = readFileSync('prisma/populate.sql', 'utf8');
 	const sql = readFileSync(
-		'prisma/migrations/20261228203000_epices_volaille_bmarket/migration.sql',
+		'prisma/migrations/20261228213000_tarifs_region_epicerie/migration.sql',
 		'utf8',
 	);
-	const expected: Record<string, [string, number]> = {
-		'Ail en poudre': ['100g', 2.5],
-		'Ail semoule': ['100g', 2.5],
-		'Assaisonnement kefta': ['100g', 4.5],
-		'Cannelle moulue 100 g': ['100g', 2.5],
-		'Cumin moulu': ['100g', 2.5],
-		'Épices pour poulet': ['100g', 4.9],
-		'Épices tex-mex': ['100g', 4.5],
-		'Mélange Ras el hanout': ['100g', 3.5],
-		'Piment doux': ['100g', 4.9],
-		'Semoule fine': ['kg', 3.9],
-		'Aile de poulet': ['kg', 4.9],
-		'Pilon de poulet': ['kg', 3.9],
-		'Escalopes de poulet': ['kg', 10.99],
-	};
 	const rows = [
-		...sql.matchAll(
-			/\('([\w-]+)', '([^']+)', '(kg|100g)', (\d+\.\d{2}), '(\/images\/[^']+)', '[^']+', '(Épices|Volaille)'\)/g,
+		...demo.matchAll(
+			/\('([\w-]+)', '([^']+)', '([^']+)', (\d+\.\d{2}), '(\/images\/[^']+)'/g,
 		),
 	];
-	assert.equal(rows.length, 13);
-	assert.equal(new Set(rows.map(r => r[2])).size, 13);
-	assert.equal(new Set(rows.map(r => r[5])).size, 13);
-	assert.equal(
-		(seed.match(/, '(?:kg|100g)', \d+\.\d+, '\/images\//g) || []).length,
-		64,
-	);
-	for (const [, id, name, unit, amount, image, category] of rows) {
-		const price = Number(amount);
-		assert.deepEqual([unit, price], expected[name], name);
-		assert.equal(
-			category,
-			name.endsWith(' de poulet') ? 'Volaille' : 'Épices',
-		);
+	assert.equal(rows.length, 86);
+	assert.equal(new Set(rows.map(r => r[2])).size, 86);
+	const prices = [
+		...sql.matchAll(
+			/\('([\w-]+)', '([^']+)', '([^']+)', (\d+\.\d{2}), '(\/images\/[^']+)'/g,
+		),
+	];
+	assert.equal(prices.length, 27);
+	for (const [, id, name, unit, price, image] of prices) {
 		assert.ok(
-			seed.includes(`('${id}', '${name}', '${unit}', ${amount}, '${image}'`),
+			demo.includes(`('${id}', '${name}', '${unit}', ${price}, '${image}'`),
 			name,
 		);
-		assert.equal(priceNotice([{ name, unit, price }]), ESTIMATED_PRICE);
-		assert.equal(unitStep(unit), unit === 'kg' ? 0.25 : 1);
-		if (unit === '100g')
-			assert.deepEqual(unitPrice(price, unit), {
-				price: price * 10,
-				unit: 'kg',
-			});
-		assert.ok(!isPhotoPending(image) && existsSync('public' + image), name);
+		assert.ok(hasShopPrice({ name, unit, price: Number(price) }), name);
 	}
+	const indicative = [
+		'Ail en poudre',
+		'Ail semoule',
+		'Assaisonnement kefta',
+		'Cumin moulu',
+		'Épices pour poulet',
+		'Mélange Ras el hanout',
+		'Piment doux',
+		'Semoule fine',
+	];
+	for (const [, , name, unit, amount, image] of rows) {
+		const item = { name, unit, price: Number(amount) };
+		assert.equal(hasShopPrice(item), !indicative.includes(name), name);
+		assert.equal(
+			hasShopPrice({ ...item, price: item.price + 0.01 }),
+			false,
+			name,
+		);
+		assert.equal(
+			hasShopPrice({ ...item, unit: unit === 'kg' ? 'pièce' : 'kg' }),
+			false,
+			name,
+		);
+		assert.ok(existsSync('public' + image), name);
+	}
+	assert.equal(Object.keys(shopPrices).length, 69);
+	assert.equal(Object.keys(packagedPrices).length, 10);
+	assert.equal(ROAST_PRICE_CENTS, 1100);
+	assert.ok(hasShopPrice({ name: 'Poulet rôti', price: 11, unit: 'pièce' }));
+	assert.ok(!demo.includes("'Poulet rôti', 'pièce'"));
+	assert.ok(
+		!hasShopPrice({ name: 'Poulet entier', price: 5.99, unit: 'pièce' }),
+	);
+	assert.ok(isWholeBird('Poulet fermier Label Rouge', 'kg'));
+	assert.ok(!isWholeBird('Cuisse de poulet fermier Label Rouge', 'kg'));
 });
-
+test('Les conditionnements et sachets se vendent entiers, avec prix au kilo si le poids est connu', () => {
+	for (const { unit, price } of Object.values(packagedPrices)) {
+		assert.equal(unitStep(unit), 1);
+		assert.ok(validQuantity(1, unit));
+		assert.ok(!validQuantity(0.25, unit));
+		const reference = unitPrice(price, unit);
+		if (unit === '5 kg')
+			assert.deepEqual(reference, { unit: 'kg', price: price / 5 });
+		else if (unit === '100g') {
+			assert.equal(reference?.unit, 'kg');
+			assert.equal(
+				Math.round(reference!.price * 100),
+				Math.round(price * 100) * 10,
+			);
+		} else assert.equal(reference, null);
+	}
+	assert.equal(displayQuantity(1, 'paquet'), '1 paquet');
+	assert.equal(displayQuantity(2, 'sac'), '2 sacs');
+	assert.equal(displayQuantity(2, '5 kg'), '2 × 5 kg');
+});
+test('La provenance reste limitée aux rayons boucherie et volaille', () => {
+	for (const name of ['', 'Boeuf', 'Bœuf', 'Veau', 'Agneau', 'Volaille']) {
+		assert.match(originNotice(name) ?? '', /fran[çc]|France/);
+		assert.match(originNotice(name) ?? '', /surgelés/);
+	}
+	assert.equal(originNotice('Épices'), null);
+});
 test('Le logo remplace les photos manquantes ou génériques, puis disparaît dès l’ajout d’un cliché', () => {
 	assert.equal(isPhotoPending('/images/no-img.png'), true);
 	assert.equal(isPhotoPending('/images/rayon-veau.webp'), true);

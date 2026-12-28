@@ -1,5 +1,16 @@
 import { normalizeWords } from './kitchen';
 
+export const meatOrigin =
+	'Nos viandes sont françaises et locales, hors produits surgelés.';
+export const poultryOrigin =
+	'Nos volailles sont d’origine française et viennent de la région, hors produits surgelés.';
+
+export function originNotice(category: string) {
+	const key = normalizeWords(category);
+	if (key === 'volaille') return poultryOrigin;
+	return !key || ['boeuf', 'veau', 'agneau'].includes(key) ? meatOrigin : null;
+}
+
 const rayons = {
 	boeuf: {
 		title: 'Bœuf halal à Fontaine',
@@ -18,12 +29,12 @@ const rayons = {
 	},
 	volaille: {
 		title: 'Poulet et volaille halal à Fontaine',
-		intro: 'Ailes, pilons et escalopes de poulet sont vendus au poids. Vous pouvez préciser le nombre de morceaux souhaité lors de la réservation.',
+		intro: 'Pour une volaille entière, indiquez le poids souhaité et le nombre de pièces. Le prix final dépend de la pesée.',
 		recipe: 'Recettes de volaille',
 	},
 	epices: {
-		title: 'Épices et semoule à Fontaine',
-		intro: 'Les épices et les mélanges sont proposés par 100 g. La semoule fine se réserve au poids, par tranches de 250 g.',
+		title: 'Épices et épicerie à Fontaine',
+		intro: 'Les épices se vendent par 100 g. La semoule fine est disponible au poids. Le couscous et la semoule sont aussi proposés en sacs de 5 kg.',
 		recipe: 'Cuisiner avec du cumin',
 	},
 };

@@ -12,7 +12,8 @@
 		"CC BY-SA 3.0 Allemagne": "https://creativecommons.org/licenses/by-sa/3.0/de/",
 		"CC BY-SA 2.5": "https://creativecommons.org/licenses/by-sa/2.5/",
 		"CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
-		"INAC · Reproduction avec mention de la source": "https://www.inac.uy/innovaportal/file/24838/1/manual-uruguayo-de-cortes-bovinos.pdf#page=4"
+		"INAC · Reproduction avec mention de la source": "https://www.inac.uy/innovaportal/file/24838/1/manual-uruguayo-de-cortes-bovinos.pdf#page=4",
+		"Domaine public": "https://commons.wikimedia.org/wiki/Template:PD-self"
 	},
 	"photos": {
 		"ail-poudre": {
@@ -533,6 +534,76 @@
 			"source": "https://world.openfoodfacts.org/product/2863517000004",
 			"license": "CC BY-SA 3.0",
 			"title": "Tendron de veau, à griller ou à mijoter, France, 3 pièces"
+		},
+		"girofle": {
+			"label": "Clous de girofle entiers",
+			"author": "Jorge Barrios",
+			"source": "https://commons.wikimedia.org/wiki/File:Cloves.JPG",
+			"license": "Domaine public",
+			"title": "Cloves"
+		},
+		"nigelle": {
+			"label": "Graines de nigelle",
+			"author": "Miansari66",
+			"source": "https://commons.wikimedia.org/wiki/File:Kalaungi.JPG",
+			"license": "Domaine public",
+			"title": "Kalaungi"
+		},
+		"semoule-seche": {
+			"label": "Semoule de blé dur",
+			"author": "Horcrux",
+			"source": "https://commons.wikimedia.org/wiki/File:Durum_wheat_flour_(1).jpg",
+			"license": "CC BY 4.0",
+			"title": "Durum wheat flour (1)"
+		},
+		"couscous": {
+			"label": "Grains de couscous",
+			"author": "E. Michael Smith (Chiefio)",
+			"source": "https://commons.wikimedia.org/wiki/File:EMS-108341-Couscous.JPG",
+			"license": "CC BY-SA 3.0",
+			"title": "EMS-108341-Couscous"
+		},
+		"charbon": {
+			"label": "Charbon de bois",
+			"author": "Onyebuchi Echezona",
+			"source": "https://commons.wikimedia.org/wiki/File:Charcoal_for_cooking.jpg",
+			"license": "CC BY-SA 4.0",
+			"title": "Charcoal for cooking"
+		},
+		"coeur-agneau": {
+			"label": "Cœur d’agneau",
+			"author": "Rainer Zenz",
+			"source": "https://commons.wikimedia.org/wiki/File:Lammherz.jpg",
+			"license": "CC BY-SA 3.0",
+			"title": "Lammherz"
+		},
+		"foie-agneau": {
+			"label": "Foie d’agneau",
+			"author": "Beck",
+			"source": "https://commons.wikimedia.org/wiki/File:Lambs_liver.jpg",
+			"license": "CC BY 2.0",
+			"title": "Lambs Liver"
+		},
+		"foie-veau": {
+			"label": "Foie de veau",
+			"author": "Javier Lastras",
+			"source": "https://commons.wikimedia.org/wiki/File:Raw_veal_liver,_2010.jpg",
+			"license": "CC BY 2.0",
+			"title": "Raw veal liver, 2010"
+		},
+		"cuisse-poulet-crue": {
+			"label": "Cuisse de poulet",
+			"author": "Marco Verch",
+			"source": "https://foto.wuestenigel.com/chicken-drumsticks-prepared-for-the-cooking/",
+			"license": "CC BY 2.0",
+			"title": "Chicken Drumsticks prepared for the cooking"
+		},
+		"foie-volaille": {
+			"label": "Foie de volaille",
+			"author": "Marco Verch",
+			"source": "https://foto.wuestenigel.com/raw-chicken-liver-with-spices-on-the-kitchen-board/",
+			"license": "CC BY 2.0",
+			"title": "Raw chicken liver with spices on the kitchen board"
 		}
 	}
 }

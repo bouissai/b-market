@@ -79,7 +79,16 @@ export default function FaqPage() {
 					</p>
 				</section>
 				<section id="produits">
-					<h2>Où consulter l’origine et les allergènes ?</h2>
+					<h2>D’où viennent les viandes et les volailles ?</h2>
+					<p>
+						Toutes nos viandes fraîches sont d’origine française et
+						proviennent de la région, y compris les volailles. Pour les
+						produits surgelés, consultez l’origine indiquée sur
+						l’emballage.
+					</p>
+				</section>
+				<section>
+					<h2>Où consulter les allergènes ?</h2>
 					<p>
 						Consultez la fiche du produit et vérifiez les informations
 						écrites sur le lot en boutique avant l’achat. L’absence de

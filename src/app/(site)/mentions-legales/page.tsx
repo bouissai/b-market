@@ -119,10 +119,9 @@ export default function MentionsLegalesPage() {
 				<h2>Crédits photos</h2>
 				<p>
 					Les photos du comptoir, des préparations de fête, des escalopes
-					de veau, des cuisses de poulet et des rayons bœuf et volaille ont
-					été prises chez B Market. Les autres photos du catalogue
-					illustrent les produits ou leur préparation. La découpe et la
-					présentation peuvent varier.
+					de veau et des rayons bœuf et volaille ont été prises chez B
+					Market. Les autres photos du catalogue illustrent les produits ou
+					leur préparation. La découpe et la présentation peuvent varier.
 				</p>
 				<details className="mt-4">
 					<summary className="cursor-pointer font-semibold">
@@ -130,10 +129,11 @@ export default function MentionsLegalesPage() {
 					</summary>
 					<p className="mt-3">
 						Les photographies ont été redimensionnées, parfois recadrées,
-						puis converties en WebP. La balance des blancs a été corrigée
-						sur la photo des pilons de poulet. Les versions adaptées des
-						photos sous licence Creative Commons conservent la licence
-						indiquée.
+						puis converties en WebP. Les deux photos de Marco Verch
+						(cuisse et foie de volaille) ont été recadrées. La balance des
+						blancs a été corrigée sur la photo des pilons de poulet. Les
+						versions adaptées des photos sous licence Creative Commons
+						conservent la licence indiquée.
 					</p>
 					<ul className="mt-3 divide-y text-sm leading-6">
 						{Object.entries(photos).map(([id, photo]) => (

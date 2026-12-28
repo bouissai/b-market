@@ -7,6 +7,7 @@ import { loginLink } from '@/lib/login-target';
 import { CGV_VERSION } from '@/lib/legal';
 import { money, pickupTimes, roastQty } from '@/lib/rotisserie';
 import { BUSINESS_INFO, PHONE_LINK } from '@/lib/site-seo';
+import { ROAST_PRICE_CENTS, PRICE_DATE } from '@/lib/shop-prices';
 
 export function RoastShop() {
 	const { data, offline, save, refresh, notice, error, clear, saving } =
@@ -42,6 +43,15 @@ export function RoastShop() {
 						Rôtisserie du jour
 					</p>
 					<h1 className="shop-heading mt-3">Poulet rôti à Fontaine</h1>
+					<p className="mt-4 font-bold text-xl">
+						{money(price ?? ROAST_PRICE_CENTS)} TTC la pièce
+					</p>
+					<p className="mt-1 text-stone-300">
+						Volaille de la région · Origine France
+						{(price ?? ROAST_PRICE_CENTS) === ROAST_PRICE_CENTS
+							? ' · Tarif du ' + PRICE_DATE
+							: ' · Tarif de la fournée du jour'}
+					</p>
 					<p className="mt-4 text-stone-300 leading-relaxed">
 						Le jeudi et le dimanche, parfois d’autres jours. Les poulets
 						du jour se réservent par téléphone ou au comptoir. La boutique
@@ -161,12 +171,9 @@ export function RoastShop() {
 													? 'Dernier poulet disponible'
 													: s.left + ' poulets disponibles'}
 								</h2>
-								{s && s.left > 0 && (
+								{s && s.left > 0 && slots.length > 0 && (
 									<p className="mt-2 text-stone-300">
-										{money(s.priceCents)} TTC indicatifs par pièce
-										{slots.length > 0
-											? ' · Retrait dès ' + slots[0]
-											: ''}
+										Retrait dès {slots[0]}
 									</p>
 								)}
 								{!s || data.now >= '19:00' ? (

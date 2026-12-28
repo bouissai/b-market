@@ -7,6 +7,13 @@ const aliases = new Map([
 	['Ail semoule', 'ail granulé'],
 	['Aile de poulet', 'ailes de poulet'],
 	['Pilon de poulet', 'pilons de poulet'],
+	['Escalopes de poulet', 'escalope poulet'],
+	['Graines de nigelle', 'grain nigelle'],
+	['Épices tex-mex', 'texmex'],
+	['Tortillas 25 cm', 'feuilles de tortillas 25cm'],
+	['Tortillas 30 cm', 'feuilles de tortillas 30cm'],
+	['Couscous 5 kg', 'couscous 5kg'],
+	['Semoule 5 kg', 'semoule 5kg'],
 ]);
 
 export function productSearchText(name: string, category: string) {

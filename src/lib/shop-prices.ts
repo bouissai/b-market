@@ -36,6 +36,8 @@ export const shopPrices = {
 	'Plat de côtes de bœuf': 11.99,
 	'Queue de bœuf': 12.99,
 	'Bifteck haché': 18.99,
+	'Foie de bœuf': 7,
+	'Merguez de bœuf': 14.99,
 	// Veau
 	'Filet de veau': 35.99,
 	'Noix de veau': 29.99,
@@ -47,6 +49,9 @@ export const shopPrices = {
 	'Épaule de veau avec os': 16.99,
 	'Jarret de veau avec os': 16.99,
 	'Poitrine de veau': 17.99,
+	'Foie de veau': 22.99,
+	'Saucisse de veau': 17.99,
+	'Paupiette de veau': 19.99,
 	// Agneau
 	'Gigot d’agneau': 19.99,
 	'Gigot raccourci d’agneau': 22.99,
@@ -59,7 +64,37 @@ export const shopPrices = {
 	'Collier d’agneau': 17.99,
 	'Poitrine d’agneau': 16.99,
 	'Selle d’agneau': 19.99,
+	'Foie d’agneau': 14.99,
+	'Cœur d’agneau': 14.99,
+	// Volaille de la région
+	'Escalopes de poulet': 10.99,
+	'Escalope de dinde': 11.99,
+	'Pilon de poulet': 6.99,
+	'Aile de poulet': 5.99,
+	'Cuisse de poulet': 5.99,
+	'Foie de volaille': 8.99,
+	'Poulet entier': 5.99,
+	'Cuisse de dinde': 8.99,
+	'Pintade fermière Label Rouge': 12.99,
+	'Poulet fermier Label Rouge': 8.99,
+	'Cuisse de poulet fermier Label Rouge': 11.99,
 } as const;
+
+// Le prix s'applique à un conditionnement entier, jamais à une fraction.
+export const packagedPrices = {
+	'Clous de girofle': { unit: '100g', price: 2.99 },
+	'Cannelle moulue 100 g': { unit: '100g', price: 2.99 },
+	'Graines de nigelle': { unit: '100g', price: 3.5 },
+	'Épices tex-mex': { unit: '100g', price: 2.2 },
+	'Couscous 5 kg': { unit: '5 kg', price: 14.99 },
+	'Semoule 5 kg': { unit: '5 kg', price: 7.99 },
+	'Tortillas 30 cm': { unit: 'paquet', price: 4.5 },
+	'Tortillas 25 cm': { unit: 'paquet', price: 3.5 },
+	'Charbon de bois': { unit: 'sac', price: 6.99 },
+	'Poulet rôti': { unit: 'pièce', price: 11 },
+} as const;
+
+export const ROAST_PRICE_CENTS = packagedPrices['Poulet rôti'].price * 100;
 
 export type PricedItem = {
 	name?: string;
@@ -68,9 +103,13 @@ export type PricedItem = {
 };
 
 export function hasShopPrice({ name, price, unit }: PricedItem) {
+	if (!name) return false;
+	if (Object.hasOwn(packagedPrices, name)) {
+		const pack = packagedPrices[name as keyof typeof packagedPrices];
+		return pack.unit === unit && pack.price === price;
+	}
 	return (
 		isByWeight(unit) &&
-		!!name &&
 		Object.hasOwn(shopPrices, name) &&
 		shopPrices[name as keyof typeof shopPrices] === price
 	);

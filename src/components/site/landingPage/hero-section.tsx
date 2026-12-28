@@ -36,8 +36,8 @@ export function HeroSection() {
 					</h1>
 					<p>
 						Chez B Market, Hassan Bouissa et son équipe préparent vos
-						viandes halal à la demande. Choisissez vos morceaux et estimez
-						votre panier.
+						viandes halal à la demande. Nos viandes fraîches sont
+						françaises et locales.
 					</p>
 					<div className="flex flex-wrap gap-3 sm:gap-4">
 						<Link className="shop-button" href="/products">

@@ -1,4 +1,4 @@
-import { isByWeight, linePrice } from '@/lib/quantities';
+import { isByWeight, isWholeBird, linePrice } from '@/lib/quantities';
 import {
 	imageUrl,
 	isPhotoPending,
@@ -25,13 +25,19 @@ export function Price({ article }: { article: ArticleGetDto }) {
 				{formatPrice(article.price)}
 				<PriceMark article={article} />{' '}
 				<small className="text-sm font-normal text-muted-foreground">
-					/ {isByWeight(article.unit) ? 'kg' : article.unit}
+					/ {article.unit === '100g' ? '100 g' : article.unit}
 				</small>
 			</p>
-			{isByWeight(article.unit) && (
+			{isWholeBird(article.name, article.unit) ? (
 				<p className="text-muted-foreground text-sm">
-					{formatPrice(linePrice(article.price, 0.25))} les 250 g
+					Volaille entière · Poids à préciser
 				</p>
+			) : (
+				isByWeight(article.unit) && (
+					<p className="text-muted-foreground text-sm">
+						{formatPrice(linePrice(article.price, 0.25))} les 250 g
+					</p>
+				)
 			)}
 			{reference && (
 				<p className="text-muted-foreground text-sm">

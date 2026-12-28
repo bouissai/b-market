@@ -19,18 +19,20 @@ Les autres photographies de la couverture, des rayons et des produits proviennen
 
 ## Contrôle du catalogue du 28 décembre 2026
 
-Les 51 fiches de bœuf, de veau et d’agneau ont été contrôlées dans le catalogue et en grand format. La vérification porte sur la netteté de la viande, la concordance avec les légendes d’origine et la découpe annoncée, y compris les variantes avec ou sans os. Les photos illustrent la découpe sans certifier l’origine du lot vendu.
+Les 51 premières fiches de bœuf, de veau et d’agneau ont été contrôlées dans le catalogue et en grand format. La vérification porte sur la netteté de la viande, la concordance avec les légendes d’origine et la découpe annoncée, y compris les variantes avec ou sans os. Les photos illustrent la découpe sans certifier l’origine du lot vendu.
 
 | Rayon | Photo conservée | Photo à venir | Total |
 | --- | ---: | ---: | ---: |
-| Bœuf | 22 | 8 | 30 |
-| Veau | 4 | 6 | 10 |
-| Agneau | 7 | 4 | 11 |
-| Volaille | 3 | 0 | 3 |
-| Épices et semoule | 10 | 0 | 10 |
-| **Total** | **46** | **18** | **64** |
+| Bœuf | 23 | 9 | 32 |
+| Veau | 5 | 8 | 13 |
+| Agneau | 9 | 4 | 13 |
+| Volaille | 6 | 5 | 11 |
+| Épices et épicerie | 15 | 2 | 17 |
+| **Total** | **58** | **28** | **86** |
 
-Les dix photos du rayon Épices remplacent les vues des emballages de bmarket.fr. Pour la kefta, le tex-mex et le poulet, les photographies illustrent des épices utilisées en cuisine. Elles ne décrivent pas la composition exacte du sachet vendu. Le ras el hanout est présenté dans un bol. La semoule de blé dur et l’ail granulé sont photographiés sur une cuillère.
+Le poulet rôti relève de la rôtisserie. Le catalogue ne présente aucune viande cuite. Les photos de la cuisse de poulet crue sur planche et du foie de volaille sont de Marco Verch, sous CC BY 2.0. Les quatre foies et le cœur d’agneau ont chacun une photographie dédiée. Le logo reste en place pour les volailles Label Rouge, les découpes de dinde, les saucisses, les merguez, les paupiettes et les deux formats de tortillas, faute de photo vérifiée.
+
+Les dix premières photos du rayon Épices remplacent les vues des emballages de bmarket.fr. Pour la kefta, le tex-mex et le poulet, les photographies illustrent des épices utilisées en cuisine. Elles ne décrivent pas la composition exacte du sachet vendu. Le ras el hanout est présenté dans un bol. La semoule de blé dur et l’ail granulé sont photographiés sur une cuillère.
 
 Les ailes, les escalopes et les pilons de poulet sont présentés crus. La photo des [pilons de Tamorlan](https://commons.wikimedia.org/wiki/File:Muslos_de_Pollo.jpg) a été recadrée et sa balance des blancs corrigée pour atténuer la dominante rouge de l’éclairage. Elle reste sous [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 

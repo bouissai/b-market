@@ -4,7 +4,12 @@ import { useCartStore } from '@/store/useCartStore';
 import { type ArticleGetDto } from '@/types/article';
 import { Loader2, ShoppingBag } from 'lucide-react';
 import { QuantityPicker } from '@/components/quantity-picker';
-import { isByWeight, linePrice, unitChanged } from '@/lib/quantities';
+import {
+	isByWeight,
+	isWholeBird,
+	linePrice,
+	unitChanged,
+} from '@/lib/quantities';
 import { formatPrice } from '@/lib/reservation';
 
 export function AddToCart({ article }: { article: ArticleGetDto }) {
@@ -17,6 +22,7 @@ export function AddToCart({ article }: { article: ArticleGetDto }) {
 		s.cartItems.find(i => i.article.id === article.id),
 	);
 	const count = line?.quantity;
+	const whole = isWholeBird(article.name, article.unit);
 	if (line && unitChanged(line.unitAtAdd ?? line.article.unit, article.unit))
 		return (
 			<button
@@ -24,12 +30,17 @@ export function AddToCart({ article }: { article: ArticleGetDto }) {
 				className="shop-button"
 				disabled={busy}
 				onClick={() =>
-					update(article, isByWeight(article.unit) ? 0.25 : 1)
+					update(article, !whole && isByWeight(article.unit) ? 0.25 : 1)
 				}>
-				Choisir {isByWeight(article.unit) ? '250 g' : 'une unité'}
+				Choisir{' '}
+				{whole ? '1 kg' : isByWeight(article.unit) ? '250 g' : 'une unité'}
 			</button>
 		);
-	const action = isByWeight(article.unit) ? 'Ajouter 250 g' : 'Ajouter';
+	const action = whole
+		? 'Ajouter 1 kg'
+		: isByWeight(article.unit)
+			? 'Ajouter 250 g'
+			: 'Ajouter';
 	if (count)
 		return (
 			<div className="flex flex-col items-center gap-1 text-accent">
@@ -54,7 +65,7 @@ export function AddToCart({ article }: { article: ArticleGetDto }) {
 			type="button"
 			className="shop-button !min-h-11 !px-4 !py-2 text-sm disabled:opacity-60"
 			disabled={busy}
-			onClick={() => add(article)}
+			onClick={() => (whole ? update(article, 1) : add(article))}
 			aria-label={action + ' · ' + article.name + ' au panier'}>
 			{busy ? (
 				<Loader2 className="animate-spin" size={18} aria-hidden />

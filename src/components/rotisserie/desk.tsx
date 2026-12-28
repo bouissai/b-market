@@ -27,6 +27,7 @@ import {
 	type StaffRoast,
 } from '@/lib/rotisserie';
 import { useBoard } from './use-board';
+import { ROAST_PRICE_CENTS } from '@/lib/shop-prices';
 
 type Mode =
 	| 'setup'
@@ -173,7 +174,7 @@ function DeskForm({
 								defaultValue={(
 									(s?.priceCents ??
 										snapshot.defaults?.priceCents ??
-										1290) / 100
+										ROAST_PRICE_CENTS) / 100
 								)
 									.toFixed(2)
 									.replace('.', ',')}

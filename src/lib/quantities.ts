@@ -10,6 +10,16 @@ export function isByWeight(unit?: string) {
 	return unit?.trim().toLowerCase() === 'kg';
 }
 
+// Une volaille entière est pesée. Le client peut ensuite préciser le poids.
+export function isWholeBird(name?: string, unit?: string) {
+	return (
+		isByWeight(unit) &&
+		(name === 'Poulet entier' ||
+			name === 'Pintade fermière Label Rouge' ||
+			name === 'Poulet fermier Label Rouge')
+	);
+}
+
 export function unitStep(unit?: string) {
 	return isByWeight(unit) ? 0.25 : 1;
 }
@@ -29,6 +39,8 @@ export function displayQuantity(q: number, unit?: string) {
 	if (name === 'g' || name === 'L') return decimal.format(q) + ' ' + name;
 	if (name === 'pièce' || name === 'pièces')
 		return decimal.format(q) + (q === 1 ? ' pièce' : ' pièces');
+	if (name === 'sac' || name === 'paquet')
+		return decimal.format(q) + ' ' + name + (q === 1 ? '' : 's');
 	return decimal.format(q) + ' × ' + name;
 }
 

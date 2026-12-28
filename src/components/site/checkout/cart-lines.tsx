@@ -10,6 +10,7 @@ import { formatPrice } from '@/lib/reservation';
 import {
 	linePrice,
 	isByWeight,
+	isWholeBird,
 	unitChanged,
 	unitStep,
 	displayQuantity,
@@ -24,7 +25,9 @@ export function CartLines({ disabled = false }: { disabled?: boolean }) {
 			{cartItems.map(({ article, quantity, unitAtAdd }) => {
 				const busy = loadingItems.has(article.id!);
 				if (unitAtAdd && unitChanged(unitAtAdd, article.unit)) {
-					const minimum = unitStep(article.unit);
+					const minimum = isWholeBird(article.name, article.unit)
+						? 1
+						: unitStep(article.unit);
 					return (
 						<li key={article.id} className="space-y-3 py-5">
 							<p className="font-bold">{article.name}</p>

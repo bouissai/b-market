@@ -2,6 +2,7 @@ import { getRecipesForArticle } from '@/services/recipeService';
 import RecipeGrid from '@/components/site/recipe/recipe-grid';
 import { breadcrumbs } from '@/lib/site-seo';
 import { isByWeight } from '@/lib/quantities';
+import { originNotice } from '@/lib/rayons';
 import { hasShopPrice, priceNotice, DATED_PRICE } from '@/lib/shop-prices';
 import { ProductImage, Price } from '@/components/site/products/products';
 import { AddToCart } from '@/components/site/products/product-card';
@@ -67,6 +68,7 @@ export default async function ProductDetail({ params }: Props) {
 	const a = await getProduct((await params).id);
 	const url = SITE_URL + productHref(a.id);
 	const recipes = await getRecipesForArticle(a.id);
+	const origin = originNotice(a.categoryName);
 	return (
 		<article className="shop-width py-5 md:py-12">
 			<StructuredData
@@ -106,6 +108,9 @@ export default async function ProductDetail({ params }: Props) {
 				<ProductImage preload article={a} />
 				<div className="min-w-0 space-y-4 md:space-y-6 self-center">
 					<h1 className="shop-heading break-words">{a.name}</h1>
+					{origin && (
+						<p className="text-sm font-semibold text-accent">{origin}</p>
+					)}
 					<div className="flex flex-wrap gap-3 items-center justify-between lg:justify-start lg:gap-8">
 						<Price article={a} />
 						<AddToCart article={a} />
@@ -122,8 +127,7 @@ export default async function ProductDetail({ params }: Props) {
 						{isByWeight(a.unit)
 							? 'Indiquez le poids souhaité. Le montant dépend du poids net et du prix au kilo affiché en boutique le jour du retrait.'
 							: 'Le tarif affiché en boutique le jour du retrait s’applique.'}{' '}
-						Pour connaître le prix du jour, l’origine, la composition et
-						les allergènes du lot, appelez le{' '}
+						Pour toute question sur ce produit, appelez le{' '}
 						<a className="underline" href={PHONE_LINK}>
 							{BUSINESS_INFO.phone}
 						</a>

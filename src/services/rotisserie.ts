@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { ROAST_PRICE_CENTS } from '@/lib/shop-prices';
 import { calendarDay, parisClock } from '@/lib/opening-hours';
 import {
 	pickupTimes,
@@ -77,12 +78,12 @@ export async function roastBoard(
 			const previous = await prisma.roastDay.findFirst({
 				where: { day: { lt: day } },
 				orderBy: { day: 'desc' },
-				select: { priceCents: true, perCustomer: true, firstPickup: true },
+				select: { perCustomer: true, firstPickup: true },
 			});
-			result.defaults = previous ?? {
-				priceCents: 1290,
-				perCustomer: 2,
-				firstPickup: '11:30',
+			result.defaults = {
+				priceCents: ROAST_PRICE_CENTS,
+				perCustomer: previous?.perCustomer ?? 2,
+				firstPickup: previous?.firstPickup ?? '11:30',
 			};
 		}
 		return result;

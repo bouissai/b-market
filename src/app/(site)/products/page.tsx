@@ -1,8 +1,11 @@
 import { cache } from 'react';
 import { StructuredData } from '@/components/site/structured-data';
-import { rayon, rayonName } from '@/lib/rayons';
+import { originNotice, rayon, rayonName } from '@/lib/rayons';
 import { normalizeWords } from '@/lib/kitchen';
-import { priceNotice } from '@/lib/shop-prices';
+import { priceNotice, ROAST_PRICE_CENTS } from '@/lib/shop-prices';
+import { parisClock } from '@/lib/opening-hours';
+import { formatPrice } from '@/lib/reservation';
+import { PriceMark } from '@/components/site/price-mark';
 import { ProductCard } from '@/components/site/products/products';
 import {
 	catalogueParams,
@@ -88,9 +91,16 @@ export default async function ProductsPage({ searchParams }: Props) {
 		archivedAt: null,
 	};
 	const info = rayon(category);
+	const terms = normalizeWords(q).split(' ').filter(Boolean);
+	// La fournée a ses propres réservations et ne passe jamais par le panier.
+	const showRoast =
+		(!category || category === 'Volaille') &&
+		(q
+			? terms.length > 0 &&
+				terms.every(t => 'poulet roti rotisserie volaille'.includes(t))
+			: category === 'Volaille');
 	if (q) {
 		// La recherche ne dépend ni de la casse ni des accents du clavier.
-		const terms = normalizeWords(q).split(' ').filter(Boolean);
 		const names = await prisma.article.findMany({
 			where,
 			select: { id: true, name: true, category: { select: { name: true } } },
@@ -108,7 +118,7 @@ export default async function ProductsPage({ searchParams }: Props) {
 				.map(a => a.id),
 		};
 	}
-	const [articles, total] = await Promise.all([
+	const [articles, total, roastDay] = await Promise.all([
 		prisma.article.findMany({
 			where,
 			orderBy: { name: 'asc' },
@@ -125,7 +135,27 @@ export default async function ProductsPage({ searchParams }: Props) {
 			},
 		}),
 		prisma.article.count({ where }),
+		showRoast && page === 1
+			? prisma.roastDay.findUnique({
+					where: { day: parisClock(new Date()).day },
+					select: { priceCents: true },
+				})
+			: null,
 	]);
+	const roast =
+		showRoast && page === 1
+			? {
+					name: 'Poulet rôti',
+					unit: 'pièce',
+					price: (roastDay?.priceCents ?? ROAST_PRICE_CENTS) / 100,
+				}
+			: null;
+	const resultCount = total + Number(showRoast);
+	const grocery = categories.find(c => c.name === 'Épices');
+	const origin =
+		q && !showRoast && articles.every(item => item.categoryId === grocery?.id)
+			? null
+			: originNotice(category);
 	const pages = Math.ceil(total / perPage);
 	if (page > 1 && page > pages) notFound();
 	return (
@@ -189,25 +219,31 @@ export default async function ProductsPage({ searchParams }: Props) {
 					</button>
 				</form>
 			</div>
-			{info && (
-				<div className="mt-5 max-w-3xl space-y-3">
-					<p className="leading-relaxed">{info.intro}</p>
-					<Link className="shop-link" href={info.href}>
-						{info.recipe} →
-					</Link>
-				</div>
-			)}
-			<p className="mt-4 text-sm sm:text-base text-muted-foreground max-w-3xl">
-				<strong className="block text-foreground">
-					{priceNotice(articles)}
-				</strong>
-				Le tarif du jour et la pesée en boutique déterminent le total.{' '}
-				{category !== 'Épices' &&
-					'Au kilo, choisissez par tranches de 250 g. '}
-				<Link className="underline" href="/faq#retrait">
-					Qui peut réserver en ligne ?
+			{origin && <p className="mt-5 font-semibold text-accent">{origin}</p>}
+			{roast && (
+				<Link
+					href="/rotisserie"
+					className="mt-5 flex flex-wrap items-baseline gap-x-5 gap-y-1 border-y border-white/15 py-3 w-fit">
+					<strong data-nosnippet="">
+						Poulet rôti · {formatPrice(roast.price)}
+						<PriceMark article={roast} /> la pièce
+					</strong>
+					<span className="shop-link">Voir la fournée du jour →</span>
 				</Link>
-			</p>
+			)}
+			{resultCount > 0 && (
+				<p className="mt-4 text-sm sm:text-base text-muted-foreground max-w-3xl">
+					<strong className="block text-foreground">
+						{priceNotice(roast ? [...articles, roast] : articles)}
+					</strong>
+					Le tarif du jour s’applique au retrait.{' '}
+					{articles.some(a => a.unit === 'kg') &&
+						'Poids ajustable par tranches de 250 g. '}
+					<Link className="underline" href="/faq#retrait">
+						Qui peut réserver en ligne ?
+					</Link>
+				</p>
+			)}
 			<nav
 				aria-label="Rayons"
 				className="flex flex-wrap items-center gap-2 my-5 sm:my-8">
@@ -228,13 +264,13 @@ export default async function ProductsPage({ searchParams }: Props) {
 			</nav>
 			{q && (
 				<div className="mb-6">
-					{total} résultat{total !== 1 ? 's' : ''} pour « {q} »{' '}
+					{resultCount} résultat{resultCount !== 1 ? 's' : ''} pour « {q} »{' '}
 					<Link className="shop-link ml-3" href={categoryHref(category)}>
 						Effacer la recherche
 					</Link>
 				</div>
 			)}
-			{!total && (
+			{!resultCount && (
 				<p className="text-muted-foreground mb-10">
 					Aucun produit trouvé.{' '}
 					<Link className="underline" href="/contact">
@@ -283,6 +319,14 @@ export default async function ProductsPage({ searchParams }: Props) {
 						</Link>
 					)}
 				</nav>
+			)}
+			{info && !q && (
+				<div className="mt-8 max-w-3xl space-y-3 border-t border-white/15 pt-5">
+					<p className="leading-relaxed">{info.intro}</p>
+					<Link className="shop-link" href={info.href}>
+						{info.recipe} →
+					</Link>
+				</div>
 			)}
 		</section>
 	);

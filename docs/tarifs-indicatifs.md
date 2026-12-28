@@ -2,7 +2,7 @@
 
 ## Prix mis à jour le 28/12/2026
 
-La boutique a communiqué 51 prix TTC au kilo, dont 30 pour le bœuf, 10 pour le veau et 11 pour l’agneau. Un astérisque (*) suit le montant sur les fiches et dans le panier. La [grille de référence](../src/lib/shop-prices.ts) associe chaque libellé au prix communiqué. Si le prix, le nom ou l’unité ne correspond plus, l’étoile disparaît. La date ne change pas lors d’une simple modification de photo.
+La boutique a confirmé 78 tarifs pour les articles du panier et le tarif du poulet rôti à la pièce. Les viandes et les volailles sont d’origine française et locale, hors produits surgelés. Un astérisque (*) suit le montant sur les fiches et dans le panier. La [grille de référence](../src/lib/shop-prices.ts) associe chaque libellé au prix communiqué. Si le prix, le nom ou l’unité ne correspond plus, l’étoile disparaît. La date ne change pas lors d’une simple modification de photo.
 
 Pour toutes les réservations, le montant final dépend du prix en vigueur au retrait et de la pesée en boutique.
 
@@ -40,6 +40,8 @@ Pour toutes les réservations, le montant final dépend du prix en vigueur au re
 | Plat de côtes de bœuf | 11,99 € |
 | Queue de bœuf | 12,99 € |
 | Bifteck haché | 18,99 € |
+| Foie de bœuf | 7,00 € |
+| Merguez de bœuf | 14,99 € |
 
 ### Veau
 
@@ -55,6 +57,9 @@ Pour toutes les réservations, le montant final dépend du prix en vigueur au re
 | Épaule de veau avec os | 16,99 € |
 | Jarret de veau avec os | 16,99 € |
 | Poitrine de veau | 17,99 € |
+| Foie de veau | 22,99 € |
+| Saucisse de veau | 17,99 € |
+| Paupiette de veau | 19,99 € |
 
 ### Agneau
 
@@ -71,31 +76,59 @@ Pour toutes les réservations, le montant final dépend du prix en vigueur au re
 | Collier d’agneau | 17,99 € |
 | Poitrine d’agneau | 16,99 € |
 | Selle d’agneau | 19,99 € |
+| Foie d’agneau | 14,99 € |
+| Cœur d’agneau | 14,99 € |
 
 Le bifteck haché reprend la fiche du steak haché, et la côte d’agneau celle des côtelettes. Le jarret et l’épaule de veau sont précisés avec os. La noix de veau, l’escalope, le rôti et les morceaux pour blanquette sont des références distinctes.
 
-## Prix indicatifs de bmarket.fr
-
-Relevé du 28/12/2026 sur les pages [Épices](https://bmarket.fr/products?category=%C3%89pices) et [Volaille](https://bmarket.fr/products?category=Volaille). Les 13 articles ci-dessous restent sans astérisque. Les montants ne sont pas synchronisés avec le site public.
+### Volailles de la région
 
 | Produit | Prix TTC | Unité de vente |
 | --- | ---: | --- |
-| Ail en poudre, ail semoule, cannelle moulue, cumin moulu | 2,50 € | 100 g |
-| Ras el hanout | 3,50 € | 100 g |
-| Assaisonnement kefta, épices tex-mex | 4,50 € | 100 g |
-| Épices pour poulet, piment doux | 4,90 € | 100 g |
-| Semoule fine | 3,90 € | kg |
-| Aile de poulet | 4,90 € | kg |
-| Pilon de poulet | 3,90 € | kg |
 | Escalopes de poulet | 10,99 € | kg |
+| Escalope de dinde | 11,99 € | kg |
+| Pilon de poulet | 6,99 € | kg |
+| Aile de poulet | 5,99 € | kg |
+| Cuisse de poulet | 5,99 € | kg |
+| Foie de volaille | 8,99 € | kg |
+| Poulet entier | 5,99 € | kg |
+| Cuisse de dinde | 8,99 € | kg |
+| Pintade fermière Label Rouge | 12,99 € | kg |
+| Poulet fermier Label Rouge | 8,99 € | kg |
+| Cuisse de poulet fermier Label Rouge | 11,99 € | kg |
+| Poulet rôti | 11,00 € | pièce |
+
+Le poulet entier cru se réserve au poids. La rôtisserie gère séparément le stock de poulets rôtis, les horaires de retrait et le tarif de la fournée. Un prix saisi pour la journée reste prioritaire.
+
+### Épices et épicerie
+
+| Produit | Prix TTC | Unité de vente |
+| --- | ---: | --- |
+| Clous de girofle | 2,99 € | 100 g |
+| Cannelle moulue 100 g | 2,99 € | 100 g |
+| Graines de nigelle | 3,50 € | 100 g |
+| Épices tex-mex | 2,20 € | 100 g |
+| Couscous 5 kg | 14,99 € | sac de 5 kg |
+| Semoule 5 kg | 7,99 € | sac de 5 kg |
+| Tortillas 30 cm | 4,50 € | paquet |
+| Tortillas 25 cm | 3,50 € | paquet |
+| Charbon de bois | 6,99 € | sac |
+
+## Prix indicatifs de bmarket.fr
+
+Les huit articles suivants conservent les prix relevés le 28/12/2026 sur la page [Épices](https://bmarket.fr/products?category=%C3%89pices). Ils restent sans astérisque.
+
+| Produit | Prix TTC | Unité de vente |
+| --- | ---: | --- |
+| Ail en poudre, ail semoule, cumin moulu | 2,50 € | 100 g |
+| Ras el hanout | 3,50 € | 100 g |
+| Assaisonnement kefta | 4,50 € | 100 g |
+| Épices pour poulet, piment doux | 4,90 € | 100 g |
+| Semoule fine en vrac | 3,90 € | kg |
 
 ## Mise à jour du catalogue
 
-La [migration du 28 décembre](../prisma/migrations/20261228173000_tarifs_bouissa/migration.sql) conserve les identifiants des produits connus, leurs photos personnalisées, les liens avec les recettes et les paniers ainsi que les montants des commandes enregistrées. Elle ajoute les morceaux manquants de la grille.
-
-L’[archivage des anciens articles](../prisma/migrations/20261228180000_catalogue_prix_confirmes/migration.sql) conserve à la vente les 51 tarifs confirmés et les 13 produits d’épicerie et de volaille. Les autres articles disparaissent du catalogue et du panier visible sans supprimer les données des clients. Les recettes restent lisibles. Seuls les ingrédients en vente peuvent être ajoutés au panier.
-
-La [grille des épices et du poulet](../prisma/migrations/20261228203000_epices_volaille_bmarket/migration.sql) complète les références manquantes et met à jour leurs prix indicatifs. Les liens existants avec les recettes et les commandes sont conservés.
+La [grille complémentaire](../prisma/migrations/20261228213000_tarifs_region_epicerie/migration.sql) fait passer le catalogue de 64 à 86 références. Les quatre articles réactivés gardent leurs identifiants. Les anciens paniers de poulets entiers à la pièce demandent une nouvelle sélection au kilo. Les commandes enregistrées restent inchangées.
 
 Pour une future grille, créer une nouvelle migration et mettre à jour la grille de référence et sa date. Ne jamais utiliser `prisma/populate.sql` pour actualiser une boutique existante, car ce script efface les données.
 
