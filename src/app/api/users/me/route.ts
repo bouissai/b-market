@@ -64,6 +64,7 @@ export async function PATCH(request: Request) {
 			}),
 			prisma.verificationToken.deleteMany({ where: { identifier: id } }),
 			prisma.loginCode.deleteMany({ where: { userId: id } }),
+			prisma.adminEnrollment.deleteMany({ where: { userId: id } }),
 		]);
 		return NextResponse.json({
 			message: 'Mot de passe modifié. Veuillez vous reconnecter.',

@@ -60,9 +60,18 @@ export default function PolitiqueConfidentialitePage() {
 					Les liens personnels de vérification ou de réinitialisation
 					expirent après 24 heures et ne sont utilisables qu’une fois. Les
 					nouveaux mots de passe exigent au moins 15 caractères. Pour les
-					comptes administrateurs et les anciens mots de passe plus courts,
-					un code à usage unique envoyé par e-mail complète la vérification
-					à chaque connexion. Il expire après dix minutes.
+					clients dont le mot de passe est plus court, un code à usage
+					unique envoyé par e-mail est valable dix minutes.
+				</p>
+				<p>
+					Pour les administrateurs, la première association d’une
+					application d’authentification exige aussi une confirmation par
+					e-mail. Chaque connexion nécessite un code temporaire de
+					l’application. Nous conservons la clé de vérification chiffrée et
+					les empreintes des codes de secours pendant la durée des droits
+					administrateur. Une nouvelle association validée remplace la clé
+					et tous les codes précédents. Une association en attente expire
+					après dix minutes.
 				</p>
 				<p>
 					Pour limiter les préparations non retirées, la boutique

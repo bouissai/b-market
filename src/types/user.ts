@@ -79,6 +79,14 @@ export const signInSchema = z.object({
 		.regex(/^\d{8}$/)
 		.optional(),
 	resend: z.literal('yes').optional(),
+	totp: z
+		.string()
+		.regex(/^\d{6}$/)
+		.optional(),
+	enrollmentToken: z
+		.string()
+		.regex(/^[A-Za-z0-9_-]{43}$/)
+		.optional(),
 });
 
 export const resetRequestSchema = z.object({ email }).strict();

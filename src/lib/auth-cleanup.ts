@@ -10,6 +10,12 @@ type ExpiringTable = {
 type ExpiringAuth = {
 	session: ExpiringTable;
 	verificationToken: ExpiringTable;
+	adminEnrollment?: {
+		deleteMany(args: {
+			where: { expiresAt: { lt: Date } };
+			limit: number;
+		}): Promise<{ count: number }>;
+	};
 };
 
 // Ne lire aucun jeton en mémoire. La condition d’expiration est appliquée
@@ -21,6 +27,10 @@ export async function cleanupExpiredAuth(db: ExpiringAuth) {
 	};
 	await db.session.deleteMany(filter);
 	await db.verificationToken.deleteMany(filter);
+	await db.adminEnrollment?.deleteMany({
+		where: { expiresAt: { lt: new Date() } },
+		limit: 500,
+	});
 }
 
 export function scheduleAuthCleanup(connect: () => Promise<ExpiringAuth>) {

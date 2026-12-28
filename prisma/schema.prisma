@@ -30,6 +30,8 @@ model User {
   cart          Cart?           @relation
   orders        Order[]
   loginCode     LoginCode?
+  adminMfa      AdminMfa?
+  adminEnrollment AdminEnrollment?
   authAttempts  AuthAttempt[]
   roastBookings RoastBooking[]
   image         String?
@@ -357,4 +359,29 @@ model AdminGrantEvent {
   createdAt DateTime @default(now()) @prisma.Timestamptz(3)
 
   @@index([createdAt])
+}
+
+
+// Les secrets TOTP sont chiffrés séparément des empreintes des codes de secours.
+model AdminMfa {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sealed         String
+  lastStep       Int
+  recoveryHashes String[]
+  enabledAt      DateTime @default(now()) @prisma.Timestamptz(3)
+}
+
+// Une seule association en attente par compte, jamais utilisable comme session.
+model AdminEnrollment {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash      String
+  sealed         String
+  recoveryHashes String[]
+  replaces       String?
+  attempts       Int      @default(0)
+  expiresAt      DateTime @prisma.Timestamptz(3)
+
+  @@index([expiresAt])
 }

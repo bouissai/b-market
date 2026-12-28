@@ -1,9 +1,9 @@
 import NextAuth, { AuthError } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
-import { compare } from 'bcryptjs';
+import { authorizeAdmin } from '@/services/adminMfa';
 import { prisma } from '@/lib/prisma';
 import { needsLoginCode, signInSchema } from '@/types/user';
-import { reserveAuthAttempt } from '@/services/authAttempts';
+import { verifyPassword } from '@/services/loginPassword';
 import { LoginStep, verifyLoginCode } from '@/services/loginCode';
 import {
 	adminSessionSeconds,
@@ -14,10 +14,6 @@ import {
 } from '@/lib/auth-security';
 
 class ExpiredSession extends Error {}
-
-// Même travail bcrypt pour une adresse inconnue. Ce hash ne donne accès à aucun compte.
-const invalidHash =
-	'$2b$12$DdQNGvdMPEqMxDXSZ.11Hu5CfybBqMDdTApPScYCkkGfRYpYt3/4i';
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
 	trustHost:
@@ -41,35 +37,21 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 	},
 	providers: [
 		Credentials({
-			credentials: { email: {}, password: {}, loginCode: {}, resend: {} },
+			credentials: {
+				email: {},
+				password: {},
+				loginCode: {},
+				resend: {},
+				totp: {},
+				enrollmentToken: {},
+			},
 			authorize: async credentials => {
 				const parsed = signInSchema.safeParse(credentials);
 				if (!parsed.success) return null;
 				const { email, password } = parsed.data;
-				const user = await prisma.user.findFirst({
-					where: { email: { equals: email, mode: 'insensitive' } },
-					select: {
-						id: true,
-						email: true,
-						emailVerified: true,
-						isAdmin: true,
-						password: true,
-					},
-				});
-				const allowed =
-					user && (await reserveAuthAttempt(user.id, 'login'));
-				const matches = await compare(
-					password,
-					(allowed && user.password) || invalidHash,
-				);
-				if (
-					!allowed ||
-					!matches ||
-					!user?.emailVerified ||
-					user.email.toLowerCase() !== email
-				)
-					return null;
-
+				const user = await verifyPassword(email, password);
+				if (!user) return null;
+				if (user.isAdmin) return authorizeAdmin(user, parsed.data);
 				if (needsLoginCode(password, user.isAdmin)) {
 					await verifyLoginCode(
 						user,
@@ -79,9 +61,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 				}
 
 				const sid = newSecret();
-				const duration = user.isAdmin
-					? adminSessionSeconds
-					: customerSessionSeconds;
+				const duration = customerSessionSeconds;
 				// Revalider aussi le rôle si le compte a été promu pendant
 				// la vérification du mot de passe ou du code.
 				await prisma.user.update({

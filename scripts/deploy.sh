@@ -10,6 +10,8 @@ test -s "$staged"
 test -s .env
 test -s .env.runtime
 test -s .env.migrate
+# Ne jamais générer de clé en cours de livraison. Chaque association en dépend.
+test "$(grep -Ec '^ADMIN_MFA_KEY=[a-fA-F0-9]{64}$' .env.runtime)" = 1
 exec 9>.delivery.lock
 flock -n 9
 docker compose -f "$staged" config --quiet
@@ -45,6 +47,7 @@ const origin = 'http://127.0.0.1:3000';
 async function verify() {
   assert.ok(process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET);
   assert.ok(process.env.ADMIN_OWNER_ID);
+  assert.ok(/^[a-f0-9]{64}$/i.test(process.env.ADMIN_MFA_KEY || ''));
   assert.ok(!process.env.POSTGRES_PASSWORD && !process.env.SENTRY_AUTH_TOKEN);
   const { PrismaClient } = require('@prisma/client');
   const db = new PrismaClient({ log: [] });
@@ -54,6 +57,8 @@ async function verify() {
     assert.ok(Object.values(access).every(v => v === false));
     assert.ok(await db.user.findFirst({where:{id:process.env.ADMIN_OWNER_ID,isAdmin:true,emailVerified:{not:null}},select:{id:true}}));
     await db.authAttempt.findFirst({select:{scope:true}});
+    await db.adminMfa.findFirst({select:{enabledAt:true}});
+    await db.adminEnrollment.findFirst({select:{expiresAt:true}});
   } finally { await db.$disconnect(); }
   for (const path of ['/', '/products', '/recipes', '/rotisserie', '/rotisserie/affichage', '/contact', '/sitemap.xml', '/auth', '/cgv', '/mentions-legales']) {
     const response = await fetch(origin+path, {redirect:'manual',signal:AbortSignal.timeout(15000)});
@@ -79,6 +84,12 @@ async function verify() {
 }
 verify().catch(()=>{console.error('Vérification de la version échouée');process.exitCode=1;});
 NODE
+# Lors des livraisons suivantes, refuser une rotation accidentelle du secret MFA.
+check_key='const k=process.env.ADMIN_MFA_KEY;if(k)process.stdout.write(require("node:crypto").createHash("sha256").update(k).digest("hex"))'
+old_fingerprint=$(docker exec "$previous" node -e "$check_key")
+if test -n "$old_fingerprint"; then
+    test "$old_fingerprint" = "$(docker exec "$probe" node -e "$check_key")"
+fi
 cleanup
 trap - EXIT
 echo "Remplacement du seul conteneur web"

@@ -170,6 +170,11 @@ export async function POST(request: Request) {
 				if (!updated) return null;
 				await tx.session.deleteMany({ where: { userId: v.target } });
 				await tx.loginCode.deleteMany({ where: { userId: v.target } });
+				await tx.adminEnrollment.deleteMany({
+					where: { userId: v.target },
+				});
+				if (revoke)
+					await tx.adminMfa.deleteMany({ where: { userId: v.target } });
 				await tx.verificationToken.deleteMany({
 					where: { identifier: v.target },
 				});

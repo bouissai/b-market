@@ -203,3 +203,30 @@ test('Le rôle en base impose le code admin indépendamment du minimum de créat
 		'00001234',
 	);
 });
+
+test('Les codes TOTP et le jeton d’association ont des formats distincts du code e-mail', () => {
+	const credentials = {
+		email: 'admin@example.test',
+		password: 'valeur de test',
+	};
+	const token = 'x'.repeat(43);
+	assert.ok(
+		signInSchema.safeParse({
+			...credentials,
+			totp: '012345',
+			enrollmentToken: token,
+		}).success,
+	);
+	for (const invalid of [
+		{ totp: '12345678' },
+		{ totp: ' 12345' },
+		{ totp: 123456 },
+		{ loginCode: '123456' },
+		{ enrollmentToken: 'x'.repeat(42) },
+	]) {
+		assert.equal(
+			signInSchema.safeParse({ ...credentials, ...invalid }).success,
+			false,
+		);
+	}
+});

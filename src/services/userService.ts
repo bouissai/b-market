@@ -160,6 +160,7 @@ export async function activatePassword(rawToken: string, password: string) {
 		});
 		await tx.verificationToken.deleteMany({ where: { identifier } });
 		await tx.loginCode.deleteMany({ where: { userId: identifier } });
+		await tx.adminEnrollment.deleteMany({ where: { userId: identifier } });
 		return true;
 	});
 }

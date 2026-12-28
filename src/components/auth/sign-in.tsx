@@ -1,36 +1,140 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
 import { accountRequest } from './account-request';
+import {
+	AdminEnrollment,
+	beginEnrollment,
+	type Enrollment,
+} from './admin-enrollment';
 import { AccessError, MailRequested } from './feedback';
 import { PasswordInput } from './password-input';
 
+type Step =
+	| 'login'
+	| 'reset'
+	| 'sent'
+	| 'email'
+	| 'setupEmail'
+	| 'totp'
+	| 'recovery'
+	| { enrollment: Enrollment; replacing: boolean };
+
 const unavailable =
 	'Connexion indisponible ou trop de tentatives. Réessayez dans quelques minutes.';
+const expired =
+	'La configuration a expiré. Reconnectez-vous et enregistrez uniquement les codes de la nouvelle configuration.';
+const failures = new Map([
+	[
+		'code_failed',
+		'Code incorrect, expiré ou déjà utilisé. Vérifiez le dernier code reçu ou demandez-en un autre.',
+	],
+	[
+		'code_locked',
+		'Trop d’essais. Attendez 10 minutes avant de demander un autre code.',
+	],
+	[
+		'code_unavailable',
+		'Impossible d’envoyer le code de connexion. Réessayez dans quelques minutes.',
+	],
+	[
+		'mfa_failed',
+		'Code incorrect, expiré ou déjà utilisé. Attendez le prochain code de votre application, puis réessayez.',
+	],
+	[
+		'mfa_unavailable',
+		'La double authentification est momentanément indisponible. Réessayez dans quelques minutes.',
+	],
+	[
+		'recovery_failed',
+		'Code de secours incorrect ou déjà utilisé. Vérifiez le code ou utilisez-en un autre.',
+	],
+	[
+		'rate_limited',
+		'Trop de tentatives. Patientez 15 minutes avant de réessayer.',
+	],
+	[
+		'credentials',
+		'Vérifiez votre adresse e-mail et votre mot de passe. Après plusieurs essais, attendez 15 minutes. Vous pouvez aussi demander un lien d’activation ou de réinitialisation ci-dessous.',
+	],
+]);
 
 export default function SignIn() {
-	const [reset, setReset] = useState(false);
+	const [step, setStep] = useState<Step>('login');
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState('');
-	const [sent, setSent] = useState(false);
 	const [email, setEmail] = useState('');
-	const [challenge, setChallenge] = useState(false);
 	const [notice, setNotice] = useState('');
 	const code = useRef<HTMLInputElement>(null);
 	const password = useRef<HTMLInputElement>(null);
+	const reset = step === 'reset';
+	const challenge = step !== 'login' && !reset;
+	const byEmail = step === 'email' || step === 'setupEmail';
+	const setup = typeof step === 'object' ? step : null;
 
-	function back() {
-		setSent(false);
-		setReset(false);
-		setChallenge(false);
-		setMessage('');
+	const back = useCallback((error = '') => {
+		setStep('login');
+		setMessage(error);
 		setNotice('');
 		if (password.current) password.current.value = '';
+		if (code.current) code.current.value = '';
+	}, []);
+
+	// Effacer aussi les données temporaires lors du retour via l’historique.
+	useEffect(() => {
+		const restore = (event: PageTransitionEvent) => {
+			if (event.persisted) back();
+		};
+		window.addEventListener('pageshow', restore);
+		return () => window.removeEventListener('pageshow', restore);
+	}, [back]);
+
+	useEffect(() => {
+		if (!setup || busy) return;
+		const remaining = Date.parse(setup.enrollment.expiresAt) - Date.now();
+		const timer = setTimeout(() => back(expired), Math.max(0, remaining));
+		return () => clearTimeout(timer);
+	}, [setup, busy, back]);
+
+	function handleCode(value: string, resend: boolean) {
+		switch (value) {
+			case 'setup_email':
+			case 'setup_recent':
+			case 'check_email':
+			case 'code_recent':
+				setStep(value.startsWith('setup_') ? 'setupEmail' : 'email');
+				if (value.endsWith('_recent'))
+					setNotice(
+						'Un code a déjà été envoyé. Patientez une minute avant un nouvel envoi.',
+					);
+				else if (resend)
+					setNotice(
+						'Un nouveau code a été envoyé. Utilisez le dernier reçu.',
+					);
+				if (code.current) {
+					code.current.value = '';
+					code.current.focus();
+				}
+				break;
+			case 'mfa_required':
+				setStep('totp');
+				break;
+			case 'setup_expired':
+				back(expired);
+				break;
+			case 'credentials':
+				back(failures.get(value));
+				break;
+			default:
+				setMessage(failures.get(value) ?? unavailable);
+				code.current?.focus();
+				code.current?.select();
+		}
 	}
 
 	async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -38,13 +142,15 @@ export default function SignIn() {
 		if (busy) return;
 		// Les gestionnaires de mots de passe peuvent remplir les champs
 		// sans déclencher l’événement React de saisie.
-		const address = String(
-			new FormData(event.currentTarget).get('email') ?? '',
-		).trim();
-		setEmail(address);
+		const form = new FormData(event.currentTarget);
+		const address = String(form.get('email') ?? '').trim();
+		const secret = password.current?.value ?? '';
+		const input = code.current?.value.trim() ?? '';
 		const resend =
+			byEmail &&
 			(event.nativeEvent as SubmitEvent).submitter?.getAttribute('name') ===
-			'resend';
+				'resend';
+		setEmail(address);
 		setMessage('');
 		setNotice('');
 		setBusy(true);
@@ -53,49 +159,55 @@ export default function SignIn() {
 				const result = await accountRequest('/api/auth/reset-password', {
 					email: address,
 				});
-				if (result.ok) setSent(true);
+				if (result.ok) setStep('sent');
 				else setMessage(result.message);
 				return;
 			}
+			if (step === 'recovery' || (step === 'setupEmail' && !resend)) {
+				const proof =
+					step === 'recovery'
+						? {
+								recoveryCode: input
+									.replaceAll('-', '')
+									.toUpperCase()
+									.replace(/(.{5})(?=.)/g, '$1-'),
+							}
+						: { loginCode: input };
+				const result = await beginEnrollment(address, secret, proof);
+				if (result.enrollment) {
+					if (Date.parse(result.enrollment.expiresAt) <= Date.now())
+						return back(expired);
+					setStep({
+						enrollment: result.enrollment,
+						replacing: step === 'recovery',
+					});
+				} else handleCode(result.code, false);
+				return;
+			}
+			if (setup) {
+				if (Date.parse(setup.enrollment.expiresAt) <= Date.now())
+					return back(expired);
+				if (!form.has('savedCodes')) {
+					setMessage('Conservez vos codes de secours avant de continuer.');
+					return;
+				}
+			}
 			const result = await signIn('credentials', {
 				email: address,
-				password: password.current?.value,
-				...(challenge && !resend ? { loginCode: code.current?.value } : {}),
+				password: secret,
+				...(step === 'email' && !resend ? { loginCode: input } : {}),
 				...(resend ? { resend: 'yes' } : {}),
+				...(step === 'totp' || setup ? { totp: input } : {}),
+				...(setup ? { enrollmentToken: setup.enrollment.token } : {}),
 				redirect: false,
 			});
-			if (result?.code === 'check_email' || result?.code === 'code_recent') {
-				setChallenge(true);
-				if (resend)
-					setNotice(
-						result.code === 'code_recent'
-							? 'Un code a déjà été envoyé. Patientez une minute avant un nouvel envoi.'
-							: 'Un nouveau code a été envoyé. Utilisez le dernier reçu.',
-					);
-				if (code.current) {
-					code.current.value = '';
-					code.current.focus();
-				}
-			} else if (result?.code === 'code_failed') {
-				setMessage(
-					'Code incorrect, expiré ou déjà utilisé. Vérifiez le dernier code reçu ou demandez-en un autre.',
-				);
-				code.current?.select();
-			} else if (result?.code === 'code_locked') {
-				setMessage(
-					'Trop d’essais. Attendez 10 minutes avant de demander un autre code.',
-				);
-			} else if (result?.code === 'code_unavailable') {
-				setMessage(
-					'Impossible d’envoyer le code de connexion. Réessayez dans quelques minutes.',
-				);
-			} else if (!result?.ok || result.error) {
-				setMessage(
-					result?.error === 'CredentialsSignin'
-						? 'Vérifiez votre adresse e-mail et votre mot de passe. Après plusieurs essais, attendez 15 minutes ou demandez un lien de réinitialisation. Pour activer votre compte, demandez un lien ci-dessous.'
-						: unavailable,
-				);
+			if (result?.code) handleCode(result.code, resend);
+			else if (!result?.ok || result.error) {
+				if (result?.error === 'CredentialsSignin')
+					handleCode('credentials', false);
+				else setMessage(unavailable);
 			} else {
+				back();
 				toast({
 					title: 'Vous êtes connecté.',
 					className: 'border-emerald-500 bg-emerald-50 text-emerald-950',
@@ -109,9 +221,14 @@ export default function SignIn() {
 		}
 	}
 
-	if (sent) return <MailRequested email={email} onBack={back} />;
+	if (step === 'sent')
+		return <MailRequested email={email} onBack={() => back()} />;
 	return (
-		<form className="space-y-4 pt-3" method="post" onSubmit={submit}>
+		<form
+			className="space-y-4 pt-3 min-w-0"
+			method="post"
+			onSubmit={submit}
+			aria-busy={busy}>
 			{reset && (
 				<p className="text-sm leading-relaxed text-foreground/80">
 					Recevez un lien pour activer votre compte ou choisir un nouveau
@@ -128,7 +245,7 @@ export default function SignIn() {
 					autoComplete="username"
 					value={email}
 					onChange={event => setEmail(event.target.value)}
-					readOnly={challenge}
+					readOnly={challenge || busy}
 					required
 					maxLength={254}
 				/>
@@ -140,14 +257,16 @@ export default function SignIn() {
 						refInput={password}
 						id="password"
 						autoComplete="current-password"
-						readOnly={challenge}
+						readOnly={challenge || busy}
 					/>
 				</div>
 			)}
-			{challenge && (
+			{byEmail && (
 				<div className="space-y-3">
 					<h2 className="text-lg font-bold">Vérifiez votre boîte mail</h2>
-					<p className="text-sm leading-relaxed">
+					<p className="text-sm leading-relaxed" id="mailInstructions">
+						{step === 'setupEmail' &&
+							'Avant de configurer votre application d’authentification, confirmez votre adresse e-mail. '}
 						Saisissez le code envoyé à{' '}
 						<strong className="[overflow-wrap:anywhere]">{email}</strong>.
 						Il est valable 10 minutes et ne sert qu’une fois. Pensez à
@@ -166,15 +285,87 @@ export default function SignIn() {
 						inputMode="numeric"
 						pattern="[0-9]{8}"
 						autoComplete="one-time-code"
+						aria-describedby="mailInstructions"
 						minLength={8}
 						maxLength={8}
 						required
 					/>
 					{notice && (
-						<p className="text-sm text-accent" role="status">
+						<p className="text-sm" role="status">
 							{notice}
 						</p>
 					)}
+				</div>
+			)}
+			{step === 'recovery' && (
+				<div className="space-y-3">
+					<h2 className="text-lg font-bold">Retrouver votre accès</h2>
+					<p className="text-sm leading-relaxed" id="recoveryInstructions">
+						Entrez l’un des codes conservés lors de votre dernière
+						configuration. Vous pourrez ensuite associer une nouvelle
+						application.
+					</p>
+					<Label className="block" htmlFor="recoveryCode">
+						Code de secours
+					</Label>
+					<Input
+						autoFocus
+						ref={code}
+						id="recoveryCode"
+						name="recoveryCode"
+						type="text"
+						autoComplete="off"
+						autoCapitalize="characters"
+						spellCheck={false}
+						autoCorrect="off"
+						pattern="[A-Fa-f0-9]{5}(-?[A-Fa-f0-9]{5}){3}"
+						maxLength={23}
+						minLength={20}
+						className="font-mono h-12 uppercase"
+						aria-describedby="recoveryInstructions recoveryFormat"
+						required
+					/>
+					<p id="recoveryFormat" className="text-sm">
+						4 groupes de 5 caractères, de 0 à 9 et de A à F, avec ou sans
+						tirets.
+					</p>
+				</div>
+			)}
+			{setup && (
+				<AdminEnrollment
+					data={setup.enrollment}
+					replacing={setup.replacing}
+				/>
+			)}
+			{(step === 'totp' || setup) && (
+				<div className="space-y-3">
+					{!setup && (
+						<h2 className="text-lg font-bold">
+							Vérifiez votre connexion
+						</h2>
+					)}
+					<p className="text-sm leading-relaxed" id="totpInstructions">
+						Saisissez le code affiché pour B Market dans votre application
+						d’authentification.
+					</p>
+					<Label className="block" htmlFor="totp">
+						Code à 6 chiffres
+					</Label>
+					<Input
+						autoFocus={!setup}
+						ref={code}
+						id="totp"
+						name="totp"
+						type="text"
+						inputMode="numeric"
+						autoComplete="one-time-code"
+						aria-describedby="totpInstructions"
+						pattern="[0-9]{6}"
+						minLength={6}
+						maxLength={6}
+						className="h-12 tracking-[0.3em] font-mono text-lg"
+						required
+					/>
 				</div>
 			)}
 			{message && (
@@ -190,19 +381,23 @@ export default function SignIn() {
 				/>
 			)}
 			<Button
-				className="min-h-11 w-full"
-				variant="accent"
+				className="min-h-11 w-full whitespace-normal"
+				variant={challenge ? 'default' : 'accent'}
 				type="submit"
 				disabled={busy}>
 				{busy
 					? 'En cours…'
 					: reset
 						? 'Recevoir un lien'
-						: challenge
-							? 'Valider le code'
-							: 'Se connecter'}
+						: setup
+							? 'Confirmer et me connecter'
+							: step === 'recovery'
+								? 'Configurer une nouvelle application'
+								: challenge
+									? 'Valider le code'
+									: 'Se connecter'}
 			</Button>
-			{challenge && (
+			{byEmail && (
 				<Button
 					variant="outline"
 					className="min-h-11 w-full"
@@ -213,6 +408,21 @@ export default function SignIn() {
 					Renvoyer le code
 				</Button>
 			)}
+			{(step === 'totp' || step === 'recovery') && (
+				<Button
+					variant="outline"
+					type="button"
+					className="w-full min-h-11 whitespace-normal"
+					disabled={busy}
+					onClick={() => {
+						setMessage('');
+						setStep(step === 'totp' ? 'recovery' : 'totp');
+					}}>
+					{step === 'totp'
+						? 'Utiliser un code de secours'
+						: 'Utiliser mon application'}
+				</Button>
+			)}
 			<button
 				className="min-h-11 w-full text-sm underline underline-offset-4"
 				type="button"
@@ -221,7 +431,7 @@ export default function SignIn() {
 					if (reset || challenge) back();
 					else {
 						setMessage('');
-						setReset(true);
+						setStep('reset');
 					}
 				}}>
 				{reset || challenge

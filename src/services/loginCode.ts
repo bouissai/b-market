@@ -18,7 +18,14 @@ export class LoginStep extends CredentialsSignin {
 			| 'code_failed'
 			| 'code_locked'
 			| 'code_unavailable'
-			| 'code_recent',
+			| 'code_recent'
+			| 'setup_email'
+			| 'setup_recent'
+			| 'mfa_required'
+			| 'mfa_failed'
+			| 'mfa_unavailable'
+			| 'setup_expired'
+			| 'recovery_failed',
 	) {
 		super();
 	}

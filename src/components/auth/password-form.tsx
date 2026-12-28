@@ -114,7 +114,7 @@ export function PasswordForm({
 					{passwordHint} Une phrase unique de plusieurs mots est plus
 					facile à retenir.
 					{admin &&
-						' Un code par e-mail sera aussi demandé à chaque connexion.'}
+						' Le changement de mot de passe ne réinitialise pas votre application d’authentification.'}
 				</p>
 			</div>
 			<div className="space-y-2">

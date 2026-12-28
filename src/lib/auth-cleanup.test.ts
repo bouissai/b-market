@@ -93,3 +93,27 @@ test('Un échec de nettoyage reste générique et une nouvelle passe est planifi
 	assert.equal(timers.mock.callCount(), 2);
 	assert.equal(timers.mock.calls[1].arguments[1], day);
 });
+
+test('Le nettoyage supprime les associations MFA expirées sans toucher aux facteurs actifs', async () => {
+	const empty = {
+		async deleteMany() {
+			return { count: 0 };
+		},
+	};
+	let runs = 0;
+	const before = Date.now();
+	await cleanupExpiredAuth({
+		session: empty,
+		verificationToken: empty,
+		adminEnrollment: {
+			async deleteMany({ where, limit }) {
+				runs++;
+				assert.ok(where.expiresAt.lt.getTime() >= before);
+				assert.ok(where.expiresAt.lt.getTime() <= Date.now());
+				assert.equal(limit, 500);
+				return { count: 0 };
+			},
+		},
+	});
+	assert.equal(runs, 1);
+});

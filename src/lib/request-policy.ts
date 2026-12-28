@@ -10,6 +10,7 @@ const limits: Record<string, number> = {
 	'/api/auth/reset-password': 5,
 	'/api/auth/verify-email': 12,
 	'/api/auth/callback/credentials': 15,
+	'/api/security/admin-enrollment': 10,
 	'/api/users/me': 15,
 	'/api/orders': 12,
 	'/api/promo-codes/validate': 30,
