@@ -27,6 +27,9 @@ export async function beginEnrollment(
 	const response = await fetch('/api/security/admin-enrollment', {
 		method: 'POST',
 		mode: 'same-origin',
+		// Avec « no-referrer », Safari envoie Origin: null pour ce POST.
+		// Le proxy exige l’origine du site, sans le chemin ni les paramètres.
+		referrerPolicy: 'strict-origin',
 		redirect: 'error',
 		cache: 'no-store',
 		headers: { 'Content-Type': 'application/json' },
