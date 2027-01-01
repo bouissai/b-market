@@ -52,14 +52,18 @@ export async function replaceCartByUserId(
 					id: { in: items.map(i => i.articleId) },
 					archivedAt: null,
 				},
-				select: { id: true, unit: true },
+				select: { id: true, unit: true, name: true },
 			});
-			const units = new Map(articles.map(a => [a.id, a.unit]));
+			const byId = new Map(articles.map(a => [a.id, a]));
 			if (
 				items.some(
 					i =>
-						!units.has(i.articleId) ||
-						!validQuantity(i.quantity, units.get(i.articleId)),
+						!byId.has(i.articleId) ||
+						!validQuantity(
+							i.quantity,
+							byId.get(i.articleId)?.unit,
+							byId.get(i.articleId)?.name,
+						),
 				)
 			)
 				return null;
@@ -75,7 +79,7 @@ export async function replaceCartByUserId(
 						cartId: cart.id,
 						articleId: item.articleId,
 						quantity: item.quantity,
-						unitAtAdd: item.unitAtAdd ?? units.get(item.articleId),
+						unitAtAdd: item.unitAtAdd ?? byId.get(item.articleId)?.unit,
 						createdAt: new Date(Date.now() - index),
 					})),
 				});
@@ -100,7 +104,9 @@ export async function addRecipeItems(
 				where: { userId },
 				create: { userId },
 				update: {},
-				include: { cartItems: { where: { article: { archivedAt: null } } } },
+				include: {
+					cartItems: { where: { article: { archivedAt: null } } },
+				},
 			});
 			const quantities = new Map(
 				cart.cartItems.map(line => [line.articleId, line.quantity]),
@@ -134,8 +140,8 @@ export async function addRecipeItems(
 							' a changé. Vérifiez votre panier.',
 					});
 				} else if (
-					!validQuantity(quantity, article.unit) ||
-					!validQuantity(total, article.unit)
+					!validQuantity(quantity, article.unit, article.name) ||
+					!validQuantity(total, article.unit, article.name)
 				) {
 					result.errors.push({
 						articleId,

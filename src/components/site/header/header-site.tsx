@@ -3,7 +3,7 @@ import { Menu, Phone, X } from 'lucide-react';
 import { Brand } from '@/components/brand';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BUSINESS_INFO, PHONE_LINK } from '@/lib/site-seo';
 import { Cart } from './cart';
 import { ProfileButton } from './profile-button';
@@ -22,6 +22,12 @@ export function HeaderSite() {
 	const pathname = usePathname();
 	const router = useRouter();
 	const trigger = useRef<HTMLButtonElement>(null);
+	const navigation = useRef<HTMLElement>(null);
+
+	// Sur mobile, le bouton vient après les liens dans l’ordre du document.
+	useEffect(() => {
+		if (open) navigation.current?.querySelector('a')?.focus();
+	}, [open]);
 
 	return (
 		<header
@@ -44,13 +50,19 @@ export function HeaderSite() {
 					<Brand />
 				</Link>
 				<nav
+					ref={navigation}
 					aria-label="Navigation principale"
 					id="navigation"
-					className={open ? 'shop-menu is-open' : 'shop-menu'}>
+					className={
+						open
+							? 'shop-menu is-open max-lg:max-h-[calc(100dvh-72px)] max-lg:overflow-y-auto'
+							: 'shop-menu'
+					}>
 					{menu.map(([href, label]) => (
 						<Link
 							key={href}
 							href={href}
+							tabIndex={open ? 0 : undefined}
 							onClick={() => setOpen(false)}
 							aria-current={
 								pathname === href || pathname.startsWith(href + '/')

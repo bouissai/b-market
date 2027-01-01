@@ -76,7 +76,7 @@ export function HeroSection() {
 						<ShoppingBag aria-hidden />
 						<div>
 							<strong>Réservation en ligne</strong>
-							<span>Après accord de la boutique</span>
+							<span>Sur autorisation au comptoir</span>
 						</div>
 					</Link>
 				</div>

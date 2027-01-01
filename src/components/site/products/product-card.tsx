@@ -8,7 +8,7 @@ import {
 	isByWeight,
 	isWholeBird,
 	linePrice,
-	unitChanged,
+	needsQuantityReview,
 } from '@/lib/quantities';
 import { formatPrice } from '@/lib/reservation';
 
@@ -23,7 +23,14 @@ export function AddToCart({ article }: { article: ArticleGetDto }) {
 	);
 	const count = line?.quantity;
 	const whole = isWholeBird(article.name, article.unit);
-	if (line && unitChanged(line.unitAtAdd ?? line.article.unit, article.unit))
+	if (
+		line &&
+		needsQuantityReview({
+			...line,
+			unitAtAdd: line.unitAtAdd ?? line.article.unit,
+			article,
+		})
+	)
 		return (
 			<button
 				type="button"

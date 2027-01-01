@@ -17,18 +17,18 @@ La vitrine à côté du texte « Au comptoir de la boucherie Bouissa » et les p
 
 Les autres photographies de la couverture, des rayons et des produits proviennent d’[Unsplash](https://unsplash.com/license), de [Pexels](https://www.pexels.com/license/), de Wikimedia Commons, de Flickr, d’Open Food Facts, de la plateforme éducative polonaise ZPE ou du manuel de découpe de l’INAC uruguayen. L’auteur, la page d’origine et la licence de chaque photo sont dans [le registre des crédits](../src/app/%28site%29/mentions-legales/photos.json). La clé correspond au nom du fichier sans l’extension WebP. Les crédits sont publiés dans [Mentions légales, rubrique Crédits photos](https://bmarket.fr/mentions-legales#photos). Les adaptations sous CC BY-SA restent sous leur licence d’origine.
 
-## Contrôle du catalogue du 28 décembre 2026
+## Catalogue après la mise à jour du 1er janvier 2027
 
 Les 51 premières fiches de bœuf, de veau et d’agneau ont été contrôlées dans le catalogue et en grand format. La vérification porte sur la netteté de la viande, la concordance avec les légendes d’origine et la découpe annoncée, y compris les variantes avec ou sans os. Les photos illustrent la découpe sans certifier l’origine du lot vendu.
 
 | Rayon | Photo conservée | Photo à venir | Total |
 | --- | ---: | ---: | ---: |
-| Bœuf | 23 | 9 | 32 |
+| Bœuf | 30 | 2 | 32 |
 | Veau | 5 | 8 | 13 |
 | Agneau | 9 | 4 | 13 |
 | Volaille | 6 | 5 | 11 |
 | Épices et épicerie | 15 | 2 | 17 |
-| **Total** | **58** | **28** | **86** |
+| **Total** | **65** | **21** | **86** |
 
 Le poulet rôti relève de la rôtisserie. Le catalogue ne présente aucune viande cuite. Les photos de la cuisse de poulet crue sur planche et du foie de volaille sont de Marco Verch, sous CC BY 2.0. Les quatre foies et le cœur d’agneau ont chacun une photographie dédiée. Le logo reste en place pour les volailles Label Rouge, les découpes de dinde, les saucisses, les merguez, les paupiettes et les deux formats de tortillas, faute de photo vérifiée.
 
@@ -40,7 +40,23 @@ En l’absence d’une photo dédiée, conserver `/images/no-img.png`. La carte 
 
 Pour ajouter une photo, choisir un cliché net du morceau cru, sans emballage ni étiquette de prix, de préférence sur fond blanc. Vérifier les droits d’utilisation commerciale et ajouter le crédit nécessaire. Une fois la photo affectée au produit, elle remplace automatiquement le logo et la mention. Ne pas générer d’image de viande ou de la boutique par IA.
 
-### Fiches en attente
+### Sept découpes de bœuf documentées le 1er janvier 2027
+
+Les sept photographies du [manuel de l’INAC de 2023](https://www.inac.uy/innovaportal/file/24838/1/manual-uruguayo-de-cortes-bovinos.pdf) ont été extraites en résolution native puis converties en WebP. Les pièces sont présentées crues et sans emballage sur fond blanc. La [page 4 du PDF](https://www.inac.uy/innovaportal/file/24838/1/manual-uruguayo-de-cortes-bovinos.pdf#page=4) autorise la reproduction des contenus en citant la source, hors extraits de normes tierces. Les illustrations proviennent du manuel. La [nomenclature bovine de la CEE-ONU](https://unece.org/sites/default/files/2024-03/Bovine_326F_2004.pdf#page=24) permet de recouper les numéros de découpe. Chaque fiche conserve son unité et son prix. La [migration](../prisma/migrations/20270101010000_photos_boeuf_inac/migration.sql) conserve les photos personnalisées et les fiches archivées.
+
+| Fiche | Découpe illustrée | Page du PDF |
+| --- | --- | ---: |
+| Gîte à la noix | Cuadrada, 2050 | 88 |
+| Rumsteck de bœuf | Cœur de rumsteck, 2093 | 94 |
+| Rond de gîte | Peceto, 2040 | 97 |
+| Araignée de bœuf | Arañita, Spider steak | 105 |
+| Collier de bœuf | Collier sans os, 2280 | 119 |
+| Macreuse | Boule de macreuse, 2302 | 122 |
+| Jumeau de bœuf | Jumeau à bifteck, 2310 | 125 |
+
+Pour le bœuf, il reste à photographier la noix d’entrecôte seule et les merguez. L’illustration de la noix d’entrecôte isolée dans le manuel reste trop petite pour une fiche produit.
+
+### Archives du contrôle du 28 décembre 2026
 
 Le quasi de veau avait déjà le logo. Les 17 autres photos ont été retirées des fiches. Les liens permettent de contrôler la source des anciens clichés.
 

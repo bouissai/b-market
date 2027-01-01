@@ -17,7 +17,12 @@ import { Pickup } from './pickup';
 import { Review } from './review';
 import { CGV_VERSION } from '@/lib/legal';
 import { BUSINESS_INFO, PHONE_LINK } from '@/lib/site-seo';
-import { formatPrice, type Reservation } from '@/lib/reservation';
+import { isWholeBird, minimumQuantity } from '@/lib/quantities';
+import {
+	birdInstructions,
+	formatPrice,
+	type Reservation,
+} from '@/lib/reservation';
 
 const steps = ['Panier', 'Retrait', 'Envoi'];
 const actionClass =
@@ -92,6 +97,23 @@ function CheckoutForm() {
 		showMergePopup,
 	} = useCartStore();
 	const [customerNote, setCustomerNote] = useState('');
+	const [counts, setCounts] = useState<Record<string, number>>({});
+	const whole = cartItems
+		.filter(i => isWholeBird(i.article.name, i.article.unit))
+		.map(({ article, quantity }) => ({
+			articleId: article.id!,
+			nameAtOrder: article.name!,
+			unit: article.unit!,
+			quantity,
+			max: Math.floor(
+				quantity / minimumQuantity(article.unit, article.name),
+			),
+		}));
+	const birds = whole.map(({ articleId, max }) => ({
+		articleId,
+		count: counts[articleId] <= max ? counts[articleId] : 1,
+	}));
+	const instructions = birdInstructions(whole, birds);
 	const [termsRead, setTermsRead] = useState(false);
 	const [step, setStep] = useState(0);
 	const [checkedVersion, setCheckedVersion] = useState('');
@@ -150,6 +172,7 @@ function CheckoutForm() {
 			termsVersion: CGV_VERSION,
 			termsRead: true,
 			customerNote: customerNote.trim(),
+			birds,
 		};
 		try {
 			const response = await fetch('/api/orders', {
@@ -303,6 +326,13 @@ function CheckoutForm() {
 							)}
 							{active === 1 && (
 								<Pickup
+									birds={whole.map((line, i) => ({
+										...line,
+										count: birds[i].count,
+									}))}
+									onCount={(id, n) =>
+										setCounts(values => ({ ...values, [id]: n }))
+									}
 									user={user}
 									note={customerNote}
 									onChange={setCustomerNote}
@@ -312,11 +342,14 @@ function CheckoutForm() {
 								<Review
 									items={cartItems}
 									email={user.email}
-									note={customerNote}
+									note={[instructions, customerNote.trim()]
+										.filter(Boolean)
+										.join('\n')}
 								/>
 							)}
 						</section>
-						<section className="min-w-0 self-end md:self-start sticky bottom-0 md:bottom-auto md:top-28 z-10 bg-background border-t pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2 md:space-y-3 max-md:shadow-[0_-8px_12px_hsl(var(--background)/0.82)] md:border md:bg-card md:rounded-xl md:p-5 lg:p-6 [@media(max-height:460px)]:static">
+						<section
+							className={`min-w-0 self-end md:self-start ${active === 0 ? 'sticky' : 'md:sticky'} bottom-0 md:bottom-auto md:top-28 z-10 bg-background border-t pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2 md:space-y-3 max-md:shadow-[0_-8px_12px_hsl(var(--background)/0.82)] md:border md:bg-card md:rounded-xl md:p-5 lg:p-6 [@media(max-height:460px)]:static`}>
 							{review ? (
 								<p role="status" className="text-sm text-accent">
 									Choisissez une nouvelle quantité pour les articles
@@ -402,7 +435,7 @@ function CheckoutForm() {
 												disabled={blocked}
 												className={actionClass}>
 												{active === 0
-													? 'Organiser mon retrait'
+													? 'Retrait et découpe'
 													: 'Vérifier ma demande'}
 												<ArrowRight size={17} aria-hidden />
 											</button>

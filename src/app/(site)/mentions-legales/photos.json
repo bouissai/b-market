@@ -604,6 +604,55 @@
 			"source": "https://foto.wuestenigel.com/raw-chicken-liver-with-spices-on-the-kitchen-board/",
 			"license": "CC BY 2.0",
 			"title": "Raw chicken liver with spices on the kitchen board"
+		},
+		"gite-noix-inac": {
+			"label": "Gîte à la noix",
+			"author": "Instituto Nacional de Carnes (Uruguay) · Pablo Bielli, INAC et Envato",
+			"source": "https://www.inac.uy/innovaportal/file/24838/1/manual-uruguayo-de-cortes-bovinos.pdf#page=88",
+			"license": "INAC · Reproduction avec mention de la source",
+			"title": "Manual uruguayo de cortes bovinos (2023), p. 80, Cuadrada, n° 2050"
+		},
+		"rumsteck-inac": {
+			"label": "Rumsteck de bœuf",
+			"author": "Instituto Nacional de Carnes (Uruguay) · Pablo Bielli, INAC et Envato",
+			"source": "https://www.inac.uy/innovaportal/file/24838/1/manual-uruguayo-de-cortes-bovinos.pdf#page=94",
+			"license": "INAC · Reproduction avec mention de la source",
+			"title": "Manual uruguayo de cortes bovinos (2023), p. 86, Corazón de cuadril, n° 2093"
+		},
+		"rond-gite-inac": {
+			"label": "Rond de gîte",
+			"author": "Instituto Nacional de Carnes (Uruguay) · Pablo Bielli, INAC et Envato",
+			"source": "https://www.inac.uy/innovaportal/file/24838/1/manual-uruguayo-de-cortes-bovinos.pdf#page=97",
+			"license": "INAC · Reproduction avec mention de la source",
+			"title": "Manual uruguayo de cortes bovinos (2023), p. 89, Peceto, n° 2040"
+		},
+		"araignee-boeuf-inac": {
+			"label": "Araignée de bœuf",
+			"author": "Instituto Nacional de Carnes (Uruguay) · Pablo Bielli, INAC et Envato",
+			"source": "https://www.inac.uy/innovaportal/file/24838/1/manual-uruguayo-de-cortes-bovinos.pdf#page=105",
+			"license": "INAC · Reproduction avec mention de la source",
+			"title": "Manual uruguayo de cortes bovinos (2023), p. 97, Arañita"
+		},
+		"collier-boeuf-inac": {
+			"label": "Collier de bœuf",
+			"author": "Instituto Nacional de Carnes (Uruguay) · Pablo Bielli, INAC et Envato",
+			"source": "https://www.inac.uy/innovaportal/file/24838/1/manual-uruguayo-de-cortes-bovinos.pdf#page=119",
+			"license": "INAC · Reproduction avec mention de la source",
+			"title": "Manual uruguayo de cortes bovinos (2023), p. 111, Cogote, n° 2280"
+		},
+		"macreuse-inac": {
+			"label": "Macreuse",
+			"author": "Instituto Nacional de Carnes (Uruguay) · Pablo Bielli, INAC et Envato",
+			"source": "https://www.inac.uy/innovaportal/file/24838/1/manual-uruguayo-de-cortes-bovinos.pdf#page=122",
+			"license": "INAC · Reproduction avec mention de la source",
+			"title": "Manual uruguayo de cortes bovinos (2023), p. 114, Centro de carnaza de paleta, n° 2302"
+		},
+		"jumeau-boeuf-inac": {
+			"label": "Jumeau de bœuf",
+			"author": "Instituto Nacional de Carnes (Uruguay) · Pablo Bielli, INAC et Envato",
+			"source": "https://www.inac.uy/innovaportal/file/24838/1/manual-uruguayo-de-cortes-bovinos.pdf#page=125",
+			"license": "INAC · Reproduction avec mention de la source",
+			"title": "Manual uruguayo de cortes bovinos (2023), p. 117, Chingolo, n° 2310"
 		}
 	}
 }

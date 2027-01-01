@@ -27,6 +27,16 @@ export function ShopImage({
 		);
 	}
 	return (
-		<Image {...props} alt={alt} src={url} onError={() => setFailed(url)} />
+		<Image
+			{...props}
+			alt={alt}
+			src={url}
+			className={
+				url.endsWith('-inac.webp')
+					? (props.className ?? '') + ' !object-contain bg-white'
+					: props.className
+			}
+			onError={() => setFailed(url)}
+		/>
 	);
 }

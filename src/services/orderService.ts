@@ -7,6 +7,7 @@ import {
 } from '@/lib/order-flow';
 import { prisma } from '@/lib/prisma';
 import {
+	birdInstructions,
 	sameCart,
 	totals,
 	validPromo,
@@ -116,7 +117,12 @@ export async function getOrdersByUserId(
 }
 
 function checkedTotal(
-	items: { price: number; quantity: number; unit: string }[],
+	items: {
+		price: number;
+		quantity: number;
+		unit: string;
+		nameAtOrder?: string | null;
+	}[],
 	discount?: number,
 ) {
 	if (
@@ -126,7 +132,11 @@ function checkedTotal(
 			item =>
 				!Number.isFinite(item.price) ||
 				item.price < 0 ||
-				!validQuantity(item.quantity, item.unit),
+				!validQuantity(
+					item.quantity,
+					item.unit,
+					item.nameAtOrder ?? undefined,
+				),
 		)
 	) {
 		throw new OrderError('Articles ou quantités invalides.');
@@ -218,6 +228,14 @@ export async function createOrder(
 				};
 			});
 
+			const birds =
+				'termsRead' in request
+					? birdInstructions(items, request.birds)
+					: '';
+			if (birds === null)
+				throw new OrderError(
+					'Vérifiez le nombre de volailles entières et leur poids dans votre panier.',
+				);
 			const promoRef =
 				'promoCode' in request
 					? request.promoCode && { code: request.promoCode }
@@ -255,8 +273,10 @@ export async function createOrder(
 					status: 'PENDING',
 					note: 'note' in request ? request.note : null,
 					customerNote:
-						'customerNote' in request
-							? request.customerNote || null
+						'termsRead' in request
+							? [birds, request.customerNote]
+									.filter(Boolean)
+									.join('\n') || null
 							: null,
 					notifications:
 						'termsRead' in request
@@ -431,7 +451,7 @@ export async function updateOrder(id: number, changes: OrderChanges) {
 						select: { id: true, price: true, unit: true, name: true },
 					});
 					if (!article) throw new OrderError('Article introuvable.', 404);
-					if (!validQuantity(change.quantity, article.unit))
+					if (!validQuantity(change.quantity, article.unit, article.name))
 						throw new OrderError('Quantité invalide pour cet article.');
 					await tx.orderItem.upsert({
 						where: {
@@ -470,13 +490,15 @@ export async function updateOrder(id: number, changes: OrderChanges) {
 						price: true,
 						quantity: true,
 						unitAtOrder: true,
-						article: { select: { unit: true } },
+						nameAtOrder: true,
+						article: { select: { unit: true, name: true } },
 					},
 				});
 				total = checkedTotal(
 					items.map(i => ({
 						...i,
 						unit: i.unitAtOrder ?? i.article.unit,
+						nameAtOrder: i.nameAtOrder ?? i.article.name,
 					})),
 					order.promoDiscountAtOrder ?? undefined,
 				);

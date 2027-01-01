@@ -68,7 +68,7 @@ test('La grille du 28/12/2026 correspond aux 51 prix importés et aux fiches de 
 	const dedicated = [...images.values()].filter(
 		image => !isPhotoPending(image),
 	);
-	assert.equal(dedicated.length, 33);
+	assert.equal(dedicated.length, 40);
 	assert.equal(new Set(dedicated).size, dedicated.length);
 	assert.equal(images.get('Quasi de veau'), '/images/no-img.png');
 	const review = readFileSync(
@@ -79,8 +79,24 @@ test('La grille du 28/12/2026 correspond aux 51 prix importés et aux fiches de 
 		...review.matchAll(/\('([^']+)', '(\/images\/[^']+\.webp)'\)/g),
 	];
 	assert.equal(removed.length, 17);
+	const replacements = readFileSync(
+		'prisma/migrations/20270101010000_photos_boeuf_inac/migration.sql',
+		'utf8',
+	);
+	const verified = new Map(
+		[
+			...replacements.matchAll(
+				/\('([^']+)', '(\/images\/[^']+-inac\.webp)'\)/g,
+			),
+		].map(([, name, image]) => [name, image] as const),
+	);
+	assert.equal(verified.size, 7);
 	for (const [, name] of removed) {
-		assert.equal(images.get(name), '/images/no-img.png', name);
+		assert.equal(
+			images.get(name),
+			verified.get(name) ?? '/images/no-img.png',
+			name,
+		);
 	}
 	for (const item of suggestions) {
 		assert.equal(images.get(item.name), item.image, item.name);

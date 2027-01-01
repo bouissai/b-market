@@ -86,7 +86,10 @@ const cuts: Cut[] = [
 ];
 
 // Garder les nouvelles fiches en accord avec le catalogue vérifié.
-const pendingPhotos = new Set(['rumsteck', 'epaule-veau']);
+const cutImages: Record<string, string> = {
+	rumsteck: '/images/rumsteck-inac.webp',
+	'epaule-veau': '/images/no-img.png',
+};
 
 export const suggestions = cuts.map(
 	([id, name, rayon, price, description]) => ({
@@ -95,9 +98,7 @@ export const suggestions = cuts.map(
 		rayon,
 		description,
 		price,
-		image: pendingPhotos.has(id)
-			? '/images/no-img.png'
-			: `/images/${id}.webp`,
+		image: cutImages[id] ?? `/images/${id}.webp`,
 	}),
 );
 

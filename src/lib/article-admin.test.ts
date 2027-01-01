@@ -92,16 +92,17 @@ test('Chaque suggestion a un prix au kilo révisable, un rayon unique et une ide
 		plan
 			.filter(item => item.image === '/images/no-img.png')
 			.map(item => item.id),
-		['rumsteck', 'epaule-veau'],
+		['epaule-veau'],
 	);
 	const withPhoto = plan.filter(item => item.image !== '/images/no-img.png');
 	assert.equal(
 		new Set(withPhoto.map(item => item.image)).size,
 		withPhoto.length,
 	);
-	assert.ok(
-		withPhoto.every(item => item.image === '/images/' + item.id + '.webp'),
-	);
+	for (const item of withPhoto) {
+		const file = item.id === 'rumsteck' ? 'rumsteck-inac' : item.id;
+		assert.equal(item.image, `/images/${file}.webp`);
+	}
 	assert.ok(planSuggestions([], []).every(item => item.categoryId === null));
 	assert.equal(
 		planSuggestions([], categories.concat({ id: 'B', name: 'Bœuf' })).find(

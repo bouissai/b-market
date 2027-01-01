@@ -24,9 +24,28 @@ export function unitStep(unit?: string) {
 	return isByWeight(unit) ? 0.25 : 1;
 }
 
-export function validQuantity(q: number, unit?: string) {
+// Le poids initial des volailles entières sert aussi de minimum par pièce.
+// Les ajustements restent possibles par quarts de kilo.
+export function minimumQuantity(unit?: string, name?: string) {
+	return isWholeBird(name, unit) ? 1 : unitStep(unit);
+}
+
+export function needsQuantityReview(item: {
+	article: { name?: string; unit?: string };
+	unitAtAdd?: string | null;
+	quantity: number;
+}) {
+	return (
+		unitChanged(item.unitAtAdd, item.article.unit) ||
+		!validQuantity(item.quantity, item.article.unit, item.article.name)
+	);
+}
+
+export function validQuantity(q: number, unit?: string, name?: string) {
 	const step = unitStep(unit);
-	return q >= step && q <= 99 && Number.isInteger(q / step);
+	return (
+		q >= minimumQuantity(unit, name) && q <= 99 && Number.isInteger(q / step)
+	);
 }
 
 const decimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });

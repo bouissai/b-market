@@ -64,8 +64,10 @@ export default function ConditionsPage() {
 					<li>
 						Choisissez vos <Link href="/products">produits</Link> et leurs
 						quantités. Les articles au kilo se réservent à partir de 250
-						g, par tranches de 250 g. Les pièces et les sachets restent
-						entiers. Connectez-vous à votre compte autorisé.
+						g, par tranches de 250 g. Pour une volaille entière, prévoyez
+						au moins 1 kg par pièce et précisez le nombre souhaité à
+						l’étape Retrait. Les pièces et les sachets restent entiers.
+						Connectez-vous à votre compte autorisé.
 					</li>
 					<li>
 						Vérifiez le panier, les réductions éventuelles, le montant
@@ -133,12 +135,14 @@ export default function ConditionsPage() {
 					le tarif diffère de l’estimation.
 				</p>
 				<p>
-					Le retrait a lieu au {BUSINESS_INFO.address}, à l’horaire convenu
-					avec l’équipe. Il n’y a ni frais de retrait ni livraison à
-					domicile par ce service. Vérifiez les produits proposés, leur
-					origine, leur composition, les allergènes, les quantités, les
-					remises et le total TTC avant de décider de l’achat. Aucun
-					remplacement ne vous est imposé.
+					Le retrait a lieu au {BUSINESS_INFO.address}. Pour une
+					réservation du panier, attendez l’avis de retrait et
+					présentez-vous pendant les heures d’ouverture. Pour la
+					rôtisserie, respectez l’heure de retrait choisie. Il n’y a ni
+					frais de retrait ni livraison à domicile par ce service. Vérifiez
+					les produits proposés, leur origine, leur composition, les
+					allergènes, les quantités, les remises et le total TTC avant de
+					décider de l’achat. Aucun remplacement ne vous est imposé.
 				</p>
 				<p>
 					La vente est conclue et payée à la caisse, par carte bancaire ou

@@ -55,7 +55,9 @@ export function RoastShop() {
 					<p className="mt-4 text-stone-300 leading-relaxed">
 						Le jeudi et le dimanche, parfois d’autres jours. Les poulets
 						du jour se réservent par téléphone ou au comptoir. La boutique
-						peut aussi ouvrir les réservations en ligne.
+						peut aussi ouvrir les réservations en ligne pour les comptes
+						autorisés au comptoir. La rôtisserie se réserve séparément du
+						panier.
 					</p>
 					<a
 						className="text-accent underline underline-offset-4 font-bold inline-flex items-center gap-2 pt-4"
@@ -198,13 +200,13 @@ export function RoastShop() {
 								) : !data.connected ? (
 									<div className="mt-5 space-y-3">
 										<p>
-											La réservation en ligne est réservée aux
-											comptes activés par la boutique.
+											Pour réserver en ligne, faites activer votre
+											compte au comptoir.
 										</p>
 										<Link
 											className={action}
 											href={loginLink('/rotisserie')}>
-											Me connecter pour réserver
+											Me connecter à mon compte
 										</Link>
 									</div>
 								) : !data.allowed ? (

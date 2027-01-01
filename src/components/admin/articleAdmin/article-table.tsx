@@ -11,7 +11,8 @@ import {
 	DialogTitle,
 	DialogDescription,
 } from '@/components/ui/dialog';
-import { imageUrl } from '@/lib/catalogue';
+import { imageUrl, isPhotoPending } from '@/lib/catalogue';
+import { hasShopPrice } from '@/lib/shop-prices';
 import { parsePrice, priceText, cleanUnit } from '@/lib/article-admin';
 import { normalizeWords } from '@/lib/kitchen';
 import { rayonName } from '@/lib/rayons';
@@ -80,6 +81,12 @@ function PriceDialog({
 							disabled={busy}
 						/>
 					</label>
+					{price && !hasShopPrice({ ...article, price }) && (
+						<p className="text-sm text-stone-700">
+							Ce montant restera indicatif sur le site tant qu’il ne
+							figure pas dans la grille des tarifs confirmés.
+						</p>
+					)}
 					{!price && (
 						<p role="alert" className="text-red-800 text-sm">
 							Saisissez un prix positif avec deux décimales au maximum.
@@ -127,6 +134,8 @@ export function ArticleTable({
 }) {
 	const [query, setQuery] = useState('');
 	const [rayon, setRayon] = useState('');
+	const [missingPhoto, setMissingPhoto] = useState(false);
+	const [indicative, setIndicative] = useState(false);
 	const [sort, setSort] = useState('name');
 	const [priceItem, setPriceItem] = useState<ArticleGetDto | null>(null);
 	const [limit, setLimit] = useState(40);
@@ -134,14 +143,19 @@ export function ArticleTable({
 		collator.compare,
 	);
 	const terms = normalizeWords(query).split(' ');
-	const shown = data
-		.filter(item => {
-			if (rayon && item.categoryName !== rayon) return false;
-			const words = normalizeWords(
-				item.name + ' ' + item.categoryName + ' ' + item.unit,
-			);
-			return terms.every(term => words.includes(term));
-		})
+	const matches = data.filter(item => {
+		if (rayon && item.categoryName !== rayon) return false;
+		const words = normalizeWords(
+			item.name + ' ' + item.categoryName + ' ' + item.unit,
+		);
+		return terms.every(term => words.includes(term));
+	});
+	const noPhoto = (a: ArticleGetDto) => isPhotoPending(imageUrl(a.image));
+	const shown = matches
+		.filter(
+			a =>
+				(!missingPhoto || noPhoto(a)) && (!indicative || !hasShopPrice(a)),
+		)
 		.sort((a, b) => {
 			if (sort === 'price') return a.price - b.price;
 			if (sort === 'desc') return b.price - a.price;
@@ -198,6 +212,30 @@ export function ArticleTable({
 					<option value="desc">Prix décroiss.</option>
 				</select>
 			</div>
+			<div className="flex flex-wrap gap-x-5 text-sm mt-2">
+				<label className="min-h-11 flex items-center gap-2">
+					<input
+						type="checkbox"
+						checked={missingPhoto}
+						onChange={e => {
+							setMissingPhoto(e.target.checked);
+							setLimit(40);
+						}}
+					/>
+					Sans photo ({matches.filter(noPhoto).length})
+				</label>
+				<label className="min-h-11 flex items-center gap-2">
+					<input
+						type="checkbox"
+						checked={indicative}
+						onChange={e => {
+							setIndicative(e.target.checked);
+							setLimit(40);
+						}}
+					/>
+					Prix indicatifs ({matches.filter(a => !hasShopPrice(a)).length})
+				</label>
+			</div>
 			<div className="flex gap-2 justify-between items-center py-4 text-sm text-stone-600">
 				<p role="status" className="font-bold shrink-0">
 					{shown.length} produit{shown.length === 1 ? '' : 's'}
@@ -219,7 +257,7 @@ export function ArticleTable({
 								onClick={() => onEdit(article)}
 								className="group flex items-center text-left gap-2 min-w-0 grow rounded-md sm:gap-4 focus-visible:outline-stone-700">
 								<span className="relative hidden min-[350px]:grid size-12 sm:size-14 shrink-0 place-items-center rounded-md bg-stone-100 text-stone-600 overflow-hidden">
-									{thumbnail === '/images/no-img.png' ? (
+									{isPhotoPending(thumbnail) ? (
 										<Camera size={19} aria-hidden />
 									) : (
 										<ShopImage

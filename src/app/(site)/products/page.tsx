@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { StructuredData } from '@/components/site/structured-data';
 import { originNotice, rayon, rayonName } from '@/lib/rayons';
 import { normalizeWords } from '@/lib/kitchen';
+import { isByWeight, isWholeBird } from '@/lib/quantities';
 import { priceNotice, ROAST_PRICE_CENTS } from '@/lib/shop-prices';
 import { parisClock } from '@/lib/opening-hours';
 import { formatPrice } from '@/lib/reservation';
@@ -159,7 +160,7 @@ export default async function ProductsPage({ searchParams }: Props) {
 	const pages = Math.ceil(total / perPage);
 	if (page > 1 && page > pages) notFound();
 	return (
-		<section className="shop-width pt-6 sm:pt-12 pb-20">
+		<section className="shop-width pt-3 sm:pt-12 pb-20">
 			{!q && (
 				<StructuredData
 					data={breadcrumbs([
@@ -190,7 +191,7 @@ export default async function ProductsPage({ searchParams }: Props) {
 					}}
 				/>
 			)}
-			<div className="flex flex-wrap items-center justify-between gap-5">
+			<div className="flex flex-wrap items-center justify-between gap-3 sm:gap-5">
 				<h1 className="shop-heading">
 					{rayonName(category) || 'Nos produits'}
 				</h1>
@@ -209,7 +210,7 @@ export default async function ProductsPage({ searchParams }: Props) {
 						maxLength={80}
 						defaultValue={q}
 						placeholder="Un produit, un rayon…"
-						className="bg-transparent px-4 py-3 flex-1 min-w-0"
+						className="bg-transparent px-4 py-2.5 sm:py-3 flex-1 min-w-0"
 					/>
 					<button
 						type="submit"
@@ -219,7 +220,11 @@ export default async function ProductsPage({ searchParams }: Props) {
 					</button>
 				</form>
 			</div>
-			{origin && <p className="mt-5 font-semibold text-accent">{origin}</p>}
+			{origin && (
+				<p className="mt-2 text-sm font-semibold text-accent sm:mt-5 sm:text-base">
+					{origin}
+				</p>
+			)}
 			{roast && (
 				<Link
 					href="/rotisserie"
@@ -228,32 +233,42 @@ export default async function ProductsPage({ searchParams }: Props) {
 						Poulet rôti · {formatPrice(roast.price)}
 						<PriceMark article={roast} /> la pièce
 					</strong>
-					<span className="shop-link">Voir la fournée du jour →</span>
+					<span className="shop-link">
+						Rôtisserie · Réservation séparée →
+					</span>
 				</Link>
 			)}
 			{resultCount > 0 && (
-				<p className="mt-4 text-sm sm:text-base text-muted-foreground max-w-3xl">
-					<strong className="block text-foreground">
-						{priceNotice(roast ? [...articles, roast] : articles)}
-					</strong>
-					Le tarif du jour s’applique au retrait.{' '}
-					{articles.some(a => a.unit === 'kg') &&
-						'Poids ajustable par tranches de 250 g. '}
-					<Link className="underline" href="/faq#retrait">
-						Qui peut réserver en ligne ?
+				<div className="mt-2 flex flex-wrap items-start gap-x-6 text-sm sm:mt-3">
+					<details className="max-w-2xl text-muted-foreground">
+						<summary className="cursor-pointer py-1 text-foreground">
+							Prix estimés · Tarif du jour au retrait
+						</summary>
+						<p className="pb-2">
+							{priceNotice(roast ? [...articles, roast] : articles)}{' '}
+							{articles.some(a => isByWeight(a.unit)) &&
+								'Ajustez le poids par tranches de 250 g.'}
+							{articles.some(a => isWholeBird(a.name, a.unit)) &&
+								' Comptez au moins 1 kg par volaille entière.'}
+						</p>
+					</details>
+					<Link
+						className="py-1 underline underline-offset-4"
+						href="/faq#retrait">
+						Réservation après activation au comptoir
 					</Link>
-				</p>
+				</div>
 			)}
 			<nav
 				aria-label="Rayons"
-				className="flex flex-wrap items-center gap-2 my-5 sm:my-8">
+				className="mt-2 mb-2 grid grid-cols-3 gap-2 sm:my-7 sm:flex sm:flex-wrap">
 				{['', ...categories.map(c => c.name)].map(name => (
 					<Link
 						key={name}
 						href={categoryHref(name, 1, q)}
 						aria-current={name === category ? 'page' : undefined}
 						className={
-							'rounded-md text-sm font-bold px-3 py-2.5 sm:px-4 sm:py-3 ' +
+							'flex min-h-11 items-center justify-center rounded-md px-1 py-2 text-center text-sm font-bold [overflow-wrap:anywhere] sm:px-4 sm:py-3 ' +
 							(name === category
 								? 'bg-accent text-accent-foreground'
 								: 'bg-secondary hover:text-accent')

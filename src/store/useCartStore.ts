@@ -1,5 +1,7 @@
 import {
 	unitStep,
+	minimumQuantity,
+	needsQuantityReview,
 	validQuantity,
 	isByWeight,
 	unitChanged,
@@ -34,7 +36,7 @@ type CartStore = {
 	updateQuantity: (item: Article, quantity: number) => Promise<void>;
 	handleMergeOption: (
 		option: CartMergeOption,
-		mergedCart: CartItem[],
+		selection: CartItem[],
 	) => Promise<void>;
 	clearCart: () => Promise<void>;
 };
@@ -122,7 +124,7 @@ function cartState(cartItems: CartItem[]) {
 	const totalCartItems = cartItems.length;
 	const { total } = totals(
 		cartItems
-			.filter(i => !unitChanged(i.unitAtAdd, i.article.unit))
+			.filter(i => !needsQuantityReview(i))
 			.map(item => ({
 				price: item.article.price!,
 				quantity: item.quantity,
@@ -213,7 +215,10 @@ export const useCartStore = create<CartStore>((set, get) => ({
 				'/' + encodeURIComponent(owner),
 			);
 			if (token !== latestRequest) return;
-			if (local.length && remote.length) {
+			if (
+				local.length &&
+				(remote.length || local.some(needsQuantityReview))
+			) {
 				set({
 					...cartState(remote),
 					showMergePopup: true,
@@ -231,17 +236,12 @@ export const useCartStore = create<CartStore>((set, get) => ({
 		}
 	},
 
-	handleMergeOption: async (option, merged) => {
-		const { owner, remoteCart, localCart } = get();
+	handleMergeOption: async (option, selection) => {
+		const { owner, remoteCart } = get();
 		if (!owner) return;
 		try {
 			const items =
-				option === 'db'
-					? remoteCart
-					: await replaceCart(
-							owner,
-							option === 'local' ? localCart : merged,
-						);
+				option === 'db' ? remoteCart : await replaceCart(owner, selection);
 			if (option === 'db') saveLocal([]);
 			if (owner === get().owner) set(cartState(items));
 		} catch (error) {
@@ -255,9 +255,9 @@ export const useCartStore = create<CartStore>((set, get) => ({
 		);
 		await get().updateQuantity(
 			article,
-			(unitChanged(previous?.article.unit, article.unit)
-				? 0
-				: (previous?.quantity ?? 0)) + unitStep(article.unit),
+			!previous || unitChanged(previous.article.unit, article.unit)
+				? minimumQuantity(article.unit, article.name)
+				: previous.quantity + unitStep(article.unit),
 		);
 	},
 
@@ -287,8 +287,12 @@ export const useCartStore = create<CartStore>((set, get) => ({
 						updated.get(articleId)?.article.unit,
 						item.article.unit,
 					) ||
-					!validQuantity(item.quantity, item.article.unit) ||
-					!validQuantity(count, item.article.unit) ||
+					!validQuantity(
+						item.quantity,
+						item.article.unit,
+						item.article.name,
+					) ||
+					!validQuantity(count, item.article.unit, item.article.name) ||
 					(!updated.has(articleId) && updated.size >= 100)
 				) {
 					result.errors.push({
@@ -326,10 +330,10 @@ export const useCartStore = create<CartStore>((set, get) => ({
 			});
 			return;
 		}
-		if (count !== 0 && !validQuantity(count, article.unit)) {
+		if (count !== 0 && !validQuantity(count, article.unit, article.name)) {
 			toast({
 				title: isByWeight(article.unit)
-					? 'Choisissez un poids de 250 g à 99 kg par tranches de 250 g.'
+					? 'Vérifiez le poids minimum et choisissez un multiple de 250 g, jusqu’à 99 kg.'
 					: 'Choisissez une quantité entière comprise entre 1 et 99.',
 			});
 			return;

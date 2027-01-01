@@ -4,6 +4,7 @@ import {
 	displayQuantity,
 	isByWeight,
 	unitStep,
+	minimumQuantity,
 	validQuantity,
 } from '@/lib/quantities';
 import { toast } from '@/hooks/use-toast';
@@ -30,10 +31,11 @@ export function QuantityPicker({
 	allowRemove,
 }: PickerProps) {
 	const step = unitStep(unit);
+	const minimum = minimumQuantity(unit, name);
 	const byWeight = isByWeight(unit);
 	const factor = byWeight ? 1000 : 1;
 	const [editing, setEditing] = useState(false);
-	const canRemove = allowRemove && quantity === step;
+	const canRemove = allowRemove && quantity <= minimum;
 	const locked = Boolean(disabled || busy);
 	const button =
 		'min-w-10 h-10 inline-flex justify-center items-center disabled:opacity-40 hover:bg-current/10 rounded-full';
@@ -42,10 +44,12 @@ export function QuantityPicker({
 		setEditing(false);
 		const number = input.value.trim();
 		const next = Number(number) / factor;
-		if (!/^\d+$/.test(number) || !validQuantity(next, unit)) {
+		if (!/^\d+$/.test(number) || !validQuantity(next, unit, name)) {
 			toast({
 				title: byWeight
-					? 'Indiquez un poids de 250 à 99 000 g, par pas de 250 g.'
+					? 'Indiquez un poids de ' +
+						minimum * 1000 +
+						' à 99 000 g, par pas de 250 g.'
 					: 'Indiquez une quantité entière de 1 à 99.',
 			});
 			return;
@@ -66,8 +70,8 @@ export function QuantityPicker({
 						? 'Retirer ' + name + ' du panier'
 						: 'Diminuer la quantité de ' + name
 				}
-				disabled={locked || (!canRemove && quantity <= step)}
-				onClick={() => onChange(quantity - step)}>
+				disabled={locked || (!canRemove && quantity <= minimum)}
+				onClick={() => onChange(canRemove ? 0 : quantity - step)}>
 				{canRemove ? (
 					<Trash2 size={16} aria-hidden />
 				) : (

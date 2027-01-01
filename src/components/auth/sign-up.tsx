@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { passwordMinimum, signUpSchema } from '@/types/user';
+import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { AccountPrivacyNotice } from './privacy-notice';
 import { accountRequest } from './account-request';
@@ -58,12 +59,22 @@ export default function SignUp({ fromCart = false }: { fromCart?: boolean }) {
 				onSubmit={submit}
 				hidden={!!requested}
 				className="space-y-4 pt-3">
-				<p className="text-sm leading-relaxed text-foreground/80">
-					Le lien envoyé par e-mail vous permettra de choisir un mot de
-					passe d’au moins {passwordMinimum} caractères.{' '}
-					{fromCart &&
-						'Ouvrez ce lien dans ce navigateur pour retrouver votre panier.'}
-				</p>
+				<ol className="list-decimal space-y-1 pl-5 text-sm leading-relaxed text-foreground/80">
+					<li>
+						Ouvrez le lien reçu par e-mail pour choisir votre mot de passe
+						({passwordMinimum} caractères minimum).
+						{fromCart &&
+							' Utilisez ce navigateur pour retrouver votre panier.'}
+					</li>
+					<li>
+						Pour réserver en ligne, indiquez cette adresse e-mail au
+						comptoir et demandez{' '}
+						<Link href="/faq#retrait" className="text-accent underline">
+							l’autorisation de la boutique
+						</Link>
+						.
+					</li>
+				</ol>
 				<div className="grid grid-cols-2 gap-3">
 					<div className="space-y-2">
 						<Label htmlFor="firstname">Prénom</Label>

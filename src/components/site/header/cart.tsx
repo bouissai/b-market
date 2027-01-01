@@ -1,6 +1,6 @@
 'use client';
 
-import { unitChanged } from '@/lib/quantities';
+import { isByWeight, needsQuantityReview } from '@/lib/quantities';
 import { ShoppingBag, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/sheet';
 import { CartClearConfirmDialog } from '@/components/site/landingPage/cart-clear-confirm-dialog';
 import { CartLines } from '@/components/site/checkout/cart-lines';
-import { EstimateNotice } from '@/components/site/estimate-notice';
+import { hasShopPrice, PRICE_DATE } from '@/lib/shop-prices';
 import { loginLink } from '@/lib/login-target';
 import { formatPrice } from '@/lib/reservation';
 import { BUSINESS_INFO, PHONE_LINK } from '@/lib/site-seo';
@@ -60,16 +60,16 @@ export function Cart({ className = '' }: { className?: string }) {
 					)}
 				</Button>
 			</SheetTrigger>
-			<SheetContent className="flex w-full flex-col overflow-y-auto px-5 sm:max-w-md">
-				<SheetHeader className="pr-8 text-left">
+			<SheetContent className="flex w-full flex-col gap-2 overflow-y-auto p-4 sm:max-w-md sm:gap-4 sm:p-5">
+				<SheetHeader className="space-y-1 pr-6 text-left">
 					<SheetTitle className="text-2xl">Votre panier</SheetTitle>
 					<SheetDescription>
 						{session?.user.canReserve ? (
 							'Retrait à Fontaine, sans obligation d’achat.'
 						) : session ? (
 							<>
-								Demandez l’accès à la réservation au comptoir. Une
-								question ? Appelez le{' '}
+								Pour réserver, donnez l’adresse e-mail de votre compte
+								au comptoir et demandez l’accès.{' '}
 								<a
 									className="whitespace-nowrap underline"
 									href={PHONE_LINK}>
@@ -79,11 +79,12 @@ export function Cart({ className = '' }: { className?: string }) {
 							</>
 						) : (
 							<>
-								La réservation en ligne nécessite l’accord de la
-								boutique.{' '}
+								Réservation sur autorisation au comptoir.{' '}
 								<SheetClose asChild>
-									<Link className="underline" href="/faq#retrait">
-										Comment obtenir l’accès ?
+									<Link
+										className="whitespace-nowrap text-accent underline"
+										href="/faq#retrait">
+										Comment l’obtenir ?
 									</Link>
 								</SheetClose>
 							</>
@@ -113,7 +114,7 @@ export function Cart({ className = '' }: { className?: string }) {
 					</div>
 				) : (
 					<>
-						<div className="min-h-28 flex-1 overflow-y-auto">
+						<div className="min-h-36 flex-1 overflow-y-auto">
 							<CartLines />
 							<Button
 								disabled={Boolean(loadingItems.size)}
@@ -130,13 +131,11 @@ export function Cart({ className = '' }: { className?: string }) {
 								onClose={() => setShowClearConfirm(false)}
 							/>
 						</div>
-						<div className="space-y-3 border-t pt-4">
+						<div className="space-y-2 border-t pt-2 sm:space-y-3 sm:pt-4">
 							<p
 								className="flex justify-between gap-3 font-semibold"
 								aria-live="polite">
-								{cartItems.some(i =>
-									unitChanged(i.unitAtAdd, i.article.unit),
-								) ? (
+								{cartItems.some(needsQuantityReview) ? (
 									<span>Quantité à vérifier</span>
 								) : (
 									<>
@@ -146,10 +145,14 @@ export function Cart({ className = '' }: { className?: string }) {
 								)}
 							</p>
 							<p className="text-sm text-muted-foreground">
-								<EstimateNotice items={cartItems} />{' '}
+								{cartItems.some(i => hasShopPrice(i.article)) &&
+									`* Prix TTC du ${PRICE_DATE}. `}
+								{cartItems.some(i => isByWeight(i.article.unit))
+									? 'Tarif du jour et pesée au retrait.'
+									: 'Tarif du jour au retrait.'}{' '}
 								<SheetClose asChild>
 									<Link href="/cgv" className="underline">
-										Conditions de réservation et de vente
+										Conditions de réservation
 									</Link>
 								</SheetClose>
 							</p>
@@ -173,7 +176,7 @@ export function Cart({ className = '' }: { className?: string }) {
 													: loginLink('/checkout')
 											}>
 											{!session
-												? 'Se connecter pour réserver'
+												? 'Me connecter à mon compte'
 												: session.user.canReserve
 													? 'Préparer ma réservation'
 													: 'Voir mon estimation'}

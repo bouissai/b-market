@@ -28,12 +28,24 @@ export default function FaqPage() {
 				<section id="retrait" className="scroll-mt-24">
 					<h2>Qui peut réserver en ligne ?</h2>
 					<p>
-						Tout le monde peut consulter le catalogue et estimer son
-						panier. La boutique active la réservation en ligne au cas par
-						cas pour les clients qu’elle connaît. Lors de votre passage au
-						comptoir, indiquez l’adresse e-mail de votre{' '}
-						<Link href="/auth">compte B Market</Link>. Pour une question,
-						appelez le <a href={PHONE_LINK}>{BUSINESS_INFO.phone}</a>.
+						Tout le monde peut estimer son panier. La boutique autorise la
+						réservation en ligne au cas par cas pour les clients qu’elle
+						connaît.
+					</p>
+					<ol className="my-3 list-decimal space-y-2 pl-5 text-muted-foreground">
+						<li>
+							Créez votre <Link href="/auth">compte B Market</Link> et
+							validez votre adresse via le lien reçu par e-mail.
+						</li>
+						<li>
+							Au comptoir, indiquez cette adresse à l’équipe. Elle
+							vérifie vos coordonnées et peut alors autoriser votre
+							compte à réserver.
+						</li>
+					</ol>
+					<p>
+						Une question ? Appelez le{' '}
+						<a href={PHONE_LINK}>{BUSINESS_INFO.phone}</a>.
 					</p>
 				</section>
 				<section>
@@ -42,9 +54,22 @@ export default function FaqPage() {
 						Une fois le service activé, connectez-vous, choisissez vos{' '}
 						<Link href="/products">produits</Link> et envoyez votre
 						demande depuis le panier. La boutique vérifie le stock et vous
-						confirme la préparation par e-mail. Attendez le message de
-						retrait avant de venir. Vous décidez de l’achat et réglez sur
-						place. Ce service ne prévoit pas de livraison.
+						confirme la préparation par e-mail. Dès réception de l’avis de
+						retrait, venez en boutique pendant les{' '}
+						<Link href="/contact#horaires">heures d’ouverture</Link>. Vous
+						décidez de l’achat et réglez sur place. Il n’y a pas de
+						livraison.
+					</p>
+				</section>
+				<section>
+					<h2>Comment réserver un poulet rôti ?</h2>
+					<p>
+						Le panier permet de réserver des volailles crues. Pour un
+						poulet rôti, consultez la{' '}
+						<Link href="/rotisserie">rôtisserie</Link>. Ce service est
+						séparé du panier. Réservez le jour même au comptoir ou par
+						téléphone. Si la boutique ouvre les réservations en ligne, les
+						clients autorisés peuvent choisir leur heure de retrait.
 					</p>
 				</section>
 				<section>
@@ -61,10 +86,11 @@ export default function FaqPage() {
 				<section>
 					<h2>Peut-on réserver moins d’un kilo ?</h2>
 					<p>
-						Oui, dès 250 g, puis par tranches de 250 g. Ce poids guide la
-						découpe et peut varier selon le morceau. Indiquez vos
-						préférences de découpe au moment de la demande. Les pièces et
-						les sachets se réservent à l’unité.
+						Pour les découpes, oui, dès 250 g et par tranches de 250 g.
+						Pour les volailles entières, choisissez le poids total
+						souhaité (1 kg minimum par pièce) et précisez le nombre de
+						volailles dans votre demande. Le poids réel est vérifié au
+						retrait. Les pièces et les sachets se réservent à l’unité.
 					</p>
 				</section>
 				<section>
@@ -90,12 +116,11 @@ export default function FaqPage() {
 				<section>
 					<h2>Où consulter les allergènes ?</h2>
 					<p>
-						Consultez la fiche du produit et vérifiez les informations
-						écrites sur le lot en boutique avant l’achat. L’absence de
-						mention en ligne ne garantit jamais l’absence d’allergènes.
-						Pour connaître la composition d’une préparation ou l’origine
-						d’une viande, appelez le{' '}
-						<a href={PHONE_LINK}>{BUSINESS_INFO.phone}</a>.
+						Avant de réserver une préparation, appelez le{' '}
+						<a href={PHONE_LINK}>{BUSINESS_INFO.phone}</a> pour connaître
+						sa composition. Vérifiez les informations écrites sur le lot
+						en boutique avant l’achat. L’absence de mention en ligne ne
+						garantit jamais l’absence d’allergènes.
 					</p>
 				</section>
 				<section>

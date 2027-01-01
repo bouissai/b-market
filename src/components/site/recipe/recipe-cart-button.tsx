@@ -16,8 +16,14 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from '@/components/ui/dialog';
+import { hasShopPrice } from '@/lib/shop-prices';
 import { loginLink } from '@/lib/login-target';
-import { displayQuantity, unitStep, linePrice } from '@/lib/quantities';
+import {
+	displayQuantity,
+	minimumQuantity,
+	unitStep,
+	linePrice,
+} from '@/lib/quantities';
 import {
 	remainingIngredients,
 	servingsLabel,
@@ -192,7 +198,10 @@ function SelectionDialog({ returnFocus }: { returnFocus: () => void }) {
 		chosen.map(p => ({ price: p.article.price, quantity: p.quantity })),
 	).total;
 	function change(index: number, n: number) {
-		setCounts(counts.map((v, i) => (i === index ? n : v)));
+		const { name, unit } = list[index].article;
+		const min = minimumQuantity(unit, name);
+		const next = n < min ? (counts[index] === 0 && n > 0 ? min : 0) : n;
+		setCounts(counts.map((v, i) => (i === index ? next : v)));
 		setError('');
 	}
 	async function submit() {
@@ -234,7 +243,8 @@ function SelectionDialog({ returnFocus }: { returnFocus: () => void }) {
 					Produits de la boucherie
 				</DialogTitle>
 				<DialogDescription className="mt-1 text-stone-300">
-					Ajustez les quantités avant l’ajout au panier.
+					Les quantités sont arrondies aux portions vendues. Ajustez-les
+					avant l’ajout.
 				</DialogDescription>
 			</div>
 			<div className="overflow-y-auto overscroll-contain px-4 sm:px-5 py-3 min-h-28">
@@ -256,7 +266,8 @@ function SelectionDialog({ returnFocus }: { returnFocus: () => void }) {
 							</div>
 							<p className="mt-1 mb-2 text-sm text-stone-300 break-words">
 								{formatPrice(a.price)}
-								<PriceMark article={a} /> / {a.unit} · Recette ·{' '}
+								<PriceMark article={a} /> / {a.unit}
+								{!hasShopPrice(a) && ' (indicatif)'} · Recette ·{' '}
 								{needs.join(' + ')}
 							</p>
 							<div className="flex items-center gap-3 flex-wrap">
@@ -338,13 +349,13 @@ function SelectionDialog({ returnFocus }: { returnFocus: () => void }) {
 							className="font-semibold text-sm text-emerald-300 flex items-center gap-2">
 							<Check size={18} aria-hidden />
 							Votre sélection a été ajoutée au panier.
+							{!session?.user.canReserve &&
+								' Réservation sur autorisation au comptoir.'}
 						</p>
 						<Link
 							href={session ? '/checkout' : loginLink('/checkout')}
 							className="shop-button w-full">
-							{session
-								? 'Voir mon panier'
-								: 'Se connecter pour réserver'}
+							{session ? 'Voir mon panier' : 'Me connecter à mon compte'}
 							<ArrowRight size={17} aria-hidden />
 						</Link>
 					</>
@@ -356,7 +367,7 @@ function SelectionDialog({ returnFocus }: { returnFocus: () => void }) {
 								<Link
 									className="underline underline-offset-4"
 									href="/faq#retrait">
-									Qui peut réserver ?
+									Activation au comptoir
 								</Link>
 							)}
 						</p>

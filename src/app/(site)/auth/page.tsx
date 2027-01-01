@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SignIn from '@/components/auth/sign-in';
 import SignUp from '@/components/auth/sign-up';
 import { loginTarget } from '@/lib/login-target';
+import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
@@ -18,12 +19,11 @@ export default function Auth() {
 	}, [session, router, target]);
 
 	return (
-		<div className="mx-auto max-w-lg px-5 py-8 sm:py-14">
-			<h1 className="mb-5 text-3xl font-semibold">Mon compte</h1>
+		<div className="mx-auto max-w-lg px-5 py-5 sm:py-14">
+			<h1 className="mb-3 text-3xl font-semibold sm:mb-5">Mon compte</h1>
 			{target === '/checkout' && (
-				<p className="mb-5 text-muted-foreground">
-					Votre panier est conservé. Connectez-vous pour le retrouver. La
-					réservation en ligne nécessite une activation par la boutique.
+				<p className="mb-3 text-muted-foreground sm:mb-5">
+					Votre panier est conservé.
 				</p>
 			)}
 			<Tabs defaultValue="sign-in">
@@ -42,6 +42,16 @@ export default function Auth() {
 					</TabsTrigger>
 				</TabsList>
 				<TabsContent value="sign-in">
+					{(target === '/checkout' || target === '/rotisserie') && (
+						<p className="pt-3 text-sm leading-relaxed text-foreground/80">
+							Réservation sur autorisation au comptoir.{' '}
+							<Link
+								href="/faq#retrait"
+								className="whitespace-nowrap text-accent underline">
+								Comment l’obtenir ?
+							</Link>
+						</p>
+					)}
 					<SignIn />
 				</TabsContent>
 				<TabsContent value="sign-up">

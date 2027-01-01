@@ -29,7 +29,7 @@ Tout le monde peut consulter le catalogue et estimer son panier. Les réservatio
 ## Préparer et remettre les articles
 
 1. Ouvrez [Commandes](https://bmarket.fr/admin/orders) avec le compte de la boutique. La file visible se met à jour toutes les 15 secondes et au retour dans l’onglet. Les nouvelles demandes apparaissent en tête. L’adresse contact@bmarket.fr reçoit également une alerte pour chaque demande du site.
-2. Dans **À confirmer**, ouvrez le bon. Vérifiez le stock, les quantités et la demande de découpe. En cas de doute, utilisez le numéro du client avant de préparer. Une vente au kilo commence à 250 g, puis augmente par tranches de 250 g. Les pièces et les sachets restent entiers.
+2. Dans **À confirmer**, ouvrez le bon. Vérifiez le stock, les quantités et la demande de découpe. En cas de doute, utilisez le numéro du client avant de préparer. Les découpes au kilo commencent à 250 g, puis augmentent par tranches de 250 g. Pour une volaille entière crue, vérifiez le nombre de pièces dans les consignes et le poids total demandé (minimum de saisie de 1 kg par pièce). Le poids réel est déterminé à la pesée. Les pièces et les sachets restent entiers.
 3. Sélectionnez **Confirmer** pour passer en préparation. Le client reçoit la confirmation par e-mail. **Imprimer le bon** permet de travailler sur papier. Les coches de préparation restent sur la page en cours et se réinitialisent en la quittant.
 4. Une fois la commande complète, sélectionnez **Prête à retirer**. Un e-mail prévient le client. Au comptoir, annoncez le tarif du jour, le poids net après découpe et le total TTC avant que le client décide de l’achat. Il peut refuser sans frais. Sélectionnez **Marquer retirée** après remise et règlement.
 

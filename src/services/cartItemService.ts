@@ -11,12 +11,12 @@ export async function addOrUpdateCartItem(
 		async tx => {
 			const article = await tx.article.findUnique({
 				where: { id: articleId, archivedAt: null },
-				select: { unit: true },
+				select: { unit: true, name: true },
 			});
 			if (
 				!article ||
 				unitChanged(shownUnit, article.unit) ||
-				!validQuantity(quantity, article.unit)
+				!validQuantity(quantity, article.unit, article.name)
 			)
 				return false;
 			const cart = await tx.cart.upsert({

@@ -1,3 +1,4 @@
+import { hasShopPrice } from '@/lib/shop-prices';
 import { displayQuantity, linePrice } from '@/lib/quantities';
 import { formatPrice } from '@/lib/reservation';
 import { BUSINESS_INFO } from '@/lib/site-seo';
@@ -23,6 +24,11 @@ export function Review({
 						<span className="min-w-0 break-words">
 							<strong>{displayQuantity(quantity, article.unit)}</strong>{' '}
 							· {article.name}
+							{!hasShopPrice(article) && (
+								<span className="block text-xs text-muted-foreground">
+									Prix indicatif
+								</span>
+							)}
 						</span>
 						<span className="tabular-nums whitespace-nowrap">
 							{formatPrice(linePrice(article.price!, quantity))}
@@ -32,7 +38,7 @@ export function Review({
 			</ul>
 			{note.trim() && (
 				<p className="whitespace-pre-line break-words text-sm">
-					<strong>Consigne de découpe</strong>
+					<strong>Consignes pour la boutique</strong>
 					<br />
 					{note.trim()}
 				</p>
@@ -41,7 +47,8 @@ export function Review({
 				<p>
 					<strong>Retrait au {BUSINESS_INFO.address}</strong>
 					<br />
-					Attendez l’avis de retrait envoyé à {email}.
+					Attendez l’avis de retrait envoyé à {email} avant de venir
+					pendant les heures d’ouverture.
 				</p>
 				<p className="text-muted-foreground">
 					Un article manque ? Un e-mail vous invite à garder le reste ou à

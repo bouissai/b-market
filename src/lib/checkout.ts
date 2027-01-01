@@ -1,5 +1,5 @@
 import type { CartItem } from '@/types/cart';
-import { unitChanged } from '@/lib/quantities';
+import { needsQuantityReview } from '@/lib/quantities';
 import { totals } from '@/lib/reservation';
 
 export type Promo = { code: string; discount: number };
@@ -7,9 +7,7 @@ export type Promo = { code: string; discount: number };
 // Le panier reste accessible dans l’en-tête du site pendant les trois étapes.
 // Relire la sélection si une quantité, un tarif, une unité ou le code promo a changé.
 export function checkoutSummary(cartItems: CartItem[], promo: Promo | null) {
-	const lines = cartItems.filter(
-		item => !unitChanged(item.unitAtAdd, item.article.unit),
-	);
+	const lines = cartItems.filter(item => !needsQuantityReview(item));
 	const review = lines.length !== cartItems.length;
 	return {
 		review,

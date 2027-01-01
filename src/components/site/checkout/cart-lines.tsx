@@ -2,6 +2,7 @@
 
 import { Trash2 } from 'lucide-react';
 import { ShopImage } from '@/components/site/shop-image';
+import { hasShopPrice } from '@/lib/shop-prices';
 import { PriceMark } from '@/components/site/price-mark';
 import { QuantityPicker } from '@/components/quantity-picker';
 import { imageUrl } from '@/lib/catalogue';
@@ -10,9 +11,9 @@ import { formatPrice } from '@/lib/reservation';
 import {
 	linePrice,
 	isByWeight,
-	isWholeBird,
+	needsQuantityReview,
+	minimumQuantity,
 	unitChanged,
-	unitStep,
 	displayQuantity,
 } from '@/lib/quantities';
 import { useCartStore } from '@/store/useCartStore';
@@ -24,17 +25,21 @@ export function CartLines({ disabled = false }: { disabled?: boolean }) {
 		<ul className="divide-y">
 			{cartItems.map(({ article, quantity, unitAtAdd }) => {
 				const busy = loadingItems.has(article.id!);
-				if (unitAtAdd && unitChanged(unitAtAdd, article.unit)) {
-					const minimum = isWholeBird(article.name, article.unit)
-						? 1
-						: unitStep(article.unit);
+				const indicative = !hasShopPrice(article);
+				if (needsQuantityReview({ article, quantity, unitAtAdd })) {
+					const minimum = minimumQuantity(article.unit, article.name);
 					return (
 						<li key={article.id} className="space-y-3 py-5">
 							<p className="font-bold">{article.name}</p>
 							<p className="text-sm text-accent" role="alert">
-								L’unité de vente a changé. Votre ancienne sélection de{' '}
-								{displayQuantity(quantity, unitAtAdd)} est en attente.
-								Le nouveau prix est de {formatPrice(article.price!)}
+								{unitChanged(unitAtAdd, article.unit)
+									? 'L’unité de vente a changé.'
+									: 'Prévoyez au moins 1 kg par volaille entière.'}{' '}
+								Votre sélection de{' '}
+								{displayQuantity(quantity, unitAtAdd ?? article.unit)}{' '}
+								est en attente.{' '}
+								{indicative ? 'Prix indicatif' : 'Prix TTC'} ·{' '}
+								{formatPrice(article.price!)}
 								<PriceMark article={article} /> / {article.unit}.
 							</p>
 							<div className="flex flex-wrap gap-2">
@@ -76,6 +81,9 @@ export function CartLines({ disabled = false }: { disabled?: boolean }) {
 						<div className="min-w-0">
 							<p className="break-words font-medium">{article.name}</p>
 							<p className="mt-1 text-sm text-muted-foreground">
+								{indicative && (
+									<span className="block">Prix indicatif</span>
+								)}
 								{formatPrice(article.price!)}
 								<PriceMark article={article} /> /{' '}
 								{isByWeight(article.unit) ? 'kg' : article.unit}

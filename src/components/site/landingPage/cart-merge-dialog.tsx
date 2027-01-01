@@ -8,7 +8,13 @@ import {
 	AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { type CartMergeOption, useCartStore } from '@/store/useCartStore';
-import { displayQuantity, validQuantity, unitChanged } from '@/lib/quantities';
+import {
+	displayQuantity,
+	validQuantity,
+	unitChanged,
+	minimumQuantity,
+	needsQuantityReview,
+} from '@/lib/quantities';
 import { formatPrice, totals } from '@/lib/reservation';
 import type { CartItem } from '@/types/cart';
 
@@ -49,6 +55,16 @@ export function CartMergeDialog() {
 		{ id: 'db', label: 'Garder celui de mon compte', items: remoteCart },
 	] as const;
 	const selection = options.find(o => o.id === choice)!.items;
+	// Un ancien panier peut contenir moins de 1 kg de volaille entière.
+	const adjusted = selection.map(item => {
+		const min = minimumQuantity(item.article.unit, item.article.name);
+		return item.quantity < min &&
+			!unitChanged(item.unitAtAdd, item.article.unit)
+			? { ...item, quantity: min }
+			: item;
+	});
+	const correction =
+		choice !== 'db' && adjusted.some((item, i) => item !== selection[i]);
 	const invalid =
 		selection.length > 100 ||
 		selection.some(
@@ -59,7 +75,7 @@ export function CartMergeDialog() {
 		if (invalid || busy || incompatible) return;
 		setBusy(true);
 		try {
-			await handleMergeOption(choice, merged);
+			await handleMergeOption(choice, adjusted);
 		} finally {
 			setBusy(false);
 		}
@@ -70,46 +86,52 @@ export function CartMergeDialog() {
 				<AlertDialogHeader>
 					<AlertDialogTitle>Quel panier garder ?</AlertDialogTitle>
 					<AlertDialogDescription>
-						Votre compte contient déjà des produits. Réunir les deux
-						paniers additionne les quantités d’un même article. Les
-						montants TTC sont indicatifs.
+						{remoteCart.length
+							? 'Réunir les deux paniers additionne les quantités d’un même article. Les montants TTC sont indicatifs.'
+							: 'Vérifiez votre ancien panier avant de le transférer à votre compte.'}
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<fieldset className="grid gap-2 text-sm">
 					<legend className="sr-only">Choix du panier</legend>
-					{options.map(o => (
-						<label
-							key={o.id}
-							className={
-								'flex items-center gap-3 justify-between p-3 border rounded-md cursor-pointer ' +
-								(choice === o.id ? 'border-accent' : '')
-							}>
-							<input
-								type="radio"
-								name="basket"
-								className="accent-accent size-4"
-								checked={choice === o.id}
-								onChange={() => setChoice(o.id)}
-								disabled={busy}
-							/>
-							<span className="flex-1">{o.label}</span>
-							<strong>
-								{(conflict && o.id === 'merge') ||
-								o.items.some(i =>
-									unitChanged(i.unitAtAdd, i.article.unit),
-								)
-									? 'À vérifier'
-									: formatPrice(
-											totals(
-												o.items.map(i => ({
-													price: i.article.price!,
-													quantity: i.quantity,
-												})),
-											).total,
-										)}
-							</strong>
-						</label>
-					))}
+					{options
+						.filter(o => remoteCart.length || o.id !== 'local')
+						.map(o => (
+							<label
+								key={o.id}
+								className={
+									'flex items-center gap-3 justify-between p-3 border rounded-md cursor-pointer ' +
+									(choice === o.id ? 'border-accent' : '')
+								}>
+								<input
+									type="radio"
+									name="basket"
+									className="accent-accent size-4"
+									checked={choice === o.id}
+									onChange={() => setChoice(o.id)}
+									disabled={busy}
+								/>
+								<span className="flex-1">
+									{remoteCart.length
+										? o.label
+										: o.id === 'db'
+											? 'Repartir avec un panier vide'
+											: 'Transférer le panier de cet appareil'}
+								</span>
+								<strong>
+									{(conflict && o.id === 'merge') ||
+									o.items.some(needsQuantityReview)
+										? 'À vérifier'
+										: formatPrice(
+												totals(
+													o.items.map(i => ({
+														price: i.article.price!,
+														quantity: i.quantity,
+													})),
+												).total,
+											)}
+								</strong>
+							</label>
+						))}
 				</fieldset>
 				<ul
 					aria-live="polite"
@@ -129,6 +151,13 @@ export function CartMergeDialog() {
 							</li>
 						))}
 				</ul>
+				{correction && !incompatible && (
+					<p role="status">
+						Pour les volailles entières de moins de 1 kg, valider ce
+						panier portera le poids à 1 kg. Vous pourrez le modifier ou
+						retirer la ligne.
+					</p>
+				)}
 				{incompatible && (
 					<p role="alert">
 						Le même article apparaît avec deux unités différentes. Gardez

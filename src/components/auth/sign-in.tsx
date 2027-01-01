@@ -231,8 +231,8 @@ export default function SignIn() {
 			aria-busy={busy}>
 			{reset && (
 				<p className="text-sm leading-relaxed text-foreground/80">
-					Recevez un lien pour activer votre compte ou choisir un nouveau
-					mot de passe.
+					Recevez un lien pour activer votre compte ou changer votre mot de
+					passe. L’autorisation de réserver se demande au comptoir.
 				</p>
 			)}
 			<div className={challenge ? 'hidden' : 'space-y-2'}>

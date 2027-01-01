@@ -30,7 +30,7 @@ export function Price({ article }: { article: ArticleGetDto }) {
 			</p>
 			{isWholeBird(article.name, article.unit) ? (
 				<p className="text-muted-foreground text-sm">
-					Volaille entière · Poids à préciser
+					Poids total · 1 kg minimum par volaille
 				</p>
 			) : (
 				isByWeight(article.unit) && (
