@@ -56,6 +56,18 @@ export const mailEvents = {
 	NEW: { status: 'PENDING', label: 'Alerte boutique' },
 	RECEIVED: { status: 'PENDING', label: 'Réception de la demande' },
 	SHORTAGE: { status: 'AWAITING_CUSTOMER', label: 'Choix demandé au client' },
+	PROPOSAL: {
+		status: 'AWAITING_CUSTOMER',
+		label: 'Remplacement proposé au client',
+	},
+	REPLACED: {
+		status: 'PENDING',
+		label: 'Remplacement accepté · alerte boutique',
+	},
+	REMOVED: {
+		status: 'PENDING',
+		label: 'Article retiré · alerte boutique',
+	},
 	ACCEPTED: {
 		status: 'PENDING',
 		label: 'Accord du client transmis à la boutique',

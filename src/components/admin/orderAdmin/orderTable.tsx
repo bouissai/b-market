@@ -22,6 +22,7 @@ export function OrderTable({
 				const href = '/admin/orders/' + order.id;
 				const phone = phoneHref(order.customerPhone);
 				const unavailable = order.unavailableItems ?? [];
+				const replacement = order.latestReplacementStatus;
 				const waiting = order.status === 'AWAITING_CUSTOMER';
 				const actionable = !compact && !!steps[order.status];
 				const items = order.items.map(
@@ -51,11 +52,23 @@ export function OrderTable({
 									</time>
 								)}
 							</div>
-							{order.status === 'PENDING' && unavailable.length > 0 && (
-								<p className="text-sm font-bold text-emerald-800">
-									Sélection acceptée par le client
+							{waiting && replacement === 'PROPOSED' && (
+								<p className="text-sm font-bold text-violet-900">
+									Remplacement proposé
 								</p>
 							)}
+							{order.status === 'PENDING' &&
+								(unavailable.length > 0 ||
+									replacement === 'REPLACED') && (
+									<p className="text-sm font-bold text-emerald-800">
+										{replacement === 'REMOVED'
+											? 'Article retiré · reste accepté'
+											: replacement === 'REPLACED' &&
+												  !unavailable.length
+												? 'Remplacement accepté'
+												: 'Sélection acceptée par le client'}
+									</p>
+								)}
 							<Link
 								className="text-base font-bold break-words hover:underline"
 								href={href}>
@@ -95,7 +108,7 @@ export function OrderTable({
 									</p>
 								)}
 								<p className="break-words leading-6">
-									{waiting && <strong>Proposition · </strong>}
+									{waiting && <strong>Articles du bon · </strong>}
 									{items.slice(0, 3).join(' · ')}
 								</p>
 								{items.length > 3 && (
@@ -105,7 +118,10 @@ export function OrderTable({
 								)}
 								{order.customerNote && (
 									<p className="px-3 py-2 bg-amber-50 rounded break-words text-amber-950">
-										<strong>Découpe · </strong>
+										<strong>
+											{replacement ? 'Découpe initiale' : 'Découpe'}{' '}
+											·{' '}
+										</strong>
 										{order.customerNote}
 									</p>
 								)}
@@ -119,7 +135,7 @@ export function OrderTable({
 						)}
 						<div className="flex xl:block justify-between gap-2 items-center">
 							<span className="font-bold tabular-nums whitespace-nowrap">
-								{items.length > 0 && (
+								{items.length > 0 && order.status !== 'CANCELLED' && (
 									<>
 										{formatPrice(order.total)}{' '}
 										<span className="text-xs font-normal text-stone-600">

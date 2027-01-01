@@ -8,14 +8,22 @@ import {
 import { prisma } from '@/lib/prisma';
 import {
 	birdInstructions,
+	replacementName,
 	sameCart,
 	totals,
 	validPromo,
 	type Reservation,
 	type AdminOrder,
 	type OrderChanges,
+	type ReplacementDecision,
 } from '@/lib/reservation';
-import type { OrderDetailsDTO, orderDTO, OrderStatusKey } from '@/types/order';
+import type {
+	OrderDetailsDTO,
+	orderDTO,
+	OrderStatusKey,
+	ReplacementRequest,
+	ReplacementDTO,
+} from '@/types/order';
 
 export class OrderError extends Error {
 	constructor(
@@ -27,6 +35,7 @@ export class OrderError extends Error {
 }
 
 const details = {
+	replacements: { orderBy: { createdAt: 'desc' } },
 	items: {
 		include: { article: { select: { name: true, image: true, unit: true } } },
 	},
@@ -52,6 +61,36 @@ export function orderLines(rows: OrderWithItems['items']) {
 	return { items, unavailableItems };
 }
 
+function toReplacement(
+	row: OrderWithItems['replacements'][number],
+): ReplacementDTO {
+	return {
+		id: row.id,
+		itemId: row.itemId,
+		original: {
+			articleId: row.originalArticleId,
+			name: row.originalName,
+			unit: row.originalUnit,
+			quantity: row.originalQuantity,
+			price: row.originalPrice,
+		},
+		replacement: {
+			articleId: row.articleId,
+			name: row.name,
+			unit: row.unit,
+			quantity: row.quantity,
+			price: row.price,
+		},
+		message: row.message,
+		totalBefore: row.totalBefore,
+		totalWith: row.totalWith,
+		totalWithout: row.totalWithout,
+		status: row.status,
+		createdAt: row.createdAt.toISOString(),
+		answeredAt: row.answeredAt?.toISOString() ?? null,
+	};
+}
+
 function toDetails(order: OrderWithItems): OrderDetailsDTO {
 	const lines = orderLines(order.items);
 	return {
@@ -69,6 +108,7 @@ function toDetails(order: OrderWithItems): OrderDetailsDTO {
 		promoDiscount: order.promoDiscountAtOrder,
 		online: order.online,
 		nbArticles: lines.items.length,
+		replacements: order.replacements.map(toReplacement),
 		...lines,
 	};
 }
@@ -325,6 +365,204 @@ function nextVersion(previous: Date, expected: string) {
 	return new Date(Math.max(Date.now(), previous.getTime() + 1));
 }
 
+// Le bon conserve ses lignes et son total tant que le client n’a rien décidé.
+export async function proposeReplacement(
+	id: number,
+	{ expectedVersion, proposal }: ReplacementRequest,
+) {
+	return prisma.$transaction(
+		async tx => {
+			const order = await tx.order.findUnique({
+				where: { id },
+				include: details,
+			});
+			if (!order) throw new OrderError('Commande introuvable.', 404);
+			const updatedAt = nextVersion(order.updatedAt, expectedVersion);
+			if (!order.online || !['PENDING', 'PREPARING'].includes(order.status))
+				throw new OrderError(
+					'Le remplacement concerne les réservations en ligne en attente ou en préparation.',
+				);
+			const item = order.items.find(
+				i => i.id === proposal.itemId && !i.unavailable,
+			);
+			if (!item) throw new OrderError('Ligne indisponible sur ce bon.');
+			if (
+				order.items.some(
+					i => i.id !== item.id && i.articleId === proposal.articleId,
+				)
+			)
+				throw new OrderError('Cet article figure déjà sur ce bon.');
+			const article = await tx.article.findUnique({
+				where: { id: proposal.articleId, archivedAt: null },
+				select: { name: true, unit: true },
+			});
+			if (!article || unitChanged(proposal.unit, article.unit))
+				throw new OrderError(
+					'Le catalogue a changé. Vérifiez l’article et son unité.',
+				);
+			if (!validQuantity(proposal.quantity, article.unit, article.name))
+				throw new OrderError('Quantité invalide pour cet article.');
+			const proposedName = replacementName(proposal, article);
+			if (!proposedName)
+				throw new OrderError(
+					'Vérifiez le nombre de volailles entières et le poids proposé.',
+				);
+			const originalName = item.nameAtOrder ?? item.article.name;
+			const originalUnit = item.unitAtOrder ?? item.article.unit;
+			if (
+				item.articleId === proposal.articleId &&
+				originalName === proposedName &&
+				!unitChanged(originalUnit, article.unit) &&
+				item.price === proposal.price &&
+				item.quantity === proposal.quantity
+			)
+				throw new OrderError(
+					'Précisez le nouveau morceau ou modifiez la proposition.',
+				);
+			const rest = order.items.filter(
+				i => !i.unavailable && i.id !== item.id,
+			);
+			const discount = order.promoDiscountAtOrder ?? 0;
+			const snapshot = {
+				itemId: item.id,
+				articleId: proposal.articleId,
+				name: proposedName,
+				price: proposal.price,
+				quantity: proposal.quantity,
+				message: proposal.message,
+				unit: article.unit,
+				createdAt: updatedAt,
+				originalArticleId: item.articleId,
+				originalName,
+				originalUnit,
+				originalQuantity: item.quantity,
+				originalPrice: item.price,
+				totalBefore: order.total,
+				totalWith: totals([...rest, proposal], discount).total,
+				totalWithout: totals(rest, discount).total,
+			};
+			await supersedePendingMail(tx, id);
+			return toDetails(
+				await tx.order.update({
+					where: { id },
+					data: {
+						updatedAt,
+						status: 'AWAITING_CUSTOMER',
+						replacements: { create: snapshot },
+						notifications: enqueue(id, 'PROPOSAL'),
+					},
+					include: details,
+				}),
+			);
+		},
+		{ isolationLevel: 'Serializable' },
+	);
+}
+
+export async function answerReplacement(
+	id: number,
+	userId: string,
+	{ expectedVersion, replacementId, decision }: ReplacementDecision,
+) {
+	return prisma.$transaction(
+		async tx => {
+			const order = await tx.order.findUnique({
+				where: { id, userId },
+				include: details,
+			});
+			if (!order) throw new OrderError('Réservation introuvable.', 404);
+			const updatedAt = nextVersion(order.updatedAt, expectedVersion);
+			const offer = order.replacements.find(
+				p => p.id === replacementId && p.status === 'PROPOSED',
+			);
+			if (order.status !== 'AWAITING_CUSTOMER' || !offer)
+				throw new OrderError('Cette proposition n’attend plus de réponse.');
+			const active = order.items.filter(i => !i.unavailable);
+			if (
+				!active.some(
+					i =>
+						i.id === offer.itemId &&
+						i.articleId === offer.originalArticleId,
+				)
+			)
+				throw new OrderError('La ligne de votre réservation a changé.');
+			const status = (
+				{
+					replace: 'REPLACED',
+					remove: 'REMOVED',
+					cancel: 'CANCELLED',
+				} as const
+			)[decision];
+			// Appliquer exactement le prix et la quantité affichés, même si le tarif catalogue a évolué.
+			let total = order.total;
+			if (status === 'REPLACED') {
+				const article = await tx.article.findUnique({
+					where: { id: offer.articleId, archivedAt: null },
+					select: { unit: true },
+				});
+				if (!article || unitChanged(offer.unit, article.unit))
+					throw new OrderError(
+						'Ce remplacement n’est plus disponible. Contactez la boutique.',
+					);
+				await tx.orderItem.update({
+					where: { id: offer.itemId, orderId: id, unavailable: false },
+					data: {
+						articleId: offer.articleId,
+						nameAtOrder: offer.name,
+						unitAtOrder: offer.unit,
+						price: offer.price,
+						quantity: offer.quantity,
+					},
+				});
+				total = offer.totalWith;
+			} else if (status === 'REMOVED') {
+				if (active.length < 2)
+					throw new OrderError(
+						'Aucun autre article à conserver. Vous pouvez annuler la réservation.',
+					);
+				await tx.orderItem.update({
+					where: { id: offer.itemId, orderId: id, unavailable: false },
+					data: { unavailable: true },
+				});
+				total = offer.totalWithout;
+			}
+			await supersedePendingMail(tx, id);
+			const cancelled = status === 'CANCELLED';
+			return toDetails(
+				await tx.order.update({
+					where: { id, userId },
+					data: {
+						updatedAt,
+						total,
+						status: cancelled ? 'CANCELLED' : 'PENDING',
+						replacements: {
+							update: {
+								where: { id: offer.id, status: 'PROPOSED' },
+								data: { status, answeredAt: updatedAt },
+							},
+						},
+						notifications: cancelled
+							? enqueue(id, 'DECLINED', 'CANCELLED')
+							: enqueue(id, status),
+					},
+					include: details,
+				}),
+			);
+		},
+		{ isolationLevel: 'Serializable' },
+	);
+}
+
+async function supersedePendingMail(
+	tx: Prisma.TransactionClient,
+	orderId: number,
+) {
+	await tx.orderNotification.updateMany({
+		where: { orderId, sentAt: null },
+		data: { superseded: true },
+	});
+}
+
 export async function reportShortage(
 	id: number,
 	expected: string,
@@ -357,10 +595,7 @@ export async function reportShortage(
 			const partial = remaining.length > 0;
 			const { total } = totals(remaining, order.promoDiscountAtOrder ?? 0);
 			// Un retour à PENDING ne doit pas réactiver les anciens e-mails en échec.
-			await tx.orderNotification.updateMany({
-				where: { orderId: id, sentAt: null },
-				data: { superseded: true },
-			});
+			await supersedePendingMail(tx, id);
 			const saved = await tx.order.update({
 				where: { id },
 				data: {
@@ -387,13 +622,22 @@ export async function answerShortage(
 		async tx => {
 			const order = await tx.order.findUnique({
 				where: { id, userId },
-				select: { status: true, updatedAt: true },
+				select: {
+					status: true,
+					updatedAt: true,
+					replacements: {
+						where: { status: 'PROPOSED' },
+						select: { id: true },
+						take: 1,
+					},
+				},
 			});
 			if (!order) throw new OrderError('Réservation introuvable.', 404);
 			const updatedAt = nextVersion(order.updatedAt, expected);
-			if (order.status !== 'AWAITING_CUSTOMER')
+			if (order.status !== 'AWAITING_CUSTOMER' || order.replacements.length)
 				throw new OrderError('Cette réservation n’attend plus de réponse.');
 			const accepted = decision === 'accept';
+			await supersedePendingMail(tx, id);
 			const saved = await tx.order.update({
 				where: { id, userId },
 				data: {
@@ -509,6 +753,16 @@ export async function updateOrder(id: number, changes: OrderChanges) {
 					updatedAt,
 					status: changes.status,
 					note: changes.note,
+					replacements:
+						order.status === 'AWAITING_CUSTOMER' &&
+						changes.status === 'CANCELLED'
+							? {
+									updateMany: {
+										where: { status: 'PROPOSED' },
+										data: { status: 'CANCELLED' },
+									},
+								}
+							: undefined,
 					total,
 					notifications: kind ? enqueue(id, kind) : undefined,
 				},
@@ -533,7 +787,10 @@ export async function cancelReservation(
 				status: 'PENDING',
 				...(expectedVersion
 					? { updatedAt: new Date(expectedVersion) }
-					: { items: { none: { unavailable: true } } }),
+					: {
+							items: { none: { unavailable: true } },
+							replacements: { none: {} },
+						}),
 			},
 			data: { status: 'CANCELLED' },
 		});
@@ -541,8 +798,23 @@ export async function cancelReservation(
 			throw new OrderError(
 				'Cette réservation ne peut plus être annulée en ligne. Contactez la boutique.',
 			);
-		await tx.orderNotification.create({
-			data: { orderId: id, kind: 'CANCELLED' },
+		// La boutique doit également être avertie si le client se rétracte
+		// après avoir accepté une proposition ou conservé le reste du bon.
+		const afterShortage = await tx.order.count({
+			where: {
+				id,
+				OR: [
+					{ replacements: { some: {} } },
+					{ items: { some: { unavailable: true } } },
+				],
+			},
+		});
+		await supersedePendingMail(tx, id);
+		await tx.orderNotification.createMany({
+			data: [
+				{ orderId: id, kind: 'CANCELLED' },
+				...(afterShortage ? [{ orderId: id, kind: 'DECLINED' }] : []),
+			],
 		});
 	});
 }

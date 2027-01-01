@@ -2,6 +2,7 @@ import { articleEdit, articleKey } from '@/lib/article-admin';
 import { unitChanged } from '@/lib/quantities';
 import { requireAdmin } from '@/lib/auth-guards';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 
 import { ArticleGetDto } from '@/types/article';
@@ -43,6 +44,35 @@ export async function GET(
 			{ status: 500 },
 		);
 	}
+}
+
+// Une proposition utilise le produit avant que celui-ci figure sur le bon.
+// Le contrôle et l’écriture doivent être atomiques avec l’envoi de la proposition.
+async function guardReplacement<T>(
+	articleId: string,
+	write: (tx: Prisma.TransactionClient) => Promise<T>,
+) {
+	return prisma.$transaction(
+		async tx => {
+			const pending = await tx.orderReplacement.findFirst({
+				where: { articleId, status: 'PROPOSED' },
+				select: { id: true },
+			});
+			if (pending) return null;
+			return write(tx);
+		},
+		{ isolationLevel: 'Serializable' },
+	);
+}
+
+function pendingReplacement() {
+	return NextResponse.json(
+		{
+			message:
+				'Un client doit encore répondre à une proposition de remplacement pour cet article. Attendez sa réponse avant de changer l’unité ou de supprimer la fiche.',
+		},
+		{ status: 409 },
+	);
 }
 
 // Mettre à jour un article par ID
@@ -102,9 +132,9 @@ export async function PATCH(
 				},
 				{ status: 409 },
 			);
+		const changingUnit = unit && unitChanged(existingArticle.unit, unit);
 		if (
-			unit &&
-			unitChanged(existingArticle.unit, unit) &&
+			changingUnit &&
 			(existingArticle._count.recipeIngredients ||
 				existingArticle._count.cartItems)
 		)
@@ -142,7 +172,7 @@ export async function PATCH(
 					{ status: 409 },
 				);
 		}
-		const updatedArticle = await prisma.article.update({
+		const update = {
 			where: { id, updatedAt: existingArticle.updatedAt },
 			data: {
 				name,
@@ -157,7 +187,11 @@ export async function PATCH(
 					select: { name: true },
 				},
 			},
-		});
+		} satisfies Prisma.ArticleUpdateArgs;
+		const updatedArticle = changingUnit
+			? await guardReplacement(id, tx => tx.article.update(update))
+			: await prisma.article.update(update);
+		if (!updatedArticle) return pendingReplacement();
 
 		const articleGetDto: ArticleGetDto = {
 			id: updatedArticle.id,
@@ -174,7 +208,11 @@ export async function PATCH(
 		return NextResponse.json(articleGetDto, { status: 200 });
 	} catch (error) {
 		if (error instanceof PrismaClientKnownRequestError) {
-			if (error.code === 'P2025' || error.code === 'P2002')
+			if (
+				error.code === 'P2025' ||
+				error.code === 'P2002' ||
+				error.code === 'P2034'
+			)
 				return NextResponse.json(
 					{
 						message:
@@ -259,9 +297,10 @@ export async function DELETE(
 		}
 
 		// Suppression de l'article
-		await prisma.article.delete({
-			where: { id },
-		});
+		const deleted = await guardReplacement(id, tx =>
+			tx.article.delete({ where: { id } }),
+		);
+		if (!deleted) return pendingReplacement();
 
 		return NextResponse.json(
 			{ message: 'Article supprimé avec succès' },
@@ -277,6 +316,17 @@ export async function DELETE(
 				{ status: 404 },
 			);
 		}
+		if (
+			error instanceof PrismaClientKnownRequestError &&
+			error.code === 'P2034'
+		)
+			return NextResponse.json(
+				{
+					message:
+						'Le catalogue a changé. Actualisez les produits avant de réessayer.',
+				},
+				{ status: 409 },
+			);
 		console.error('[DELETE /api/article/[id]] Erreur interne.');
 		if (error instanceof PrismaClientKnownRequestError) {
 			return NextResponse.json(

@@ -1,4 +1,10 @@
-import { isWholeBird, lineCents, minimumQuantity } from '@/lib/quantities';
+import { articlePrice } from './article-admin';
+import {
+	isWholeBird,
+	lineCents,
+	minimumQuantity,
+	displayQuantity,
+} from '@/lib/quantities';
 import { z } from 'zod';
 import { OrderStatus, type OrderStatusKey } from '@/types/order';
 
@@ -103,6 +109,47 @@ export const shortageInput = z
 			.refine(ids => new Set(ids).size === ids.length),
 	})
 	.strict();
+export const proposalInput = z
+	.object({
+		expectedVersion: z.iso.datetime(),
+		proposal: z
+			.object({
+				itemId: identifier,
+				articleId: identifier,
+				unit: z.string().trim().min(1).max(64),
+				name: z.string().trim().min(1).max(120),
+				quantity,
+				price: articlePrice,
+				birdCount: z.number().int().min(1).max(99).optional(),
+				message: z.string().trim().max(500),
+			})
+			.strict(),
+	})
+	.strict();
+// Le libellé validé accompagne le prix au kilo sur le bon, le compte et les e-mails.
+export function replacementName(
+	{ name, quantity, birdCount }: z.infer<typeof proposalInput>['proposal'],
+	article: { name: string; unit: string },
+) {
+	if (!isWholeBird(article.name, article.unit))
+		return birdCount === undefined ? name : null;
+	if (
+		!birdCount ||
+		birdCount * minimumQuantity(article.unit, article.name) > quantity
+	)
+		return null;
+	return name + ' · ' + displayQuantity(birdCount, 'pièce');
+}
+
+export const replacementDecisionInput = z
+	.object({
+		expectedVersion: z.iso.datetime(),
+		replacementId: identifier,
+		decision: z.enum(['replace', 'remove', 'cancel']),
+	})
+	.strict();
+export type ReplacementDecision = z.infer<typeof replacementDecisionInput>;
+
 export const decisionInput = z
 	.object({
 		expectedVersion: z.iso.datetime(),

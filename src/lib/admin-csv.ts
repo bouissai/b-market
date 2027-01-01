@@ -1,4 +1,6 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { unitChanged } from '@/lib/quantities';
 import { parseCsv, toCsv } from '@/lib/csv';
 import {
 	recipePostSchema,
@@ -300,24 +302,69 @@ export async function importArticlesCsv(
 		});
 	});
 
-	if (mode === 'commit' && errors.length === 0) {
-		await prisma.$transaction(
-			operations.map(operation =>
-				operation.action === 'update' && operation.id
-					? prisma.article.update({
-							where: { id: operation.id },
-							data: operation.data,
-						})
-					: prisma.article.create({ data: operation.data }),
+	async function checkAndApply(db: Prisma.TransactionClient) {
+		const units = new Map(
+			operations.flatMap(op =>
+				op.action === 'update' && op.id
+					? [[op.id, op.data.unit] as const]
+					: [],
 			),
 		);
+		if (units.size) {
+			const pending = await db.orderReplacement.findMany({
+				where: { articleId: { in: [...units.keys()] }, status: 'PROPOSED' },
+				select: { articleId: true, unit: true },
+			});
+			const blocked = new Set(
+				pending
+					.filter(p => unitChanged(p.unit, units.get(p.articleId)))
+					.map(p => p.articleId),
+			);
+			for (const row of rows) {
+				if (row.action !== 'update' || !blocked.has(row.id)) continue;
+				row.action = 'skip';
+				errors.push({
+					row: row.row,
+					message:
+						'Un remplacement attend une réponse. Conservez l’unité de cet article.',
+				});
+			}
+		}
+
+		if (mode !== 'commit' || errors.length) return;
+		for (const operation of operations) {
+			if (operation.action === 'update' && operation.id)
+				await db.article.update({
+					where: { id: operation.id },
+					data: operation.data,
+				});
+			else await db.article.create({ data: operation.data });
+		}
 	}
 
+	if (mode === 'commit' && !errors.length) {
+		try {
+			await prisma.$transaction(checkAndApply, {
+				isolationLevel: 'Serializable',
+				timeout: 30000,
+			});
+		} catch (error) {
+			if (
+				!(error instanceof Prisma.PrismaClientKnownRequestError) ||
+				error.code !== 'P2034'
+			)
+				throw error;
+			errors.push({
+				row: 0,
+				message:
+					'Le catalogue a changé. Vérifiez à nouveau le fichier avant de relancer l’import.',
+			});
+		}
+	} else await checkAndApply(prisma);
+
 	return {
-		created: operations.filter(operation => operation.action === 'create')
-			.length,
-		updated: operations.filter(operation => operation.action === 'update')
-			.length,
+		created: rows.filter(row => row.action === 'create').length,
+		updated: rows.filter(row => row.action === 'update').length,
 		skipped: rows.filter(row => row.action === 'skip').length,
 		errors,
 		rows,

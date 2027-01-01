@@ -1,4 +1,5 @@
 export interface OrderDetailsDTO {
+	replacements?: ReplacementDTO[];
 	id: number;
 	userId: string;
 	customerName: string;
@@ -55,3 +56,39 @@ export const OrderStatus = {
 	CANCELLED: { status: 'Annulée', color: 'destructive', order: 6 },
 };
 export type OrderStatusKey = keyof typeof OrderStatus;
+
+export interface ReplacementLine {
+	articleId: string;
+	name: string;
+	unit: string;
+	quantity: number;
+	price: number;
+}
+
+export interface ReplacementDTO {
+	id: string;
+	itemId: string;
+	original: ReplacementLine;
+	replacement: ReplacementLine;
+	message: string;
+	totalBefore: number;
+	totalWith: number;
+	totalWithout: number;
+	status: 'PROPOSED' | 'REPLACED' | 'REMOVED' | 'CANCELLED';
+	createdAt: string;
+	answeredAt: string | null;
+}
+
+export interface ReplacementRequest {
+	expectedVersion: string;
+	proposal: {
+		itemId: string;
+		articleId: string;
+		unit: string;
+		name: string;
+		quantity: number;
+		price: number;
+		birdCount?: number;
+		message: string;
+	};
+}

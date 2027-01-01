@@ -162,6 +162,7 @@ model Order {
   online        Boolean             @default(false)
   promoDiscountAtOrder Float?
   notifications OrderNotification[]
+  replacements OrderReplacement[]
   status        String              @default("PENDING") // "pending", "completed", etc.
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
@@ -384,4 +385,38 @@ model AdminEnrollment {
   expiresAt      DateTime @prisma.Timestamptz(3)
 
   @@index([expiresAt])
+}
+
+// Les deux sélections et leurs estimations restent lisibles après une modification du catalogue.
+enum ReplacementStatus {
+  PROPOSED
+  REPLACED
+  REMOVED
+  CANCELLED
+}
+
+model OrderReplacement {
+  id                 String            @id @default(cuid())
+  orderId            Int
+  order              Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  itemId             String
+  originalArticleId  String
+  originalName       String
+  originalUnit       String
+  originalQuantity   Float
+  originalPrice      Float
+  articleId          String
+  name               String
+  unit               String
+  quantity           Float
+  price              Float
+  message            String
+  totalBefore        Float
+  totalWith          Float
+  totalWithout       Float
+  status             ReplacementStatus @default(PROPOSED)
+  createdAt          DateTime          @default(now())
+  answeredAt         DateTime?
+
+  @@index([orderId, createdAt])
 }

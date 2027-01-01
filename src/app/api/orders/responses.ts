@@ -8,7 +8,7 @@ export function failure(status: number, message: string) {
 export function orderFailure(error: unknown) {
 	if (error instanceof OrderError) return failure(error.status, error.message);
 	if (error && typeof error === 'object' && 'code' in error) {
-		if (error.code === 'P2034')
+		if (error.code === 'P2034' || error.code === 'P2002')
 			return failure(
 				409,
 				'Modification concurrente. Vérifiez le panier et l’historique avant de réessayer.',

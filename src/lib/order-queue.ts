@@ -1,5 +1,5 @@
 import { type OrderQueue, queues, queueKeys } from './order-flow';
-import type { OrderDetailsDTO } from '@/types/order';
+import type { OrderDetailsDTO, ReplacementDTO } from '@/types/order';
 
 export type QueueOrder = Pick<
 	OrderDetailsDTO,
@@ -17,6 +17,7 @@ export type QueueOrder = Pick<
 > & {
 	date: string;
 	mailProblem: boolean;
+	latestReplacementStatus?: ReplacementDTO['status'];
 };
 export type QueuePage = {
 	orders: QueueOrder[];

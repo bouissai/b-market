@@ -16,6 +16,7 @@ import {
 	type DeliveryState,
 } from '@/lib/order-flow';
 import { OrderActions } from './order-actions';
+import { ProposeReplacement, ReplacementHistory } from './propose-replacement';
 import { ReportShortage } from './report-shortage';
 import { useLiveOrders } from './live-orders';
 import OrderStatusBadge from './badge';
@@ -146,6 +147,8 @@ export function Preparation({
 	const waiting = order.status === 'AWAITING_CUSTOMER';
 	const cancelled = order.status === 'CANCELLED';
 	const unavailable = order.unavailableItems ?? [];
+	const replacements = order.replacements ?? [];
+	const pending = replacements.find(entry => entry.status === 'PROPOSED');
 	const canReport = order.status === 'PENDING' || order.status === 'PREPARING';
 	return (
 		<article className="max-w-6xl w-full mx-auto p-4 sm:p-8 print:p-0 text-stone-900">
@@ -187,18 +190,21 @@ export function Preparation({
 					role="status"
 					className="my-5 border-l-4 border-violet-700 bg-violet-50 p-4 text-violet-950">
 					<strong className="block">Préparation suspendue</strong>
-					Attendez la réponse du client. S’il garde les articles
-					disponibles, cette demande reviendra dans « À confirmer ».
+					Attendez la réponse du client. S’il conserve sa commande, elle
+					reviendra dans « À confirmer ».
 				</p>
 			)}
-			{order.status === 'PENDING' && unavailable.length > 0 && (
-				<p
-					role="status"
-					className="my-5 border-l-4 border-emerald-700 bg-emerald-50 p-4 text-emerald-950">
-					Le client accepte les articles restants. Vérifiez le bon mis à
-					jour avant de confirmer la préparation.
-				</p>
-			)}
+			{order.status === 'PENDING' &&
+				(unavailable.length > 0 || replacements.length > 0) && (
+					<p
+						role="status"
+						className="my-5 border-l-4 border-emerald-700 bg-emerald-50 p-4 text-emerald-950">
+						{replacements.length
+							? 'Le client a répondu.'
+							: 'Le client accepte les articles restants.'}{' '}
+						Vérifiez le bon mis à jour avant de confirmer la préparation.
+					</p>
+				)}
 			{cancelled && (
 				<p
 					role="status"
@@ -208,9 +214,19 @@ export function Preparation({
 			)}
 			<div className="grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] my-8">
 				<section className="min-w-0">
+					{replacements.length > 0 && (
+						<ReplacementHistory
+							entries={replacements}
+							canKeepRest={order.items.length > 1}
+						/>
+					)}
 					{order.customerNote && (
 						<p className="text-amber-950 whitespace-pre-line p-4 rounded-md bg-amber-50 border border-amber-200 mb-6 break-words">
-							<strong className="block mb-1">Demande de découpe</strong>
+							<strong className="block mb-1">
+								{replacements.length
+									? 'Demande de découpe initiale'
+									: 'Demande de découpe'}
+							</strong>
 							{order.customerNote}
 						</p>
 					)}
@@ -234,14 +250,23 @@ export function Preparation({
 						<>
 							<div className="flex flex-wrap gap-3 justify-between items-center">
 								<h2 className="font-bold text-xl">
-									{waiting
-										? 'Articles proposés'
-										: cancelled
-											? 'Articles annulés'
-											: 'Bon de préparation'}
+									{pending
+										? 'Commande avant remplacement'
+										: waiting
+											? 'Articles proposés'
+											: cancelled
+												? 'Articles annulés'
+												: 'Bon de préparation'}
 								</h2>
 								{canReport && (
-									<ReportShortage key={order.version} order={order} />
+									<div
+										key={order.version}
+										className="flex flex-wrap gap-2 print:hidden">
+										{order.online && (
+											<ProposeReplacement order={order} />
+										)}
+										<ReportShortage order={order} />
+									</div>
 								)}
 							</div>
 							{active && (
@@ -269,6 +294,11 @@ export function Preparation({
 													{displayQuantity(i.quantity, i.unit)} ·{' '}
 													{i.name}
 												</strong>
+												{pending?.itemId === i.id && (
+													<span className="block font-semibold text-violet-900">
+														Remplacement proposé · Ne pas préparer
+													</span>
+												)}
 												<span className="text-sm text-stone-700">
 													{formatPrice(i.price)} / {i.unit}
 												</span>
@@ -289,14 +319,22 @@ export function Preparation({
 								</p>
 							)}
 							<p className="flex justify-between gap-2 text-lg font-bold">
-								<span>Total TTC estimé</span>
+								<span>
+									{cancelled
+										? 'Estimation avant annulation'
+										: pending
+											? 'Estimation avant remplacement'
+											: 'Total TTC estimé'}
+								</span>
 								<span>{formatPrice(order.total)}</span>
 							</p>
-							<p className="text-xs text-stone-600 mt-2">
-								Poids et prix indicatifs. À la remise, appliquez le
-								tarif du jour et le poids réel de la découpe. Ce bon ne
-								vaut pas facture.
-							</p>
+							{!cancelled && (
+								<p className="text-xs text-stone-600 mt-2">
+									Poids et prix indicatifs. À la remise, appliquez le
+									tarif du jour et le poids réel de la découpe. Ce bon
+									ne vaut pas facture.
+								</p>
+							)}
 						</>
 					)}
 					{order.note && (

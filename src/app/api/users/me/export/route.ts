@@ -50,6 +50,7 @@ export async function GET() {
 						email: true,
 						total: true,
 						createdAt: true,
+						replacements: { orderBy: { createdAt: 'desc' } },
 						items: {
 							select: {
 								quantity: true,

@@ -176,6 +176,9 @@ export const useArticleStore = create<ArticleStore>((set, get) => ({
 		try {
 			const response = await fetch(`/api/article/${selectedArticle.id}`, {
 				method: 'DELETE',
+				// Le proxy exige une longueur explicite pour transmettre la requête.
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({}),
 			});
 			const data = await response.json();
 

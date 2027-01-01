@@ -20,9 +20,14 @@ export function Commandes({
 			order =>
 				(filter === 'all' || filter === order.status) &&
 				(order.id.toString().includes(query) ||
-					[...order.items, ...(order.unavailableItems ?? [])].some(item =>
-						item.name.toLowerCase().includes(query),
-					)),
+					[
+						...order.items,
+						...(order.unavailableItems ?? []),
+						...(order.replacements ?? []).flatMap(r => [
+							r.original,
+							r.replacement,
+						]),
+					].some(item => item.name.toLowerCase().includes(query))),
 		)
 		.sort(
 			(a, b) =>

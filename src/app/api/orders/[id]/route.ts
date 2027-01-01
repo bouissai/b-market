@@ -6,10 +6,14 @@ import {
 	orderNumber,
 	shortageInput,
 	decisionInput,
+	proposalInput,
+	replacementDecisionInput,
 } from '@/lib/reservation';
 import {
 	cancelReservation,
 	answerShortage,
+	proposeReplacement,
+	answerReplacement,
 	reportShortage,
 	getOrderById,
 	updateOrder,
@@ -44,6 +48,16 @@ export async function PATCH(req: Request, { params }: Context) {
 	if (!id.success) return failure(400, 'Numéro invalide.');
 	const body: unknown = await req.json().catch(() => null);
 	try {
+		const response = replacementDecisionInput.safeParse(body);
+		if (response.success) {
+			const saved = await answerReplacement(
+				id.data,
+				session.user.id,
+				response.data,
+			);
+			after(() => notifyOrder(saved.id));
+			return NextResponse.json(saved);
+		}
 		const answer = decisionInput.safeParse(body);
 		if (answer.success) {
 			const saved = await answerShortage(
@@ -68,6 +82,12 @@ export async function PATCH(req: Request, { params }: Context) {
 			return NextResponse.json({ id: id.data, status: 'CANCELLED' });
 		}
 		if (!session.user.isAdmin) return failure(403, 'Accès non autorisé.');
+		const proposal = proposalInput.safeParse(body);
+		if (proposal.success) {
+			const saved = await proposeReplacement(id.data, proposal.data);
+			after(() => notifyOrder(saved.id));
+			return NextResponse.json(saved);
+		}
 		const shortage = shortageInput.safeParse(body);
 		if (shortage.success) {
 			const saved = await reportShortage(

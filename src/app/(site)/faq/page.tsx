@@ -75,12 +75,18 @@ export default function FaqPage() {
 				<section>
 					<h2>Que se passe-t-il si un produit manque ?</h2>
 					<p>
-						La boutique vous prévient par e-mail. Dans{' '}
-						<Link href="/order-history">mes réservations</Link>, consultez
-						les produits disponibles et le nouveau total estimé. Vous
-						pouvez accepter cette sélection ou annuler toute la demande.
-						La boutique attend votre réponse avant de poursuivre. Si tous
-						les produits manquent, la demande est annulée.
+						La boutique vous prévient par e-mail et met la préparation en
+						pause. Dans{' '}
+						<Link href="/order-history">mes réservations</Link>, vous
+						pouvez comparer le morceau demandé et celui que propose le
+						boucher, les quantités, les prix et les totaux estimés.
+					</p>
+					<p className="mt-3">
+						Vous pouvez accepter le remplacement, garder uniquement les
+						autres articles disponibles ou tout annuler. S’il ne reste
+						aucun autre article, vous pouvez accepter le remplacement ou
+						annuler. Sans produit disponible ni proposition, la boutique
+						annule la demande.
 					</p>
 				</section>
 				<section>

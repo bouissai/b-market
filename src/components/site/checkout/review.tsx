@@ -51,8 +51,11 @@ export function Review({
 					pendant les heures d’ouverture.
 				</p>
 				<p className="text-muted-foreground">
-					Un article manque ? Un e-mail vous invite à garder le reste ou à
-					tout annuler. Si tout manque, la boutique annule la demande.
+					Un article manque ? La boutique vous prévient par e-mail. Vous
+					pouvez accepter le remplacement proposé, garder uniquement les
+					articles disponibles ou tout annuler. Si rien n’est disponible et
+					qu’aucun remplacement n’est proposé, la boutique annule la
+					demande.
 				</p>
 				<p className="text-muted-foreground">
 					Vérifiez l’origine, les allergènes, le poids et le prix en

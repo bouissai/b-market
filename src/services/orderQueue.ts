@@ -141,6 +141,11 @@ export async function listQueue(
 						article: { select: { name: true, unit: true, image: true } },
 					},
 				},
+				replacements: {
+					orderBy: { createdAt: 'desc' },
+					take: 1,
+					select: { status: true },
+				},
 				notifications: { where: { sentAt: null } },
 			},
 		});
@@ -183,6 +188,7 @@ export async function listQueue(
 			customerNote: o.customerNote,
 			online: o.online,
 			...orderLines(o.items),
+			latestReplacementStatus: o.replacements[0]?.status,
 			mailProblem: o.notifications.some(
 				n => deliveryState(n, o.status) === 'failed',
 			),

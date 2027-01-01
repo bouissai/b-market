@@ -25,6 +25,11 @@ import { BUSINESS_INFO, MAP_LINK, PHONE_LINK } from '@/lib/site-seo';
 import { formatPrice, totals } from '@/lib/reservation';
 import type { OrderDetailsDTO } from '@/types/order';
 import { StatusBadge } from './status-badge';
+import {
+	currentSelection,
+	ReplacementOffer,
+	ReplacementHistory,
+} from './replacement';
 
 const statusText = {
 	PENDING:
@@ -40,12 +45,33 @@ const statusText = {
 	CANCELLED: 'Votre réservation est annulée.',
 };
 
+function reservationMessage(order: OrderDetailsDTO, hasProposal: boolean) {
+	if (hasProposal)
+		return 'La boutique attend votre réponse avant de préparer la réservation. Aucun remplacement ne sera fait sans votre accord.';
+	if (order.status === 'PENDING' && order.replacements?.length)
+		return 'Votre réponse est enregistrée. La boutique doit encore confirmer la préparation.';
+	if (order.unavailableItems?.length) {
+		if (order.status === 'PENDING')
+			return 'Vous avez choisi de garder les articles disponibles. La boutique doit encore confirmer la préparation.';
+		if (
+			order.status === 'CANCELLED' &&
+			!order.items.length &&
+			order.replacements?.[0]?.status !== 'CANCELLED'
+		)
+			return 'Tous les articles sont indisponibles. La boutique a annulé votre réservation.';
+	}
+	return statusText[order.status];
+}
+
 function ReservationActions({ order }: { order: OrderDetailsDTO }) {
 	const router = useRouter();
 	const waiting = order.status === 'AWAITING_CUSTOMER';
+	const { proposal, items } = currentSelection(order);
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState('');
-	async function respond(decision: 'accept' | 'decline') {
+	async function respond(
+		decision: 'accept' | 'decline' | 'replace' | 'remove' | 'cancel',
+	) {
 		if (busy) return;
 		setBusy(true);
 		setMessage('');
@@ -55,7 +81,11 @@ function ReservationActions({ order }: { order: OrderDetailsDTO }) {
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify(
 					waiting
-						? { decision, expectedVersion: order.version }
+						? {
+								decision,
+								expectedVersion: order.version,
+								replacementId: proposal?.id,
+							}
 						: {
 								status: 'CANCELLED',
 								expectedVersion: order.version,
@@ -84,8 +114,31 @@ function ReservationActions({ order }: { order: OrderDetailsDTO }) {
 
 	return (
 		<div className="space-y-3">
-			<div className="flex flex-col sm:flex-row gap-3">
-				{waiting && (
+			<div
+				className={
+					proposal ? 'grid gap-3' : 'flex flex-col sm:flex-row gap-3'
+				}>
+				{proposal && (
+					<>
+						<Button
+							variant="accent"
+							className="min-h-12 whitespace-normal"
+							disabled={busy}
+							onClick={() => respond('replace')}>
+							Accepter le remplacement
+						</Button>
+						{items.length > 0 && (
+							<Button
+								variant="outline"
+								className="min-h-12 whitespace-normal"
+								disabled={busy}
+								onClick={() => respond('remove')}>
+								Retirer l’article et garder le reste
+							</Button>
+						)}
+					</>
+				)}
+				{waiting && !proposal && (
 					<Button
 						variant="accent"
 						className="min-h-12 whitespace-normal"
@@ -98,7 +151,7 @@ function ReservationActions({ order }: { order: OrderDetailsDTO }) {
 					<AlertDialogTrigger asChild>
 						<Button
 							disabled={busy}
-							variant="outline"
+							variant={proposal ? 'ghost' : 'outline'}
 							className="min-h-12 whitespace-normal">
 							{waiting ? 'Tout annuler' : 'Annuler ma demande'}
 						</Button>
@@ -109,16 +162,20 @@ function ReservationActions({ order }: { order: OrderDetailsDTO }) {
 								Annuler la réservation n°{order.id} ?
 							</AlertDialogTitle>
 							<AlertDialogDescription>
-								{waiting
-									? 'Tous les articles, y compris ceux qui sont disponibles, seront annulés. La boutique sera prévenue.'
-									: 'La boutique ne mettra pas ces articles de côté.'}
+								{proposal && !items.length
+									? 'Vous refusez le remplacement et annulez votre réservation. La boutique sera prévenue.'
+									: waiting
+										? 'Tous les articles, y compris ceux qui sont disponibles, seront annulés. La boutique sera prévenue.'
+										: 'La boutique ne mettra pas ces articles de côté.'}
 							</AlertDialogDescription>
 						</AlertDialogHeader>
 						<AlertDialogFooter>
 							<AlertDialogCancel>Revenir</AlertDialogCancel>
 							<AlertDialogAction
 								disabled={busy}
-								onClick={() => respond('decline')}>
+								onClick={() =>
+									respond(proposal ? 'cancel' : 'decline')
+								}>
 								Confirmer l’annulation
 							</AlertDialogAction>
 						</AlertDialogFooter>
@@ -139,18 +196,16 @@ export function OrderDetail({
 	receipt?: boolean;
 }) {
 	const router = useRouter();
-	const { subtotal } = totals(order.items);
+	const { proposal, items } = currentSelection(order);
+	const { subtotal } = totals(items);
 	const pending = order.status === 'PENDING';
 	const waiting = order.status === 'AWAITING_CUSTOMER';
 	const finished = ['COMPLETED', 'CANCELLED'].includes(order.status);
 	const unavailable = order.unavailableItems ?? [];
 	const revised = unavailable.length > 0;
-	const statusMessage =
-		pending && revised
-			? 'Vous avez choisi de garder les articles disponibles. La boutique doit encore confirmer la préparation.'
-			: order.status === 'CANCELLED' && revised && order.items.length === 0
-				? 'Tous les articles sont indisponibles. La boutique a annulé votre réservation.'
-				: statusText[order.status];
+	const replacements = order.replacements ?? [];
+	const cancelled = order.status === 'CANCELLED';
+	const statusMessage = reservationMessage(order, !!proposal);
 
 	useEffect(() => {
 		if (finished) return;
@@ -194,7 +249,7 @@ export function OrderDetail({
 			</Link>
 			<header className="space-y-4">
 				<h1 className="text-3xl font-semibold sm:text-5xl">
-					{receipt && pending && !revised
+					{receipt && pending && !revised && !replacements.length
 						? 'Demande reçue'
 						: 'Réservation'}{' '}
 					n°
@@ -243,15 +298,28 @@ export function OrderDetail({
 				)}
 				{order.customerNote && (
 					<p className="rounded-md border p-4 break-words whitespace-pre-line">
-						Votre demande de découpe — {order.customerNote}
+						{replacements.length
+							? 'Votre demande de découpe initiale'
+							: 'Votre demande de découpe'}{' '}
+						— {order.customerNote}
 					</p>
 				)}
-				{order.note && (
+				{order.note && order.note !== proposal?.message && (
 					<p className="break-words rounded-md border p-4">
 						Message de la boutique — {order.note}
 					</p>
 				)}
 			</header>
+			{proposal && (
+				<section className="space-y-4 rounded-md border border-accent/40 bg-accent/5 p-4 sm:p-6">
+					<ReplacementOffer
+						proposal={proposal}
+						hasOtherItems={items.length > 0}
+						discounted={!!order.promoDiscount}
+					/>
+					<ReservationActions key={order.version} order={order} />
+				</section>
+			)}
 			{revised && (
 				<section className="rounded-md border border-accent/40 bg-accent/5 p-4">
 					<h2 className="font-semibold text-accent">
@@ -271,13 +339,16 @@ export function OrderDetail({
 					</ul>
 				</section>
 			)}
-			{order.items.length > 0 && (
+			{items.length > 0 && (
 				<section>
 					<h2 className="text-xl font-medium">
-						{waiting ? 'Articles disponibles' : 'Votre sélection'}
+						{cancelled && 'Sélection annulée'}
+						{proposal && 'Autres articles disponibles'}
+						{waiting && !proposal && 'Articles disponibles'}
+						{!waiting && !cancelled && 'Votre sélection'}
 					</h2>
 					<ul className="my-4 divide-y border-y">
-						{order.items.map(item => (
+						{items.map(item => (
 							<li key={item.id} className="flex items-center gap-3 py-4">
 								<Image
 									alt=""
@@ -301,26 +372,35 @@ export function OrderDetail({
 							</li>
 						))}
 					</ul>
-					{subtotal > order.total && (
-						<p className="mb-2 flex justify-between text-accent">
-							<span>Remise</span>
-							<span>− {formatPrice(subtotal - order.total)}</span>
-						</p>
+					{!proposal && !cancelled && (
+						<>
+							{subtotal > order.total && (
+								<p className="mb-2 flex justify-between text-accent">
+									<span>Remise</span>
+									<span>− {formatPrice(subtotal - order.total)}</span>
+								</p>
+							)}
+							<p className="flex justify-between gap-3 text-lg font-semibold">
+								<span>
+									{waiting
+										? 'Nouveau total TTC estimé'
+										: 'Total TTC estimé'}
+								</span>
+								<span>{formatPrice(order.total)}</span>
+							</p>
+							<p className="mt-3 text-sm text-muted-foreground">
+								Les prix sont indicatifs et peuvent varier selon la
+								saison. Le prix du jour et le poids réel de la découpe
+								déterminent le montant en boutique.
+							</p>
+						</>
 					)}
-					<p className="flex justify-between gap-3 text-lg font-semibold">
-						<span>
-							{waiting ? 'Nouveau total TTC estimé' : 'Total TTC estimé'}
-						</span>
-						<span>{formatPrice(order.total)}</span>
-					</p>
-					<p className="mt-3 text-sm text-muted-foreground">
-						Les prix sont indicatifs et peuvent varier selon la saison. Le
-						prix du jour et le poids réel de la découpe déterminent le
-						montant en boutique.
-					</p>
 				</section>
 			)}
-			{waiting && <ReservationActions key={order.version} order={order} />}
+			{waiting && !proposal && (
+				<ReservationActions key={order.version} order={order} />
+			)}
+			<ReplacementHistory replacements={replacements} />
 			<section className="space-y-3">
 				<h2 className="text-xl font-medium">B Market à Fontaine</h2>
 				<p>{BUSINESS_INFO.address}</p>

@@ -86,13 +86,18 @@ export default function ConditionsPage() {
 				</ol>
 				<h3 className="font-semibold">Si un article manque</h3>
 				<p>
-					En cas de rupture partielle, la préparation est suspendue. Un
-					e-mail vous invite à consulter dans votre compte les articles
-					indisponibles et la nouvelle estimation. Vous pouvez conserver
-					les articles disponibles ou annuler toute la demande sans frais.
-					L’équipe attend votre accord avant de confirmer la sélection
-					révisée. Si tous les articles manquent, la demande est annulée et
-					vous êtes prévenu par e-mail.
+					Si un article manque, la boutique suspend la préparation et vous
+					prévient par e-mail. Elle peut proposer un autre morceau ou une
+					autre découpe. Votre compte affiche la proposition, sa quantité,
+					son prix unitaire et le total estimé pour chaque choix.
+				</p>
+				<p className="mt-3">
+					Vous pouvez accepter le remplacement proposé, garder uniquement
+					les autres articles disponibles ou annuler toute la demande sans
+					frais. L’équipe attend votre accord avant de confirmer la
+					sélection révisée. Si aucun produit n’est disponible et qu’aucun
+					remplacement n’est proposé, la boutique annule la demande et vous
+					prévient par e-mail.
 				</p>
 				<p className="mt-3">
 					Vous pouvez annuler une demande en attente depuis l’historique.

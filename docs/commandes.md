@@ -24,7 +24,7 @@ Tout le monde peut consulter le catalogue et estimer son panier. Les réservatio
 2. Si la fiche indique **Compte à activer**, le client doit d’abord valider son adresse. Pour un ancien compte, il peut utiliser **Mot de passe oublié ou compte à activer ?** sur la [page de connexion](https://bmarket.fr/auth) puis suivre le lien envoyé par e-mail.
 3. Sélectionnez **Autoriser** et confirmez. Le client peut actualiser son panier pour envoyer sa demande.
 
-**Retirer l’accès** bloque les nouvelles demandes. Les réservations déjà transmises restent consultables et le client peut toujours répondre à une rupture. Après un changement de nom, de prénom ou de numéro de téléphone, vérifiez les nouvelles coordonnées avant d’autoriser à nouveau le compte.
+**Retirer l’accès** bloque les nouvelles demandes. Les réservations déjà transmises restent consultables et le client peut toujours répondre à une rupture ou à une proposition de remplacement. Après un changement de nom, de prénom ou de numéro de téléphone, vérifiez les nouvelles coordonnées avant d’autoriser à nouveau le compte.
 
 ## Préparer et remettre les articles
 
@@ -35,7 +35,22 @@ Tout le monde peut consulter le catalogue et estimer son panier. Les réservatio
 
 Les quantités au kilo guident la découpe. Les prix et totaux affichés sur le site et les bons sont des estimations. Corrigez les tarifs du catalogue quand ils ne représentent plus les prix pratiqués en boutique.
 
-## S’il manque un article
+## Proposer une autre découpe ou un autre article
+
+1. Sur une réservation en ligne **À confirmer** ou **En préparation**, choisissez **Proposer un remplacement**. Sélectionnez l’article indisponible.
+2. Pour proposer un bifteck dans un autre morceau, gardez **Autre découpe** et précisez le morceau dans **Nom proposé au client**. Vous pouvez aussi sélectionner un autre article du catalogue. Vérifiez la quantité, le prix unitaire et les totaux estimés avec et sans remplacement. Pour une volaille entière, renseignez aussi le nombre de pièces, avec au moins 1 kg par pièce.
+3. Ajoutez si besoin un message, par exemple « Je n’ai plus de rumsteck. Est-ce qu’un bifteck dans la poire vous conviendrait ? » Choisissez **Envoyer la proposition** et suspendez la préparation. Le client reçoit les estimations par e-mail. Pour lire votre message et répondre, il ouvre la réservation depuis son compte.
+4. Attendez la réponse dans [Réponse client attendue](https://bmarket.fr/admin/orders?status=waiting). La boutique reçoit un e-mail dès que le client choisit.
+
+| Choix du client                          | Suite au comptoir                                                                                                                            |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Accepter le remplacement**             | Le bon revient dans **À confirmer** avec la nouvelle découpe ou le nouvel article.                                                           |
+| **Retirer l’article et garder le reste** | Le bon revient dans **À confirmer** avec les autres articles et le total recalculé. Ce choix apparaît seulement s’il reste un autre article. |
+| **Tout annuler**                         | La réservation passe dans **Annulées**. Le client reçoit une confirmation d’annulation sans frais.                                           |
+
+Relisez le bon actualisé avant de confirmer et d’imprimer. Traitez les remplacements un par un. Sans réponse, laissez la préparation en attente et appelez le client si nécessaire.
+
+## Signaler une rupture sans remplacement
 
 1. Sur le bon **À confirmer** ou **En préparation**, choisissez **Signaler une rupture**. Cochez uniquement les articles manquants pour ce client. Cette action laisse le catalogue et les autres réservations inchangés.
 2. Vérifiez le nouveau total estimé et sélectionnez **Demander l’accord du client**. Arrêtez la préparation. La demande passe dans [Réponse client attendue](https://bmarket.fr/admin/orders?status=waiting). Le client reçoit un e-mail avec les articles manquants et un lien vers sa réservation.

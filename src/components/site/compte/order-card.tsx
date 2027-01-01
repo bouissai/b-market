@@ -6,6 +6,7 @@ import { AlertCircle, Calendar } from 'lucide-react';
 import { OrderDetailsDTO } from '@/types/order';
 import { formatPrice } from '@/lib/reservation';
 import { StatusBadge } from '@/components/site/compte/status-badge';
+import { currentSelection } from './replacement';
 
 const formatDate = (dateString: Date) => {
 	return new Date(dateString).toLocaleDateString('fr-FR', {
@@ -22,6 +23,7 @@ type OrderCardProps = {
 
 export function OrderCard({ order }: OrderCardProps) {
 	const waiting = order.status === 'AWAITING_CUSTOMER';
+	const { proposal, items } = currentSelection(order);
 	const unavailable = order.unavailableItems ?? [];
 	return (
 		<Card key={order.id} className="w-full overflow-hidden break-words">
@@ -41,11 +43,13 @@ export function OrderCard({ order }: OrderCardProps) {
 							</div>
 						</div>
 						<div className="flex items-center gap-3 flex-wrap sm:flex-nowrap">
-							{order.items.length > 0 && (
-								<p className="font-bold whitespace-nowrap">
-									{formatPrice(order.total)} estimés
-								</p>
-							)}
+							{!proposal &&
+								order.status !== 'CANCELLED' &&
+								items.length > 0 && (
+									<p className="font-bold whitespace-nowrap">
+										{formatPrice(order.total)} estimés
+									</p>
+								)}
 							<Button
 								asChild
 								variant={waiting ? 'accent' : 'outline'}
@@ -57,6 +61,20 @@ export function OrderCard({ order }: OrderCardProps) {
 						</div>
 					</div>
 					<div className="text-sm min-w-0">
+						{proposal && (
+							<p className="text-accent mb-2">
+								Remplacement proposé pour « {proposal.original.name} »
+								<br />
+								{proposal.replacement.name} ·{' '}
+								{displayQuantity(
+									proposal.replacement.quantity,
+									proposal.replacement.unit,
+								)}
+								<br />
+								Total estimé avec le remplacement ·{' '}
+								{formatPrice(proposal.totalWith)}
+							</p>
+						)}
 						{unavailable.length > 0 && (
 							<p className="text-accent mb-2">
 								{unavailable.length === 1
@@ -65,7 +83,7 @@ export function OrderCard({ order }: OrderCardProps) {
 								· {unavailable.map(item => item.name).join(', ')}
 							</p>
 						)}
-						{order.items.slice(0, 2).map((item, index) => (
+						{items.slice(0, 2).map((item, index) => (
 							<div
 								key={index}
 								className="flex justify-between items-start gap-2 py-1">
@@ -78,15 +96,15 @@ export function OrderCard({ order }: OrderCardProps) {
 								</span>
 							</div>
 						))}
-						{order.items.length > 2 && (
+						{items.length > 2 && (
 							<div className="text-muted-foreground text-xs mt-1">
-								+ {order.items.length - 2} autres produits
+								+ {items.length - 2} autres produits
 							</div>
 						)}
 					</div>
 				</div>
 
-				{order.note && (
+				{order.note && order.note !== proposal?.message && (
 					<div className="bg-muted p-4 border-t">
 						<div className="flex items-start gap-2">
 							<AlertCircle className="h-5 w-5 text-primary mt-0.5" />

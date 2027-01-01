@@ -1,6 +1,6 @@
 import { BUSINESS_INFO, PHONE_LINK, SITE_URL } from './site-seo';
 
-type Section = {
+export type MailSection = {
 	label: string;
 	lines: { text: string; value?: string }[];
 	total?: string;
@@ -11,7 +11,7 @@ type Message = {
 	title: string;
 	intro: string;
 	code?: string;
-	sections?: Section[];
+	sections?: MailSection[];
 	action?: { label: string; href: string };
 	notes?: string[];
 	conditions?: string;
@@ -34,7 +34,7 @@ const small = 'font:14px/21px Arial,sans-serif;color:#59544d;';
 const label =
 	'font:bold 12px/18px Arial,sans-serif;color:#83521c;text-transform:uppercase;letter-spacing:1.2px;';
 
-function section({ label: heading, lines, total }: Section) {
+function section({ label: heading, lines, total }: MailSection) {
 	return `<tr><td style="padding:18px 0 0">${table}
 		<tr><td colspan="2" style="${label}padding-bottom:6px">${escape(heading)}</td></tr>
 		${lines.map(line => `<tr><td colspan="${line.value ? 1 : 2}" style="font:15px/22px Arial,sans-serif;color:#29241e;padding:10px 0;border-top:1px solid #e7ded0;overflow-wrap:anywhere;word-break:break-word">${escape(line.text)}</td>${line.value ? `<td style="font:bold 15px/22px Arial,sans-serif;color:#29241e;padding:10px 0 10px 8px;text-align:right;white-space:nowrap;border-top:1px solid #e7ded0">${escape(line.value)}</td>` : ''}</tr>`).join('')}
