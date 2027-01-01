@@ -8,7 +8,13 @@
 4. Rangez les huit codes de secours en lieu sûr, séparément du mot de passe. Le fichier proposé au téléchargement est en texte clair. Après mise à l’abri des codes, retirez les copies non protégées.
 5. Cochez la case de confirmation et saisissez le code à six chiffres de l’application. L’association doit être terminée dans les dix minutes. En cas d’expiration, recommencez avec la nouvelle clé et les nouveaux codes.
 
-Chaque nouvelle connexion administrateur exige le mot de passe et un code de l’application. Un code ne sert qu’une fois. S’il vient d’être utilisé, attendez le suivant. Vérifiez que l’heure automatique du téléphone est activée. La durée maximale d’une session administrateur reste de huit heures.
+Chaque nouvelle connexion administrateur exige le mot de passe et un code de l’application. Un code ne sert qu’une fois. S’il vient d’être utilisé, attendez le suivant. Vérifiez que l’heure automatique du téléphone est activée. Par défaut, une session administrateur dure au maximum huit heures.
+
+## Rester connecté sur un appareil personnel
+
+Cochez « Se souvenir de moi pendant 7 jours » sous le champ du code à six chiffres, puis validez le code de votre application. Vous pourrez fermer le navigateur et revenir sur le site avec ce même navigateur pendant 7 jours à compter de la connexion. Les visites ne repoussent pas cette échéance.
+
+Laissez la case décochée sur un appareil partagé. « Déconnexion » ferme la session sur ce navigateur. Un changement de mot de passe, de rôle ou d’application d’authentification ferme toutes les sessions. Si vous effacez les cookies, vous devrez aussi vous reconnecter.
 
 ## Téléphone perdu ou remplacé
 

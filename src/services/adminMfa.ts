@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { timingSafeEqual } from 'node:crypto';
-import { adminSessionSeconds, digest, newSecret } from '@/lib/auth-security';
+import { adminSessionExpires, digest, newSecret } from '@/lib/auth-security';
 import {
 	assertMfaKey,
 	makeRecoveryCodes,
@@ -15,7 +15,12 @@ import { LoginStep, verifyLoginCode } from './loginCode';
 import type { verifyPassword } from './loginPassword';
 
 type Account = NonNullable<Awaited<ReturnType<typeof verifyPassword>>>;
-type Challenge = { totp?: string; enrollmentToken?: string; resend?: 'yes' };
+type Challenge = {
+	totp?: string;
+	enrollmentToken?: string;
+	resend?: 'yes';
+	remember?: 'yes';
+};
 type Proof = { loginCode: string } | { recoveryCode: string };
 
 function equalHash(a: string, b: string) {
@@ -120,7 +125,12 @@ async function startAdminLogin(user: Account, resend: boolean): Promise<never> {
 	throw new LoginStep('mfa_unavailable');
 }
 
-async function finishAdminLogin(user: Account, code: string, token?: string) {
+async function finishAdminLogin(
+	user: Account,
+	code: string,
+	remember: boolean,
+	token?: string,
+) {
 	const userId = user.id;
 	const sid = newSecret();
 	const result = await prisma.$transaction(async tx => {
@@ -186,13 +196,13 @@ async function finishAdminLogin(user: Account, code: string, token?: string) {
 			data: {
 				userId,
 				sessionToken: digest(sid),
-				expires: new Date(Date.now() + adminSessionSeconds * 1000),
+				expires: adminSessionExpires(remember),
 			},
 		});
 		return 'accepted';
 	});
 	if (result !== 'accepted') throw new LoginStep(result);
-	return { id: userId, sid };
+	return { id: userId, sid, rememberedAdmin: remember };
 }
 
 export async function authorizeAdmin(user: Account, input: Challenge) {
@@ -202,7 +212,12 @@ export async function authorizeAdmin(user: Account, input: Challenge) {
 			throw new LoginStep('mfa_failed');
 		if (!input.totp)
 			return await startAdminLogin(user, input.resend === 'yes');
-		return await finishAdminLogin(user, input.totp, input.enrollmentToken);
+		return await finishAdminLogin(
+			user,
+			input.totp,
+			input.remember === 'yes',
+			input.enrollmentToken,
+		);
 	} catch (error) {
 		if (error instanceof LoginStep) throw error;
 		throw new LoginStep('mfa_unavailable');

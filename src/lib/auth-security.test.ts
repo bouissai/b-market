@@ -16,6 +16,8 @@ import {
 	digest,
 	newSecret,
 	publicAccount,
+	adminSessionDeadline,
+	adminSessionExpires,
 } from './auth-security';
 
 const account = {
@@ -229,4 +231,42 @@ test('Les codes TOTP et le jeton d’association ont des formats distincts du co
 			false,
 		);
 	}
+});
+
+test('Seul le choix explicite de mémoriser la connexion est accepté', () => {
+	const credentials = {
+		email: account.email,
+		password: 'mot de passe de test',
+	};
+	assert.equal(signInSchema.parse(credentials).remember, undefined);
+	const parsed = signInSchema.parse({
+		...credentials,
+		totp: '123456',
+		remember: 'yes',
+		rememberedAdmin: true,
+	});
+	assert.equal(parsed.remember, 'yes');
+	assert.ok(!('rememberedAdmin' in parsed));
+	for (const remember of ['true', 'no', 1, true, 'admin', null]) {
+		assert.ok(!signInSchema.safeParse({ ...credentials, remember }).success);
+	}
+});
+
+test('La connexion administrateur dure 8 h ou 7 jours depuis la validation du code', () => {
+	const start = Date.UTC(2027, 0, 1);
+	const hour = 3600_000;
+	const normal = start + 8 * hour;
+	const remembered = start + 7 * 24 * hour;
+	assert.equal(adminSessionExpires(false, start).getTime(), normal);
+	assert.equal(adminSessionExpires(true, start).getTime(), remembered);
+	const session = {
+		createdAt: new Date(start),
+		expires: new Date(remembered + hour),
+	};
+	for (const flag of [undefined, false, 'yes', 'true', 1]) {
+		assert.equal(adminSessionDeadline(session, flag).getTime(), normal);
+	}
+	assert.equal(adminSessionDeadline(session, true).getTime(), remembered);
+	session.expires = new Date(start + hour);
+	assert.equal(adminSessionDeadline(session, true).getTime(), start + hour);
 });

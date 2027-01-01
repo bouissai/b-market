@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { accountPhone } from '../types/user';
+import { accountPhone, rememberedSessionDays } from '../types/user';
 
 // Une empreinte suffit en base pour vérifier ces secrets aléatoires de 256 bits.
 export function newSecret() {
@@ -12,6 +12,25 @@ export function digest(value: string) {
 
 export const customerSessionSeconds = 7 * 24 * 60 * 60;
 export const adminSessionSeconds = 8 * 60 * 60;
+export const rememberedAdminSeconds = rememberedSessionDays * 24 * 60 * 60;
+
+export function adminSessionExpires(remember: boolean, start = Date.now()) {
+	const duration = remember ? rememberedAdminSeconds : adminSessionSeconds;
+	return new Date(start + duration * 1000);
+}
+
+// Auth.js renouvelle le cookie à la lecture. Le plafond administrateur
+// reste fixé à la connexion, même après une réouverture du navigateur.
+export function adminSessionDeadline(
+	session: { createdAt: Date; expires: Date },
+	rememberedAdmin: unknown,
+) {
+	const limit = adminSessionExpires(
+		rememberedAdmin === true,
+		session.createdAt.getTime(),
+	);
+	return session.expires < limit ? session.expires : limit;
+}
 
 export const publicAccount = {
 	id: true,

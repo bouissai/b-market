@@ -6,7 +6,8 @@ import { needsLoginCode, signInSchema } from '@/types/user';
 import { verifyPassword } from '@/services/loginPassword';
 import { LoginStep, verifyLoginCode } from '@/services/loginCode';
 import {
-	adminSessionSeconds,
+	adminSessionDeadline,
+	rememberedAdminSeconds,
 	customerSessionSeconds,
 	digest,
 	newSecret,
@@ -19,7 +20,10 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 	trustHost:
 		process.env.NODE_ENV !== 'production' ||
 		Boolean(process.env.AUTH_URL || process.env.NEXTAUTH_URL),
-	session: { strategy: 'jwt', maxAge: customerSessionSeconds },
+	session: {
+		strategy: 'jwt',
+		maxAge: Math.max(customerSessionSeconds, rememberedAdminSeconds),
+	},
 	logger: {
 		error(error) {
 			if (error instanceof LoginStep) return;
@@ -42,6 +46,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 				password: {},
 				loginCode: {},
 				resend: {},
+				remember: {},
 				totp: {},
 				enrollmentToken: {},
 			},
@@ -89,10 +94,15 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 	],
 	callbacks: {
 		jwt({ token, user }) {
-			// Aucune donnée personnelle dans le cookie. Ignorer les anciennes
-			// sessions et toute donnée transmise par session.update().
-			const sid = user && 'sid' in user ? user.sid : token.sid;
-			return typeof sid === 'string' ? { sid } : null;
+			// Ce choix ne vient que du résultat de la vérification TOTP ou du
+			// jeton déjà vérifié par Auth.js, jamais de session.update().
+			const source = user ?? token;
+			if (!('sid' in source) || typeof source.sid !== 'string') return null;
+			const remembered =
+				'rememberedAdmin' in source && source.rememberedAdmin === true;
+			return remembered
+				? { sid: source.sid, rememberedAdmin: true }
+				: { sid: source.sid };
 		},
 		async session({ token }) {
 			if (typeof token.sid !== 'string') throw new Error('Session invalide');
@@ -112,15 +122,10 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 			});
 			// Auth.js efface alors le cookie et renvoie une session nulle.
 			if (!active) throw new ExpiredSession();
-			const { user, createdAt } = active;
-			// La limite courte s’applique aussi en cas de promotion après la connexion.
+			const { user } = active;
+			// Une ancienne session ou un compte promu conserve la limite courte.
 			const expires = user.isAdmin
-				? new Date(
-						Math.min(
-							active.expires.getTime(),
-							createdAt.getTime() + adminSessionSeconds * 1000,
-						),
-					)
+				? adminSessionDeadline(active, token.rememberedAdmin)
 				: active.expires;
 			if (expires.getTime() <= Date.now()) throw new ExpiredSession();
 			return {

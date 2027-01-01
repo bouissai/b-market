@@ -66,6 +66,8 @@ export const signUpSchema = registrationSchema
 		path: ['confirmEmail'],
 	});
 
+export const rememberedSessionDays = 7;
+
 export const signInSchema = z.object({
 	email,
 	// Les anciens comptes ont pu choisir des mots de passe plus courts.
@@ -79,6 +81,7 @@ export const signInSchema = z.object({
 		.regex(/^\d{8}$/)
 		.optional(),
 	resend: z.literal('yes').optional(),
+	remember: z.literal('yes').optional(),
 	totp: z
 		.string()
 		.regex(/^\d{6}$/)

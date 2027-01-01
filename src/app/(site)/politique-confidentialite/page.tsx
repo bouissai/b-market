@@ -124,10 +124,11 @@ export default function PolitiqueConfidentialitePage() {
 				<h2>Cookies, panier et sécurité</h2>
 				<p>
 					Le site utilise des cookies techniques pour l’authentification,
-					le retour à la page demandée et la protection des formulaires. La
-					session est valable au maximum sept jours pour les clients et
-					huit heures pour l’administration. La déconnexion met fin à la
-					session.
+					le retour à la page demandée et la protection des formulaires.
+					Les clients restent connectés pendant sept jours au maximum.
+					Pour les administrateurs, la session dure huit heures par défaut
+					ou sept jours si vous cochez « Se souvenir de moi » sur un
+					appareil personnel. La déconnexion met fin à la session.
 				</p>
 				<p>
 					Sans connexion, le panier est enregistré dans votre navigateur.

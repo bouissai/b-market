@@ -10,7 +10,11 @@ import { hash } from 'bcryptjs';
 import nodemailer from 'nodemailer';
 import { TOTP } from 'otpauth';
 import { prisma } from '../src/lib/prisma';
-import { digest, newSecret } from '../src/lib/auth-security';
+import {
+	digest,
+	newSecret,
+	rememberedAdminSeconds,
+} from '../src/lib/auth-security';
 import { authorizeAdmin, beginAdminEnrollment } from '../src/services/adminMfa';
 import { LoginStep } from '../src/services/loginCode';
 import { verifyPassword } from '../src/services/loginPassword';
@@ -166,6 +170,7 @@ async function main() {
 		await refused(
 			authorizeAdmin(user, {
 				...confirmation(setup),
+				remember: 'yes',
 				totp: wrongCode(setup),
 			}),
 			'mfa_failed',
@@ -182,16 +187,22 @@ async function main() {
 			tick();
 		stage = 'confirmation unique et rejet des codes erronés';
 		await once(
-			() => authorizeAdmin(user, confirmation(setup)),
+			() =>
+				authorizeAdmin(user, { ...confirmation(setup), remember: 'yes' }),
 			'setup_expired',
 		);
 		assert.equal(await sessions(), 1);
 		assert.equal(await prisma.adminEnrollment.count({ where }), 0);
+		const firstSession = await prisma.session.findFirstOrThrow({ where });
+		assert.equal(
+			firstSession.expires.getTime(),
+			now + rememberedAdminSeconds * 1000,
+		);
 		const first = await active();
 		assert.ok(!first.sealed.includes(setup.secret));
 		assert.equal(first.lastStep, Math.floor(now / 30_000));
 		assert.equal(first.recoveryHashes.length, 8);
-		await refused(authorizeAdmin(user, {}), 'mfa_required');
+		await refused(authorizeAdmin(user, { remember: 'yes' }), 'mfa_required');
 		await refused(authorizeAdmin(user, { totp: otp(setup) }), 'mfa_failed');
 		await refused(
 			authorizeAdmin(user, { totp: wrongCode(setup) }),
@@ -210,6 +221,10 @@ async function main() {
 			'mfa_failed',
 		);
 		assert.equal(await sessions(), 2);
+		const normal = await prisma.session.findFirstOrThrow({
+			where: { ...where, sessionToken: { not: firstSession.sessionToken } },
+		});
+		assert.equal(normal.expires.getTime(), now + 8 * 60 * 60 * 1000);
 		assert.equal((await active()).lastStep, first.lastStep + 1);
 
 		stage = 'remplacement par secours et invalidation des anciens accès';
@@ -226,7 +241,11 @@ async function main() {
 			where,
 			select: { sessionToken: true },
 		});
-		const current = await authorizeAdmin(user, confirmation(replacement));
+		const current = await authorizeAdmin(user, {
+			...confirmation(replacement),
+			remember: 'yes',
+		});
+		assert.equal(current.rememberedAdmin, true);
 		assert.ok((await active()).sealed !== first.sealed);
 		assert.equal(await sessions(), 1);
 		const session = await prisma.session.findFirstOrThrow({ where });

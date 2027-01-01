@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
+import { rememberedSessionDays } from '@/types/user';
 import { accountRequest } from './account-request';
 import {
 	AdminEnrollment,
@@ -195,6 +196,7 @@ export default function SignIn() {
 			const result = await signIn('credentials', {
 				email: address,
 				password: secret,
+				...(form.get('remember') === 'yes' ? { remember: 'yes' } : {}),
 				...(step === 'email' && !resend ? { loginCode: input } : {}),
 				...(resend ? { resend: 'yes' } : {}),
 				...(step === 'totp' || setup ? { totp: input } : {}),
@@ -367,6 +369,26 @@ export default function SignIn() {
 						required
 					/>
 				</div>
+			)}
+			{(step === 'totp' || setup) && (
+				<label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+					<input
+						type="checkbox"
+						name="remember"
+						autoComplete="off"
+						value="yes"
+						disabled={busy}
+						className="size-5 shrink-0 cursor-pointer accent-accent"
+					/>
+					<span>
+						<span className="block font-medium">
+							Se souvenir de moi pendant {rememberedSessionDays} jours
+						</span>
+						<span className="text-muted-foreground">
+							À éviter sur un appareil partagé.
+						</span>
+					</span>
+				</label>
 			)}
 			{message && (
 				<AccessError
