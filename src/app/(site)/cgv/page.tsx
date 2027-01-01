@@ -64,10 +64,11 @@ export default function ConditionsPage() {
 					<li>
 						Choisissez vos <Link href="/products">produits</Link> et leurs
 						quantités. Les articles au kilo se réservent à partir de 250
-						g, par tranches de 250 g. Pour une volaille entière, prévoyez
-						au moins 1 kg par pièce et précisez le nombre souhaité à
-						l’étape Retrait. Les pièces et les sachets restent entiers.
-						Connectez-vous à votre compte autorisé.
+						g, par tranches de 250 g. Le poulet entier, le poulet fermier
+						et la pintade fermière sont vendus à la pièce. Choisissez le
+						nombre de volailles, de sachets, de sacs ou de paquets
+						souhaité dans le panier. Connectez-vous à votre compte
+						autorisé.
 					</li>
 					<li>
 						Vérifiez le panier, les réductions éventuelles, le montant
@@ -132,12 +133,14 @@ export default function ConditionsPage() {
 					Les prix en ligne sont indicatifs, en euros TTC par unité de
 					vente. Ils peuvent varier selon les saisons, les arrivages et les
 					coûts d’approvisionnement. Le panier tient compte des quantités
-					demandées et du code promotionnel validé. Le poids demandé guide
-					la découpe. Le montant final dépend du poids net réellement pesé
-					et du tarif en vigueur en boutique le jour de l’achat. L’équipe
-					vous indique le prix avant votre décision. Vous pouvez refuser
-					tout ou partie des produits sans frais, notamment si le poids ou
-					le tarif diffère de l’estimation.
+					demandées et du code promotionnel validé. Le tarif du jour
+					s’applique au retrait. Pour les articles vendus au kilo, le poids
+					demandé guide la découpe et le poids net réellement pesé
+					détermine le montant. Pour les articles vendus à l’unité, le
+					montant dépend du nombre de pièces ou de conditionnements.
+					L’équipe vous indique le prix avant votre décision. Vous pouvez
+					refuser tout ou partie des produits sans frais, notamment si le
+					poids ou le tarif diffère de l’estimation.
 				</p>
 				<p>
 					Le retrait a lieu au {BUSINESS_INFO.address}. Pour une

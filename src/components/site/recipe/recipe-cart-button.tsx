@@ -18,12 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { hasShopPrice } from '@/lib/shop-prices';
 import { loginLink } from '@/lib/login-target';
-import {
-	displayQuantity,
-	minimumQuantity,
-	unitStep,
-	linePrice,
-} from '@/lib/quantities';
+import { displayQuantity, unitStep, linePrice } from '@/lib/quantities';
 import {
 	remainingIngredients,
 	servingsLabel,
@@ -198,8 +193,7 @@ function SelectionDialog({ returnFocus }: { returnFocus: () => void }) {
 		chosen.map(p => ({ price: p.article.price, quantity: p.quantity })),
 	).total;
 	function change(index: number, n: number) {
-		const { name, unit } = list[index].article;
-		const min = minimumQuantity(unit, name);
+		const min = unitStep(list[index].article.unit);
 		const next = n < min ? (counts[index] === 0 && n > 0 ? min : 0) : n;
 		setCounts(counts.map((v, i) => (i === index ? next : v)));
 		setError('');

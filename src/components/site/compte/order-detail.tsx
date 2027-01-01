@@ -1,4 +1,5 @@
 'use client';
+import { pickupPrice } from '@/lib/shop-prices';
 import { loginLink } from '@/lib/login-target';
 import { linePrice, displayQuantity } from '@/lib/quantities';
 
@@ -389,9 +390,7 @@ export function OrderDetail({
 								<span>{formatPrice(order.total)}</span>
 							</p>
 							<p className="mt-3 text-sm text-muted-foreground">
-								Les prix sont indicatifs et peuvent varier selon la
-								saison. Le prix du jour et le poids réel de la découpe
-								déterminent le montant en boutique.
+								Les prix sont indicatifs. {pickupPrice(items)}
 							</p>
 						</>
 					)}
@@ -422,8 +421,8 @@ export function OrderDetail({
 				{!finished && (
 					<p>
 						Sans obligation d’achat. Vérifiez l’origine, les allergènes,
-						le poids et le prix définitif avant tout achat et paiement sur
-						place.
+						les quantités et le prix définitif avant tout achat et
+						paiement sur place.
 					</p>
 				)}
 				<p>

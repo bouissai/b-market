@@ -4,12 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { suggestions } from './article-suggestions';
 import { isPhotoPending, productSearchText, unitPrice } from './catalogue';
-import {
-	displayQuantity,
-	isWholeBird,
-	unitStep,
-	validQuantity,
-} from './quantities';
+import { displayQuantity, unitStep, validQuantity } from './quantities';
 import {
 	DATED_PRICE,
 	ESTIMATED_PRICE,
@@ -117,13 +112,35 @@ test('Les 86 références du panier et les prix du 28 décembre correspondent au
 	];
 	assert.equal(rows.length, 86);
 	assert.equal(new Set(rows.map(r => r[2])).size, 86);
+	const units: Record<string, number> = {};
+	for (const [, , name, unit] of rows) {
+		units[unit] = (units[unit] ?? 0) + 1;
+		assert.equal(validQuantity(0.25, unit), unit === 'kg', name);
+		assert.equal(validQuantity(1.5, unit), unit === 'kg', name);
+		assert.ok(validQuantity(1, unit), name);
+	}
+	assert.deepEqual(units, {
+		kg: 67,
+		'100g': 11,
+		'5 kg': 2,
+		pièce: 3,
+		paquet: 2,
+		sac: 1,
+	});
 	const prices = [
 		...sql.matchAll(
 			/\('([\w-]+)', '([^']+)', '([^']+)', (\d+\.\d{2}), '(\/images\/[^']+)'/g,
 		),
 	];
 	assert.equal(prices.length, 27);
-	for (const [, id, name, unit, price, image] of prices) {
+	for (const [, id, name, importedUnit, price, image] of prices) {
+		const unit = [
+			'art6',
+			'bouissa-poulet-fermier',
+			'bouissa-pintade-fermiere',
+		].includes(id)
+			? 'pièce'
+			: importedUnit;
 		assert.ok(
 			demo.includes(`('${id}', '${name}', '${unit}', ${price}, '${image}'`),
 			name,
@@ -155,16 +172,15 @@ test('Les 86 références du panier et les prix du 28 décembre correspondent au
 		);
 		assert.ok(existsSync('public' + image), name);
 	}
-	assert.equal(Object.keys(shopPrices).length, 69);
-	assert.equal(Object.keys(packagedPrices).length, 10);
+	assert.equal(Object.keys(shopPrices).length, 66);
+	assert.equal(Object.keys(packagedPrices).length, 13);
 	assert.equal(ROAST_PRICE_CENTS, 1100);
 	assert.ok(hasShopPrice({ name: 'Poulet rôti', price: 11, unit: 'pièce' }));
 	assert.ok(!demo.includes("'Poulet rôti', 'pièce'"));
 	assert.ok(
-		!hasShopPrice({ name: 'Poulet entier', price: 5.99, unit: 'pièce' }),
+		hasShopPrice({ name: 'Poulet entier', price: 5.99, unit: 'pièce' }),
 	);
-	assert.ok(isWholeBird('Poulet fermier Label Rouge', 'kg'));
-	assert.ok(!isWholeBird('Cuisse de poulet fermier Label Rouge', 'kg'));
+	assert.ok(!hasShopPrice({ name: 'Poulet entier', price: 5.99, unit: 'kg' }));
 });
 test('Les conditionnements et sachets se vendent entiers, avec prix au kilo si le poids est connu', () => {
 	for (const { unit, price } of Object.values(packagedPrices)) {

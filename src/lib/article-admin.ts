@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { wholePoultry } from './shop-prices';
 import { normalizeWords } from './kitchen';
 
 export const articlePrice = z
@@ -32,9 +33,20 @@ export const productFields = z.object({
 	description: z.string().trim().max(5000).optional(),
 });
 
+// Éviter qu’un ancien export au kilo rétablisse les mauvaises unités.
+export const articleKey = (name: string) =>
+	normalizeWords(name).replace(/\s/g, '') || name.toLowerCase().trim();
+const byPiece = new Set(Object.keys(wholePoultry).map(articleKey));
+export const poultryUnitMessage =
+	'Les volailles entières se vendent à la pièce. Choisissez « pièce » comme unité de vente.';
+export function validSaleUnit({ name, unit }: { name: string; unit: string }) {
+	return !byPiece.has(articleKey(name)) || cleanUnit(unit) === 'pièce';
+}
+
 export const newArticle = productFields
 	.extend({ categoryId: z.string().min(1) })
-	.strict();
+	.strict()
+	.refine(validSaleUnit, { message: poultryUnitMessage });
 export const articleEdit = productFields
 	.partial()
 	.extend({
@@ -52,7 +64,3 @@ export const articleEdit = productFields
 			value.description !== undefined ||
 			value.categoryName,
 	);
-
-// Le catalogue historique mêle typographie française et saisie sans accents.
-export const articleKey = (name: string) =>
-	normalizeWords(name).replace(/\s/g, '') || name.toLowerCase().trim();

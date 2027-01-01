@@ -2,7 +2,7 @@ import { cache } from 'react';
 import { StructuredData } from '@/components/site/structured-data';
 import { originNotice, rayon, rayonName } from '@/lib/rayons';
 import { normalizeWords } from '@/lib/kitchen';
-import { isByWeight, isWholeBird } from '@/lib/quantities';
+import { isByWeight } from '@/lib/quantities';
 import { priceNotice, ROAST_PRICE_CENTS } from '@/lib/shop-prices';
 import { parisClock } from '@/lib/opening-hours';
 import { formatPrice } from '@/lib/reservation';
@@ -247,9 +247,9 @@ export default async function ProductsPage({ searchParams }: Props) {
 						<p className="pb-2">
 							{priceNotice(roast ? [...articles, roast] : articles)}{' '}
 							{articles.some(a => isByWeight(a.unit)) &&
-								'Ajustez le poids par tranches de 250 g.'}
-							{articles.some(a => isWholeBird(a.name, a.unit)) &&
-								' Comptez au moins 1 kg par volaille entière.'}
+								'Les articles au kilo se réservent par tranches de 250 g.'}
+							{articles.some(a => a.unit === 'pièce') &&
+								' Pour les articles à la pièce, choisissez le nombre souhaité.'}
 						</p>
 					</details>
 					<Link

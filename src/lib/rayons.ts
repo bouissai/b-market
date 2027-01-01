@@ -29,7 +29,7 @@ const rayons = {
 	},
 	volaille: {
 		title: 'Poulet et volaille halal à Fontaine',
-		intro: 'Pour une volaille entière, indiquez le poids souhaité et le nombre de pièces. Le prix final dépend de la pesée.',
+		intro: 'Les poulets entiers et la pintade fermière se réservent à la pièce. Pour les découpes, choisissez le poids par tranches de 250 g.',
 		recipe: 'Recettes de volaille',
 	},
 	epices: {

@@ -1,4 +1,5 @@
 'use client';
+import { pickupPrice } from '@/lib/shop-prices';
 import { linePrice } from '@/lib/quantities';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -330,9 +331,8 @@ export function Preparation({
 							</p>
 							{!cancelled && (
 								<p className="text-xs text-stone-600 mt-2">
-									Poids et prix indicatifs. À la remise, appliquez le
-									tarif du jour et le poids réel de la découpe. Ce bon
-									ne vaut pas facture.
+									{pickupPrice(order.items)} Ce bon ne vaut pas
+									facture.
 								</p>
 							)}
 						</>

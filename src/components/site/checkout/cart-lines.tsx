@@ -12,7 +12,7 @@ import {
 	linePrice,
 	isByWeight,
 	needsQuantityReview,
-	minimumQuantity,
+	unitStep,
 	unitChanged,
 	displayQuantity,
 } from '@/lib/quantities';
@@ -27,14 +27,14 @@ export function CartLines({ disabled = false }: { disabled?: boolean }) {
 				const busy = loadingItems.has(article.id!);
 				const indicative = !hasShopPrice(article);
 				if (needsQuantityReview({ article, quantity, unitAtAdd })) {
-					const minimum = minimumQuantity(article.unit, article.name);
+					const minimum = unitStep(article.unit);
 					return (
 						<li key={article.id} className="space-y-3 py-5">
 							<p className="font-bold">{article.name}</p>
 							<p className="text-sm text-accent" role="alert">
 								{unitChanged(unitAtAdd, article.unit)
 									? 'L’unité de vente a changé.'
-									: 'Prévoyez au moins 1 kg par volaille entière.'}{' '}
+									: 'Choisissez une quantité adaptée à cette unité.'}{' '}
 								Votre sélection de{' '}
 								{displayQuantity(quantity, unitAtAdd ?? article.unit)}{' '}
 								est en attente.{' '}

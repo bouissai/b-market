@@ -1,10 +1,5 @@
 import { articlePrice } from './article-admin';
-import {
-	isWholeBird,
-	lineCents,
-	minimumQuantity,
-	displayQuantity,
-} from '@/lib/quantities';
+import { lineCents, validQuantity } from '@/lib/quantities';
 import { z } from 'zod';
 import { OrderStatus, type OrderStatusKey } from '@/types/order';
 
@@ -36,17 +31,6 @@ export function reservationInput(version: string) {
 			total: amount,
 			promoCode: promoInput.shape.code.nullable(),
 			customerNote: z.string().trim().max(400).optional(),
-			birds: z
-				.array(
-					z
-						.object({
-							articleId: identifier,
-							count: z.number().int().min(1).max(99),
-						})
-						.strict(),
-				)
-				.max(100)
-				.optional(),
 			termsRead: z.literal(true),
 			termsVersion: z.literal(version),
 		})
@@ -120,27 +104,12 @@ export const proposalInput = z
 				name: z.string().trim().min(1).max(120),
 				quantity,
 				price: articlePrice,
-				birdCount: z.number().int().min(1).max(99).optional(),
 				message: z.string().trim().max(500),
 			})
-			.strict(),
+			.strict()
+			.refine(line => validQuantity(line.quantity, line.unit)),
 	})
 	.strict();
-// Le libellé validé accompagne le prix au kilo sur le bon, le compte et les e-mails.
-export function replacementName(
-	{ name, quantity, birdCount }: z.infer<typeof proposalInput>['proposal'],
-	article: { name: string; unit: string },
-) {
-	if (!isWholeBird(article.name, article.unit))
-		return birdCount === undefined ? name : null;
-	if (
-		!birdCount ||
-		birdCount * minimumQuantity(article.unit, article.name) > quantity
-	)
-		return null;
-	return name + ' · ' + displayQuantity(birdCount, 'pièce');
-}
-
 export const replacementDecisionInput = z
 	.object({
 		expectedVersion: z.iso.datetime(),
@@ -171,36 +140,6 @@ export const cancelInput = z.union([
 export type Reservation = z.infer<ReturnType<typeof reservationInput>>;
 export type AdminOrder = z.infer<typeof adminOrderInput>;
 export type OrderChanges = z.infer<typeof editOrderInput>;
-
-// Ne jamais déduire le nombre de volailles du poids ni croire les libellés du client.
-// Cette consigne accompagne le bon, le suivi et les impressions sans modifier les anciennes commandes.
-export function birdInstructions(
-	items: {
-		articleId: string;
-		nameAtOrder: string;
-		unit: string;
-		quantity: number;
-	}[],
-	birds: Reservation['birds'] = [],
-) {
-	const whole = items.filter(i => isWholeBird(i.nameAtOrder, i.unit));
-	const counts = new Map(birds.map(b => [b.articleId, b.count]));
-	if (whole.length !== birds.length || counts.size !== birds.length)
-		return null;
-	const instructions: string[] = [];
-	for (const i of whole) {
-		const n = counts.get(i.articleId);
-		if (
-			!n ||
-			!Number.isInteger(n) ||
-			n < 1 ||
-			n * minimumQuantity(i.unit, i.nameAtOrder) > i.quantity
-		)
-			return null;
-		instructions.push(i.nameAtOrder + ' × ' + n);
-	}
-	return instructions.join('\n');
-}
 
 export function sameCart(
 	expected: Reservation['orderItems'],

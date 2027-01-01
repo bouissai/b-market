@@ -1,4 +1,9 @@
-import { articleEdit, articleKey } from '@/lib/article-admin';
+import {
+	articleEdit,
+	articleKey,
+	validSaleUnit,
+	poultryUnitMessage,
+} from '@/lib/article-admin';
 import { unitChanged } from '@/lib/quantities';
 import { requireAdmin } from '@/lib/auth-guards';
 import { prisma } from '@/lib/prisma';
@@ -131,6 +136,16 @@ export async function PATCH(
 						'Cette fiche a changé. Actualisez les produits et vérifiez le nouveau prix.',
 				},
 				{ status: 409 },
+			);
+		if (
+			!validSaleUnit({
+				name: name ?? existingArticle.name,
+				unit: unit ?? existingArticle.unit,
+			})
+		)
+			return NextResponse.json(
+				{ message: poultryUnitMessage },
+				{ status: 400 },
 			);
 		const changingUnit = unit && unitChanged(existingArticle.unit, unit);
 		if (

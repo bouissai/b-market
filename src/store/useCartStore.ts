@@ -1,6 +1,5 @@
 import {
 	unitStep,
-	minimumQuantity,
 	needsQuantityReview,
 	validQuantity,
 	isByWeight,
@@ -46,6 +45,7 @@ const itemsSchema = z
 	.array(
 		z.object({
 			quantity,
+			unitAtAdd: identifier.nullish(),
 			article: z.object({
 				id: identifier,
 				name: z.string().min(1),
@@ -57,7 +57,9 @@ const itemsSchema = z
 	)
 	.max(100)
 	.refine(items =>
-		items.every(i => validQuantity(i.quantity, i.article.unit)),
+		items.every(i =>
+			validQuantity(i.quantity, i.unitAtAdd ?? i.article.unit),
+		),
 	);
 
 function saveLocal(items: CartItem[]) {
@@ -105,8 +107,14 @@ async function refreshGuestCart(items: CartItem[]) {
 		return items.flatMap((item): CartItem[] => {
 			const fresh = current.get(item.article.id!);
 			if (!fresh) return [];
-			if (unitChanged(item.article.unit, fresh.unit)) return [item];
-			return [{ ...item, article: fresh }];
+			// Garder l’unité d’origine jusqu’à une nouvelle sélection explicite.
+			return [
+				{
+					...item,
+					article: fresh,
+					unitAtAdd: item.unitAtAdd ?? item.article.unit,
+				},
+			];
 		});
 	} catch {
 		return items;
@@ -255,8 +263,10 @@ export const useCartStore = create<CartStore>((set, get) => ({
 		);
 		await get().updateQuantity(
 			article,
-			!previous || unitChanged(previous.article.unit, article.unit)
-				? minimumQuantity(article.unit, article.name)
+			!previous ||
+				needsQuantityReview(previous) ||
+				unitChanged(previous.article.unit, article.unit)
+				? unitStep(article.unit)
 				: previous.quantity + unitStep(article.unit),
 		);
 	},
@@ -280,19 +290,25 @@ export const useCartStore = create<CartStore>((set, get) => ({
 			);
 			for (const item of items) {
 				const articleId = item.article.id;
-				const count =
-					(updated.get(articleId)?.quantity ?? 0) + item.quantity;
+				const current = updated.get(articleId);
 				if (
-					unitChanged(
-						updated.get(articleId)?.article.unit,
-						item.article.unit,
-					) ||
-					!validQuantity(
-						item.quantity,
-						item.article.unit,
-						item.article.name,
-					) ||
-					!validQuantity(count, item.article.unit, item.article.name) ||
+					current &&
+					(needsQuantityReview(current) ||
+						unitChanged(current.article.unit, item.article.unit))
+				) {
+					result.errors.push({
+						articleId,
+						reason:
+							'L’unité de ' +
+							item.article.name +
+							' a changé. Vérifiez votre panier.',
+					});
+					continue;
+				}
+				const count = (current?.quantity ?? 0) + item.quantity;
+				if (
+					!validQuantity(item.quantity, item.article.unit) ||
+					!validQuantity(count, item.article.unit) ||
 					(!updated.has(articleId) && updated.size >= 100)
 				) {
 					result.errors.push({
@@ -330,7 +346,7 @@ export const useCartStore = create<CartStore>((set, get) => ({
 			});
 			return;
 		}
-		if (count !== 0 && !validQuantity(count, article.unit, article.name)) {
+		if (count !== 0 && !validQuantity(count, article.unit)) {
 			toast({
 				title: isByWeight(article.unit)
 					? 'Vérifiez le poids minimum et choisissez un multiple de 250 g, jusqu’à 99 kg.'

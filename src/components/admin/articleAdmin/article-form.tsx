@@ -11,7 +11,13 @@ import {
 	DialogTitle,
 	DialogDescription,
 } from '@/components/ui/dialog';
-import { cleanUnit, parsePrice, priceText } from '@/lib/article-admin';
+import {
+	cleanUnit,
+	parsePrice,
+	priceText,
+	validSaleUnit,
+	poultryUnitMessage,
+} from '@/lib/article-admin';
 import { rayonName } from '@/lib/rayons';
 import { extractPublicId } from '@/lib/helpers/extractPublicId';
 import { useArticleStore } from '@/store/useArticleStore';
@@ -79,6 +85,10 @@ export function ArticleForm({
 		const rayon = categories.find(c => c.id === category);
 		if (!name || !unit || !rayon) {
 			setIssue('Vérifiez le nom du produit, le rayon et l’unité.');
+			return;
+		}
+		if (!validSaleUnit({ name, unit })) {
+			setIssue(poultryUnitMessage);
 			return;
 		}
 		if (!price) {
@@ -170,7 +180,7 @@ export function ArticleForm({
 						)}
 						<div className="grid grid-cols-2 gap-3">
 							<label>
-								Prix TTC en €
+								Prix TTC (€{unit && ' / ' + unit})
 								<Input
 									className="mt-1 h-11 bg-white font-bold tabular-nums"
 									required

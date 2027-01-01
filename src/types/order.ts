@@ -88,7 +88,6 @@ export interface ReplacementRequest {
 		name: string;
 		quantity: number;
 		price: number;
-		birdCount?: number;
 		message: string;
 	};
 }

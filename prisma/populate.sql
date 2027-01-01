@@ -103,10 +103,10 @@ VALUES
     ('cmkvnbfcq0000qx018gcni9y0', 'Aile de poulet', 'kg', 5.99, '/images/aile-poulet.webp', 'Pour des ailes rôties au four ou grillées, préparez une marinade au citron, à l’ail et au paprika.', NOW(), NOW(), 'cat3'),
     ('cmxu1jjda000fqc19q3w9thuw', 'Cuisse de poulet', 'kg', 5.99, '/images/cuisse-poulet-crue.webp', 'Une cuisse entière avec le haut de cuisse et le pilon, à rôtir au four ou à mijoter en cocotte.', NOW(), NOW(), 'cat3'),
     ('bouissa-foie-volaille', 'Foie de volaille', 'kg', 8.99, '/images/foie-volaille.webp', 'À poêler avec des oignons et du persil ou à utiliser dans une farce.', NOW(), NOW(), 'cat3'),
-    ('art6', 'Poulet entier', 'kg', 5.99, '/images/poulet-entier.webp', 'Poulet cru vendu au kilo. Indiquez le nombre de poulets et le poids total souhaités.', NOW(), NOW(), 'cat3'),
+    ('art6', 'Poulet entier', 'pièce', 5.99, '/images/poulet-entier.webp', 'Poulet cru vendu à la pièce. Précisez au retrait si vous souhaitez le faire découper.', NOW(), NOW(), 'cat3'),
     ('bouissa-cuisse-dinde', 'Cuisse de dinde', 'kg', 8.99, '/images/no-img.png', 'À rôtir entière sur un lit de légumes ou à faire découper pour un plat mijoté.', NOW(), NOW(), 'cat3'),
-    ('bouissa-pintade-fermiere', 'Pintade fermière Label Rouge', 'kg', 12.99, '/images/no-img.png', 'Pintade fermière entière à cuire en cocotte avec des champignons ou à rôtir au four.', NOW(), NOW(), 'cat3'),
-    ('bouissa-poulet-fermier', 'Poulet fermier Label Rouge', 'kg', 8.99, '/images/no-img.png', 'Poulet fermier entier vendu au poids. Précisez si vous souhaitez le faire découper.', NOW(), NOW(), 'cat3'),
+    ('bouissa-pintade-fermiere', 'Pintade fermière Label Rouge', 'pièce', 12.99, '/images/no-img.png', 'Pintade fermière entière vendue à la pièce, à cuire en cocotte ou à rôtir au four.', NOW(), NOW(), 'cat3'),
+    ('bouissa-poulet-fermier', 'Poulet fermier Label Rouge', 'pièce', 8.99, '/images/no-img.png', 'Poulet fermier entier vendu à la pièce. Précisez si vous souhaitez le faire découper.', NOW(), NOW(), 'cat3'),
     ('bouissa-cuisse-poulet-fermier', 'Cuisse de poulet fermier Label Rouge', 'kg', 11.99, '/images/no-img.png', 'Cuisse de poulet fermier à faire dorer au four avec des pommes de terre et du thym.', NOW(), NOW(), 'cat3'),
     ('bouissa-girofle', 'Clous de girofle', '100g', 2.99, '/images/girofle.webp', 'Des clous entiers à piquer dans un oignon pour parfumer un bouillon ou un pot-au-feu.', NOW(), NOW(), 'cat4'),
     ('cmkwwdkld000gqx0125w4qmek', 'Cannelle moulue 100 g', '100g', 2.99, '/images/cannelle.webp', 'Cannelle en poudre pour les tajines et les plats sucrés-salés. Une pincée suffit pour parfumer une sauce.', NOW(), NOW(), 'cat4'),
@@ -185,7 +185,7 @@ VALUES
     ('ring5', 'recipe1', 'Herbes de Provence', '1 sachet', 5, NULL, NULL),
 
     -- Poulet rôti aux épices
-    ('ring6', 'recipe2', 'Poulet entier', '1 pièce', 1, NULL, NULL),
+    ('ring6', 'recipe2', 'Poulet entier', '1 pièce', 1, 'art6', 1),
     ('ring7', 'recipe2', 'Mélange Ras el hanout', '2 cuillères à soupe', 2, 'art8', 1),
     ('ring8', 'recipe2', 'Huile d''olive', '3 cuillères à soupe', 3, NULL, NULL),
     ('ring9', 'recipe2', 'Thym', 'quelques branches', 4, NULL, NULL),
@@ -193,7 +193,7 @@ VALUES
 
     -- Couscous royal
     ('ring11', 'recipe3', 'Épaule d''agneau', '800 g', 1, 'art12', 1),
-    ('ring12', 'recipe3', 'Poulet entier', '1 pièce', 2, NULL, NULL),
+    ('ring12', 'recipe3', 'Poulet entier', '1 pièce', 2, 'art6', 1),
     ('ring13', 'recipe3', 'Merguez', '8 pièces', 3, NULL, NULL),
     ('ring14', 'recipe3', 'Semoule fine', '500 g', 4, 'art10', 0.5),
     ('ring15', 'recipe3', 'Légumes à couscous', 'assortiment', 5, NULL, NULL),

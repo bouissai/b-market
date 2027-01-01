@@ -10,42 +10,24 @@ export function isByWeight(unit?: string) {
 	return unit?.trim().toLowerCase() === 'kg';
 }
 
-// Une volaille entière est pesée. Le client peut ensuite préciser le poids.
-export function isWholeBird(name?: string, unit?: string) {
-	return (
-		isByWeight(unit) &&
-		(name === 'Poulet entier' ||
-			name === 'Pintade fermière Label Rouge' ||
-			name === 'Poulet fermier Label Rouge')
-	);
-}
-
 export function unitStep(unit?: string) {
 	return isByWeight(unit) ? 0.25 : 1;
 }
 
-// Le poids initial des volailles entières sert aussi de minimum par pièce.
-// Les ajustements restent possibles par quarts de kilo.
-export function minimumQuantity(unit?: string, name?: string) {
-	return isWholeBird(name, unit) ? 1 : unitStep(unit);
-}
-
 export function needsQuantityReview(item: {
-	article: { name?: string; unit?: string };
+	article: { unit?: string };
 	unitAtAdd?: string | null;
 	quantity: number;
 }) {
 	return (
 		unitChanged(item.unitAtAdd, item.article.unit) ||
-		!validQuantity(item.quantity, item.article.unit, item.article.name)
+		!validQuantity(item.quantity, item.article.unit)
 	);
 }
 
-export function validQuantity(q: number, unit?: string, name?: string) {
+export function validQuantity(q: number, unit?: string) {
 	const step = unitStep(unit);
-	return (
-		q >= minimumQuantity(unit, name) && q <= 99 && Number.isInteger(q / step)
-	);
+	return q >= step && q <= 99 && Number.isInteger(q / step);
 }
 
 const decimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });

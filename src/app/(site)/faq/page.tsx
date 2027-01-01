@@ -1,5 +1,5 @@
 import { BUSINESS_INFO, pageMetadata, PHONE_LINK } from '@/lib/site-seo';
-import { PRICE_DATE } from '@/lib/shop-prices';
+import { PRICE_DATE, POULTRY_PRICE_DATE } from '@/lib/shop-prices';
 import Link from 'next/link';
 import { OPEN_DAYS, HOURS_LABEL, CLOSED_DAY } from '@/lib/opening-hours';
 
@@ -92,20 +92,22 @@ export default function FaqPage() {
 				<section>
 					<h2>Peut-on réserver moins d’un kilo ?</h2>
 					<p>
-						Pour les découpes, oui, dès 250 g et par tranches de 250 g.
-						Pour les volailles entières, choisissez le poids total
-						souhaité (1 kg minimum par pièce) et précisez le nombre de
-						volailles dans votre demande. Le poids réel est vérifié au
-						retrait. Les pièces et les sachets se réservent à l’unité.
+						Pour les découpes, oui, dès 250 g et par tranches de 250 g. Le
+						poulet entier, le poulet fermier et la pintade fermière se
+						réservent à la pièce. Sélectionnez directement le nombre
+						souhaité dans le panier. Les sachets, sacs et paquets se
+						réservent aussi à l’unité.
 					</p>
 				</section>
 				<section>
 					<h2>Pourquoi le total est-il estimé ?</h2>
 					<p>
-						L’astérisque (*) signale les prix TTC mis à jour le{' '}
-						{PRICE_DATE}. Les tarifs peuvent évoluer avec les saisons, les
-						arrivages et les coûts d’achat. Au retrait, vérifiez le tarif
-						affiché en boutique et le poids net après découpe. Vous pouvez
+						L’astérisque (*) indique les tarifs TTC confirmés par la
+						boutique le {PRICE_DATE}, ou le {POULTRY_PRICE_DATE} pour les
+						volailles entières crues à la pièce. Les tarifs peuvent
+						évoluer avec les saisons, les arrivages et les coûts d’achat.
+						Au retrait, vérifiez le tarif affiché en boutique et, pour les
+						articles au kilo, le poids net après découpe. Vous pouvez
 						refuser l’achat sans frais, même après confirmation.{' '}
 						<Link href="/cgv">Conditions de réservation et de vente</Link>
 					</p>

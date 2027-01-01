@@ -12,7 +12,6 @@ import {
 	displayQuantity,
 	validQuantity,
 	unitChanged,
-	minimumQuantity,
 	needsQuantityReview,
 } from '@/lib/quantities';
 import { formatPrice, totals } from '@/lib/reservation';
@@ -44,7 +43,7 @@ export function CartMergeDialog() {
 			existing &&
 			unitChanged(
 				existing.unitAtAdd ?? existing.article.unit,
-				line.article.unit,
+				line.unitAtAdd ?? line.article.unit,
 			)
 		);
 	});
@@ -55,16 +54,7 @@ export function CartMergeDialog() {
 		{ id: 'db', label: 'Garder celui de mon compte', items: remoteCart },
 	] as const;
 	const selection = options.find(o => o.id === choice)!.items;
-	// Un ancien panier peut contenir moins de 1 kg de volaille entière.
-	const adjusted = selection.map(item => {
-		const min = minimumQuantity(item.article.unit, item.article.name);
-		return item.quantity < min &&
-			!unitChanged(item.unitAtAdd, item.article.unit)
-			? { ...item, quantity: min }
-			: item;
-	});
-	const correction =
-		choice !== 'db' && adjusted.some((item, i) => item !== selection[i]);
+	const correction = selection.some(needsQuantityReview);
 	const invalid =
 		selection.length > 100 ||
 		selection.some(
@@ -75,7 +65,7 @@ export function CartMergeDialog() {
 		if (invalid || busy || incompatible) return;
 		setBusy(true);
 		try {
-			await handleMergeOption(choice, adjusted);
+			await handleMergeOption(choice, selection);
 		} finally {
 			setBusy(false);
 		}
@@ -153,9 +143,9 @@ export function CartMergeDialog() {
 				</ul>
 				{correction && !incompatible && (
 					<p role="status">
-						Pour les volailles entières de moins de 1 kg, valider ce
-						panier portera le poids à 1 kg. Vous pourrez le modifier ou
-						retirer la ligne.
+						Une unité de vente a changé. Après validation du panier,
+						choisissez à nouveau la quantité de l’article concerné ou
+						retirez-le. Les poids ne sont jamais convertis en pièces.
 					</p>
 				)}
 				{incompatible && (

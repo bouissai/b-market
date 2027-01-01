@@ -1,6 +1,6 @@
 'use client';
 
-import { isByWeight, needsQuantityReview } from '@/lib/quantities';
+import { needsQuantityReview } from '@/lib/quantities';
 import { ShoppingBag, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/sheet';
 import { CartClearConfirmDialog } from '@/components/site/landingPage/cart-clear-confirm-dialog';
 import { CartLines } from '@/components/site/checkout/cart-lines';
-import { hasShopPrice, PRICE_DATE } from '@/lib/shop-prices';
+import { EstimateNotice } from '@/components/site/estimate-notice';
 import { loginLink } from '@/lib/login-target';
 import { formatPrice } from '@/lib/reservation';
 import { BUSINESS_INFO, PHONE_LINK } from '@/lib/site-seo';
@@ -145,11 +145,7 @@ export function Cart({ className = '' }: { className?: string }) {
 								)}
 							</p>
 							<p className="text-sm text-muted-foreground">
-								{cartItems.some(i => hasShopPrice(i.article)) &&
-									`* Prix TTC du ${PRICE_DATE}. `}
-								{cartItems.some(i => isByWeight(i.article.unit))
-									? 'Tarif du jour et pesée au retrait.'
-									: 'Tarif du jour au retrait.'}{' '}
+								<EstimateNotice items={cartItems} />{' '}
 								<SheetClose asChild>
 									<Link href="/cgv" className="underline">
 										Conditions de réservation

@@ -59,10 +59,10 @@ export async function replaceCartByUserId(
 				items.some(
 					i =>
 						!byId.has(i.articleId) ||
+						// Une ligne transférée dans son ancienne unité doit rester à vérifier.
 						!validQuantity(
 							i.quantity,
-							byId.get(i.articleId)?.unit,
-							byId.get(i.articleId)?.name,
+							i.unitAtAdd ?? byId.get(i.articleId)?.unit,
 						),
 				)
 			)
@@ -140,8 +140,8 @@ export async function addRecipeItems(
 							' a changé. Vérifiez votre panier.',
 					});
 				} else if (
-					!validQuantity(quantity, article.unit, article.name) ||
-					!validQuantity(total, article.unit, article.name)
+					!validQuantity(quantity, article.unit) ||
+					!validQuantity(total, article.unit)
 				) {
 					result.errors.push({
 						articleId,

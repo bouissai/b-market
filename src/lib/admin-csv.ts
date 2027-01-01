@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { cleanUnit, validSaleUnit, poultryUnitMessage } from './article-admin';
 import { unitChanged } from '@/lib/quantities';
 import { parseCsv, toCsv } from '@/lib/csv';
 import {
@@ -70,16 +71,22 @@ type RecipePreview = {
 	stepCount: number;
 };
 
-const articleImportSchema = z.object({
-	id: z.string().optional(),
-	name: z.string().min(1, 'Le nom est requis'),
-	unit: z.string().min(1, "L'unité est requise"),
-	price: z.coerce.number().positive('Le prix doit être positif'),
-	image: z.string().optional(),
-	description: z.string().optional(),
-	categoryId: z.string().optional(),
-	categoryName: z.string().optional(),
-});
+const articleImportSchema = z
+	.object({
+		id: z.string().optional(),
+		name: z.string().min(1, 'Le nom est requis'),
+		unit: z
+			.string()
+			.trim()
+			.min(1, "L'unité est requise")
+			.transform(cleanUnit),
+		price: z.coerce.number().positive('Le prix doit être positif'),
+		image: z.string().optional(),
+		description: z.string().optional(),
+		categoryId: z.string().optional(),
+		categoryName: z.string().optional(),
+	})
+	.refine(validSaleUnit, { message: poultryUnitMessage });
 
 function assertHeaders(
 	actual: string[],

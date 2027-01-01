@@ -7,8 +7,6 @@ import {
 } from '@/lib/order-flow';
 import { prisma } from '@/lib/prisma';
 import {
-	birdInstructions,
-	replacementName,
 	sameCart,
 	totals,
 	validPromo,
@@ -161,7 +159,6 @@ function checkedTotal(
 		price: number;
 		quantity: number;
 		unit: string;
-		nameAtOrder?: string | null;
 	}[],
 	discount?: number,
 ) {
@@ -172,11 +169,7 @@ function checkedTotal(
 			item =>
 				!Number.isFinite(item.price) ||
 				item.price < 0 ||
-				!validQuantity(
-					item.quantity,
-					item.unit,
-					item.nameAtOrder ?? undefined,
-				),
+				!validQuantity(item.quantity, item.unit),
 		)
 	) {
 		throw new OrderError('Articles ou quantités invalides.');
@@ -268,14 +261,6 @@ export async function createOrder(
 				};
 			});
 
-			const birds =
-				'termsRead' in request
-					? birdInstructions(items, request.birds)
-					: '';
-			if (birds === null)
-				throw new OrderError(
-					'Vérifiez le nombre de volailles entières et leur poids dans votre panier.',
-				);
 			const promoRef =
 				'promoCode' in request
 					? request.promoCode && { code: request.promoCode }
@@ -313,11 +298,7 @@ export async function createOrder(
 					status: 'PENDING',
 					note: 'note' in request ? request.note : null,
 					customerNote:
-						'termsRead' in request
-							? [birds, request.customerNote]
-									.filter(Boolean)
-									.join('\n') || null
-							: null,
+						'termsRead' in request ? request.customerNote || null : null,
 					notifications:
 						'termsRead' in request
 							? { create: [{ kind: 'NEW' }, { kind: 'RECEIVED' }] }
@@ -400,13 +381,9 @@ export async function proposeReplacement(
 				throw new OrderError(
 					'Le catalogue a changé. Vérifiez l’article et son unité.',
 				);
-			if (!validQuantity(proposal.quantity, article.unit, article.name))
+			if (!validQuantity(proposal.quantity, article.unit))
 				throw new OrderError('Quantité invalide pour cet article.');
-			const proposedName = replacementName(proposal, article);
-			if (!proposedName)
-				throw new OrderError(
-					'Vérifiez le nombre de volailles entières et le poids proposé.',
-				);
+			const proposedName = proposal.name;
 			const originalName = item.nameAtOrder ?? item.article.name;
 			const originalUnit = item.unitAtOrder ?? item.article.unit;
 			if (
@@ -695,7 +672,7 @@ export async function updateOrder(id: number, changes: OrderChanges) {
 						select: { id: true, price: true, unit: true, name: true },
 					});
 					if (!article) throw new OrderError('Article introuvable.', 404);
-					if (!validQuantity(change.quantity, article.unit, article.name))
+					if (!validQuantity(change.quantity, article.unit))
 						throw new OrderError('Quantité invalide pour cet article.');
 					await tx.orderItem.upsert({
 						where: {

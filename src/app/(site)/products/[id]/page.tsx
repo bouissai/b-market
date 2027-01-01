@@ -1,8 +1,8 @@
 import { getRecipesForArticle } from '@/services/recipeService';
 import RecipeGrid from '@/components/site/recipe/recipe-grid';
-import { displayQuantity, isByWeight, minimumQuantity } from '@/lib/quantities';
+import { displayQuantity, isByWeight, unitStep } from '@/lib/quantities';
 import { originNotice, rayonName } from '@/lib/rayons';
-import { hasShopPrice, DATED_PRICE } from '@/lib/shop-prices';
+import { hasShopPrice, datedPrice } from '@/lib/shop-prices';
 import { ProductGuidance } from '@/components/site/products/product-guidance';
 import { ProductImage, Price } from '@/components/site/products/products';
 import { AddToCart } from '@/components/site/products/product-card';
@@ -48,10 +48,10 @@ export async function generateMetadata({ params }: Props) {
 		a.name +
 			' chez B Market, boucherie Bouissa à Fontaine près de Grenoble. ' +
 			(hasShopPrice(a)
-				? DATED_PRICE
+				? datedPrice(a)
 				: isByWeight(a.unit)
 					? 'Prix indicatif au kilo. Réservation dès ' +
-						displayQuantity(minimumQuantity(a.unit, a.name), a.unit) +
+						displayQuantity(unitStep(a.unit), a.unit) +
 						'.'
 					: a.unit === '100g'
 						? 'Prix indicatif pour 100 g et au kilo.'

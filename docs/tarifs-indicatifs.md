@@ -1,10 +1,10 @@
 # Tarifs de la boucherie Bouissa
 
-## Prix mis à jour le 28/12/2026
+## Grille du 28/12/2026 et volailles entières confirmées le 01/01/2027
 
 La boutique a confirmé 78 tarifs pour les articles du panier et le tarif du poulet rôti à la pièce. Les viandes et les volailles sont d’origine française et locale, hors produits surgelés. Un astérisque (*) suit le montant sur les fiches et dans le panier. La [grille de référence](../src/lib/shop-prices.ts) associe chaque libellé au prix communiqué. Si le prix, le nom ou l’unité ne correspond plus, l’étoile disparaît. La date ne change pas lors d’une simple modification de photo.
 
-Pour toutes les réservations, le montant final dépend du prix en vigueur au retrait et de la pesée en boutique.
+Le tarif du jour s’applique au retrait. Seuls les articles au kilo sont facturés selon le poids net. Pour les autres, multipliez le tarif par le nombre de pièces, sachets, sacs ou paquets.
 
 ### Bœuf
 
@@ -91,14 +91,14 @@ Le bifteck haché reprend la fiche du steak haché, et la côte d’agneau celle
 | Aile de poulet | 5,99 € | kg |
 | Cuisse de poulet | 5,99 € | kg |
 | Foie de volaille | 8,99 € | kg |
-| Poulet entier | 5,99 € | kg |
+| Poulet entier | 5,99 € | pièce |
 | Cuisse de dinde | 8,99 € | kg |
-| Pintade fermière Label Rouge | 12,99 € | kg |
-| Poulet fermier Label Rouge | 8,99 € | kg |
+| Pintade fermière Label Rouge | 12,99 € | pièce |
+| Poulet fermier Label Rouge | 8,99 € | pièce |
 | Cuisse de poulet fermier Label Rouge | 11,99 € | kg |
 | Poulet rôti | 11,00 € | pièce |
 
-Le poulet entier cru se réserve au poids. La rôtisserie gère séparément le stock de poulets rôtis, les horaires de retrait et le tarif de la fournée. Un prix saisi pour la journée reste prioritaire.
+Depuis le 01/01/2027, le poulet entier, le poulet fermier Label Rouge et la pintade fermière Label Rouge se réservent à la pièce. Les découpes conservent leurs tarifs au kilo. La rôtisserie gère séparément le stock de poulets rôtis, les horaires de retrait et le tarif de la fournée. Un prix saisi pour la journée reste prioritaire.
 
 ### Épices et épicerie
 
@@ -128,7 +128,7 @@ Les huit articles suivants conservent les prix relevés le 28/12/2026 sur la pag
 
 ## Mise à jour du catalogue
 
-La [grille complémentaire](../prisma/migrations/20261228213000_tarifs_region_epicerie/migration.sql) fait passer le catalogue de 64 à 86 références. Les quatre articles réactivés gardent leurs identifiants. Les anciens paniers de poulets entiers à la pièce demandent une nouvelle sélection au kilo. Les commandes enregistrées restent inchangées.
+La [grille complémentaire](../prisma/migrations/20261228213000_tarifs_region_epicerie/migration.sql) fait passer le catalogue de 64 à 86 références. Les quatre articles réactivés gardent leurs identifiants. La [correction des unités de vente](../prisma/migrations/20270101023000_volailles_a_la_piece/migration.sql) conserve les identifiants et les montants des trois volailles entières. Dans un ancien panier au kilo, le client doit choisir le nombre de pièces ou retirer la ligne. Les commandes passées conservent leur unité d’origine.
 
 Pour une future grille, créer une nouvelle migration et mettre à jour la grille de référence et sa date. Ne jamais utiliser `prisma/populate.sql` pour actualiser une boutique existante, car ce script efface les données.
 

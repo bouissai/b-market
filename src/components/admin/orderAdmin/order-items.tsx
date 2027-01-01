@@ -5,7 +5,7 @@ import { useArticleStore } from '@/store/useArticleStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { QuantityPicker } from '@/components/quantity-picker';
-import { minimumQuantity, linePrice } from '@/lib/quantities';
+import { unitStep, linePrice } from '@/lib/quantities';
 import { formatPrice } from '@/lib/reservation';
 import { normalizeWords } from '@/lib/kitchen';
 import type { OrderDetailsDTO } from '@/types/order';
@@ -99,7 +99,7 @@ export function OrderItems({
 												name: a.name,
 												price: a.price,
 												unit: a.unit,
-												quantity: minimumQuantity(a.unit, a.name),
+												quantity: unitStep(a.unit),
 											},
 										]);
 										setQuery('');

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	articleEdit,
+	newArticle,
+	validSaleUnit,
 	articleKey,
 	cleanUnit,
 	parsePrice,
@@ -121,4 +123,23 @@ test('Chaque suggestion a un prix au kilo révisable, un rayon unique et une ide
 		[{ ...rows[0], name: 'Autre nom' }],
 	])
 		assert.equal(choicesInput.safeParse(bad).success, false);
+});
+
+test('Les anciennes fiches de volailles entières au kilo sont rejetées sans toucher aux découpes', () => {
+	for (const name of [
+		'Poulet entier',
+		'POULET FERMIER LABEL ROUGE',
+		'Pintade fermiere Label Rouge',
+	]) {
+		const input = { name, price: 8.99, categoryId: 'cat3', unit: 'kg' };
+		assert.ok(!newArticle.safeParse(input).success);
+		assert.equal(newArticle.parse({ ...input, unit: 'piece' }).unit, 'pièce');
+		assert.equal(validSaleUnit(input), false);
+	}
+	assert.ok(
+		validSaleUnit({
+			name: 'Cuisse de poulet fermier Label Rouge',
+			unit: 'kg',
+		}),
+	);
 });

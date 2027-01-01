@@ -29,16 +29,16 @@ Tout le monde peut consulter le catalogue et estimer son panier. Les réservatio
 ## Préparer et remettre les articles
 
 1. Ouvrez [Commandes](https://bmarket.fr/admin/orders) avec le compte de la boutique. La file visible se met à jour toutes les 15 secondes et au retour dans l’onglet. Les nouvelles demandes apparaissent en tête. L’adresse contact@bmarket.fr reçoit également une alerte pour chaque demande du site.
-2. Dans **À confirmer**, ouvrez le bon. Vérifiez le stock, les quantités et la demande de découpe. En cas de doute, utilisez le numéro du client avant de préparer. Les découpes au kilo commencent à 250 g, puis augmentent par tranches de 250 g. Pour une volaille entière crue, vérifiez le nombre de pièces dans les consignes et le poids total demandé (minimum de saisie de 1 kg par pièce). Le poids réel est déterminé à la pesée. Les pièces et les sachets restent entiers.
+2. Dans **À confirmer**, ouvrez le bon. Vérifiez le stock, les quantités et la demande de découpe. En cas de doute, utilisez le numéro du client avant de préparer. Les découpes au kilo commencent à 250 g, puis augmentent par tranches de 250 g. Les poulets entiers, les poulets fermiers et les pintades fermières sont vendus à la pièce. Lisez la quantité directement sur la ligne du bon. Les sacs, paquets et sachets se réservent aussi par unités entières.
 3. Sélectionnez **Confirmer** pour passer en préparation. Le client reçoit la confirmation par e-mail. **Imprimer le bon** permet de travailler sur papier. Les coches de préparation restent sur la page en cours et se réinitialisent en la quittant.
-4. Une fois la commande complète, sélectionnez **Prête à retirer**. Un e-mail prévient le client. Au comptoir, annoncez le tarif du jour, le poids net après découpe et le total TTC avant que le client décide de l’achat. Il peut refuser sans frais. Sélectionnez **Marquer retirée** après remise et règlement.
+4. Une fois la commande complète, sélectionnez **Prête à retirer**. Un e-mail prévient le client. Au comptoir, annoncez le tarif du jour, le poids net des seuls articles au kilo et le total TTC avant que le client décide de l’achat. Il peut refuser sans frais. Sélectionnez **Marquer retirée** après remise et règlement.
 
 Les quantités au kilo guident la découpe. Les prix et totaux affichés sur le site et les bons sont des estimations. Corrigez les tarifs du catalogue quand ils ne représentent plus les prix pratiqués en boutique.
 
 ## Proposer une autre découpe ou un autre article
 
 1. Sur une réservation en ligne **À confirmer** ou **En préparation**, choisissez **Proposer un remplacement**. Sélectionnez l’article indisponible.
-2. Pour proposer un bifteck dans un autre morceau, gardez **Autre découpe** et précisez le morceau dans **Nom proposé au client**. Vous pouvez aussi sélectionner un autre article du catalogue. Vérifiez la quantité, le prix unitaire et les totaux estimés avec et sans remplacement. Pour une volaille entière, renseignez aussi le nombre de pièces, avec au moins 1 kg par pièce.
+2. Pour proposer un bifteck dans un autre morceau, gardez **Autre découpe** et précisez le morceau dans **Nom proposé au client**. Vous pouvez aussi sélectionner un autre article du catalogue. Vérifiez la quantité, le prix unitaire et les totaux estimés avec et sans remplacement. Pour une volaille entière, indiquez seulement le nombre de pièces et le prix à la pièce. En passant du kilo à la pièce, vérifiez la quantité proposée, qui repart à une pièce.
 3. Ajoutez si besoin un message, par exemple « Je n’ai plus de rumsteck. Est-ce qu’un bifteck dans la poire vous conviendrait ? » Choisissez **Envoyer la proposition** et suspendez la préparation. Le client reçoit les estimations par e-mail. Pour lire votre message et répondre, il ouvre la réservation depuis son compte.
 4. Attendez la réponse dans [Réponse client attendue](https://bmarket.fr/admin/orders?status=waiting). La boutique reçoit un e-mail dès que le client choisit.
 
@@ -75,7 +75,7 @@ Associez un ingrédient au produit correspondant uniquement si la coupe et l’u
 
 - Pour un besoin de 600 g, écrivez « 600 g » dans **Recette**. Le panier propose automatiquement 750 g et conserve les 600 g dans les instructions de cuisine.
 - Pour un besoin exprimé en morceaux, par exemple quatre escalopes vendues au kilo, saisissez dans **Panier (g)** le poids estimé pour toutes les portions. Vérifiez le poids proposé avant d’enregistrer. Le client peut ensuite le modifier.
-- Pour un sachet ou un produit vendu à la pièce, indiquez un nombre entier dans **Qté panier**.
+- Pour un sachet ou un produit vendu à la pièce, indiquez un nombre entier dans **Qté panier**. Pour « 1 poulet de 1,5 kg », saisissez **1**. Le poids donne une indication pour la cuisine.
 
 Le titre court d’une étape est repris dans le mode cuisine. Le style de cuisine est facultatif. Pour publier les valeurs nutritionnelles, vérifiez leur base et confirmez dans la fiche qu’elles correspondent à une portion.
 

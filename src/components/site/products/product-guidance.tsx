@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { isByWeight, isWholeBird } from '@/lib/quantities';
+import { isByWeight } from '@/lib/quantities';
 import { originNotice } from '@/lib/rayons';
 import { priceNotice } from '@/lib/shop-prices';
 import { BUSINESS_INFO, PHONE_LINK } from '@/lib/site-seo';
@@ -11,8 +11,7 @@ export function ProductGuidance({ article }: { article: Product }) {
 	const { name, unit, categoryName } = article;
 	const byWeight = isByWeight(unit);
 	const food = name !== 'Charbon de bois';
-	const cutToOrder =
-		byWeight && originNotice(categoryName) && !isWholeBird(name, unit);
+	const cutToOrder = byWeight && originNotice(categoryName);
 
 	return (
 		<div className="space-y-3 text-sm leading-relaxed text-muted-foreground">

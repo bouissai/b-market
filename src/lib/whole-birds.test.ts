@@ -2,104 +2,146 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkoutSummary } from './checkout';
 import {
-	minimumQuantity,
+	displayQuantity,
+	unitStep,
 	validQuantity,
 	needsQuantityReview,
 } from './quantities';
-import { birdInstructions, reservationInput } from './reservation';
+import { reservationInput } from './reservation';
 import { shoppingList } from './kitchen';
+import { hasShopPrice, pickupPrice, priceNotice } from './shop-prices';
+import { unitPrice } from './catalogue';
 
-const whole = { id: 'p', name: 'Poulet entier', unit: 'kg', price: 5.99 };
-const two = {
-	articleId: 'p',
-	quantity: 2.5,
-	nameAtOrder: whole.name,
-	unit: 'kg',
-};
-const count = { articleId: 'p', count: 2 };
+const birds = [
+	{ id: 'art6', name: 'Poulet entier', unit: 'pièce', price: 5.99 },
+	{
+		id: 'bouissa-poulet-fermier',
+		name: 'Poulet fermier Label Rouge',
+		unit: 'pièce',
+		price: 8.99,
+	},
+	{
+		id: 'bouissa-pintade-fermiere',
+		name: 'Pintade fermière Label Rouge',
+		unit: 'pièce',
+		price: 12.99,
+	},
+];
 
-test('Poids minimum des volailles entières, sans modifier les découpes ni le rôti vendu à la pièce', () => {
-	for (const name of [
-		whole.name,
-		'Pintade fermière Label Rouge',
-		'Poulet fermier Label Rouge',
-	]) {
-		assert.equal(minimumQuantity(' KG ', name), 1);
-		for (const q of [0, 0.25, 0.5, 0.75, 1.1, 99.25])
-			assert.equal(validQuantity(q, 'kg', name), false);
-		for (const q of [1, 1.25, 1.5, 2.25, 99])
-			assert.ok(validQuantity(q, 'kg', name));
+test('Les trois volailles entières ont un prix confirmé à la pièce et un seul compteur entier', () => {
+	for (const article of birds) {
+		assert.ok(hasShopPrice(article), article.name);
+		assert.ok(!hasShopPrice({ ...article, unit: 'kg' }));
+		assert.equal(unitPrice(article.price, article.unit), null);
+		assert.equal(unitStep(article.unit), 1);
+		assert.equal(displayQuantity(1, article.unit), '1 pièce');
+		assert.equal(displayQuantity(2, article.unit), '2 pièces');
+		for (const q of [-1, 0, 0.25, 0.5, 0.75, 1.25, 1.5, 2.25, 100])
+			assert.equal(validQuantity(q, article.unit), false);
+		for (const q of [1, 2, 99]) assert.ok(validQuantity(q, article.unit));
 	}
-	assert.ok(validQuantity(0.25, 'kg', 'Cuisse de poulet fermier Label Rouge'));
-	assert.ok(!validQuantity(1.25, 'pièce', 'Poulet rôti'));
-});
-
-test('Les anciens paniers restent corrigeables sans facturer 250 g de poulet entier', () => {
-	const line = { article: whole, quantity: 0.25 };
-	assert.ok(needsQuantityReview(line));
-	const before = checkoutSummary([line], null);
-	assert.ok(before.review);
-	assert.equal(before.total, 0);
-	const after = checkoutSummary([{ ...line, quantity: 1 }], null);
-	assert.equal(after.review, false);
-	assert.equal(after.total, 5.99);
-});
-
-test('La réduction des portions ne propose jamais une fraction de volaille entière', () => {
-	const result = shoppingList(
-		[
-			{
-				id: 'ing',
-				name: whole.name,
-				articleId: 'p',
-				article: { ...whole, image: '', categoryName: 'Volaille' },
-				available: true,
-				displayQuantity: '1 poulet de 1,5 kg',
-				cartQuantity: 1.5,
-				position: 1,
-			},
-		],
-		0.25,
+	assert.ok(
+		hasShopPrice({
+			name: 'Cuisse de poulet fermier Label Rouge',
+			unit: 'kg',
+			price: 11.99,
+		}),
 	);
-	assert.equal(result[0].quantity, 1);
-});
-
-test('Les consignes de préparation exigent un nombre entier compatible pour chaque volaille, sans doublons', () => {
-	assert.equal(birdInstructions([two], [count]), 'Poulet entier × 2');
-	assert.equal(birdInstructions([two]), null);
-	assert.equal(birdInstructions([two], [count, count]), null);
+	assert.ok(validQuantity(0.25, 'kg'));
 	assert.equal(
-		birdInstructions([two], [{ ...count, articleId: 'autre' }]),
-		null,
-	);
-	const pintade = {
-		...two,
-		articleId: 'v',
-		nameAtOrder: 'Pintade fermière Label Rouge',
-	};
-	assert.equal(
-		birdInstructions([two, pintade], [count, { articleId: 'v', count: 1 }]),
-		'Poulet entier × 2\nPintade fermière Label Rouge × 1',
+		checkoutSummary([{ article: birds[0], quantity: 2 }], null).total,
+		11.98,
 	);
 	assert.equal(
-		birdInstructions([{ ...two, nameAtOrder: 'Filet de bœuf' }]),
-		'',
+		checkoutSummary(
+			birds.map(article => ({ article, quantity: 1 })),
+			null,
+		).total,
+		27.97,
 	);
-	for (const n of [-1, 0, 1.25, 3])
-		assert.equal(birdInstructions([two], [{ ...count, count: n }]), null);
+});
+
+test('Les anciens poids, même entiers, restent en attente sans modifier le reste du panier', () => {
+	for (const article of birds) {
+		for (const quantity of [0.25, 1, 1.5, 2, 2.5]) {
+			const line = { article, quantity, unitAtAdd: 'kg' };
+			assert.ok(needsQuantityReview(line));
+			const summary = checkoutSummary(
+				[
+					line,
+					{
+						article: {
+							name: 'Rumsteck de bœuf',
+							unit: 'kg',
+							price: 25.99,
+						},
+						quantity: 0.5,
+					},
+				],
+				null,
+			);
+			assert.ok(summary.review);
+			assert.equal(summary.total, 13);
+		}
+		assert.ok(
+			!needsQuantityReview({ article, quantity: 2, unitAtAdd: 'pièce' }),
+		);
+	}
+});
+
+test('Une recette de poulet de 1,5 kg ajoute une volaille entière et arrondit les pièces au supérieur', () => {
+	const article = birds[0];
+	for (const [ratio, want] of [
+		[0.25, 1],
+		[1, 1],
+		[1.5, 2],
+		[2, 2],
+	]) {
+		const [line] = shoppingList(
+			[
+				{
+					id: 'ing',
+					name: article.name,
+					articleId: article.id,
+					article: { ...article, image: '', categoryName: 'Volaille' },
+					available: true,
+					displayQuantity: '1 poulet de 1,5 kg',
+					cartQuantity: 1,
+					position: 1,
+				},
+			],
+			ratio,
+		);
+		assert.equal(line.quantity, want);
+	}
+});
+
+test('La réservation envoie la quantité une seule fois et rejette un ancien décompte séparé', () => {
 	const request = {
-		orderItems: [{ articleId: 'p', quantity: 2.5 }],
-		total: 14.98,
+		orderItems: [{ articleId: 'art6', quantity: 2 }],
+		total: 11.98,
 		termsRead: true,
 		termsVersion: 'v',
 		promoCode: null,
-		birds: [count],
 	};
 	const schema = reservationInput('v');
 	assert.ok(schema.safeParse(request).success);
 	assert.ok(
-		!schema.safeParse({ ...request, birds: [{ ...count, count: 1.25 }] })
-			.success,
+		!schema.safeParse({
+			...request,
+			birds: [{ articleId: 'art6', count: 1 }],
+		}).success,
 	);
 	assert.ok(!schema.safeParse({ ...request, canReserve: true }).success);
+});
+
+test('Le récapitulatif distingue les unités et les poids dans un panier mixte', () => {
+	assert.doesNotMatch(pickupPrice(birds), /poids|pesée/);
+	const mixed = [
+		...birds,
+		{ name: 'Merguez de bœuf', unit: 'kg', price: 14.99 },
+	];
+	assert.match(pickupPrice(mixed), /articles au kilo/);
+	assert.match(priceNotice(mixed), /28\/12\/2026.*01\/01\/2027/);
+	assert.match(priceNotice(birds), /à la pièce confirmé le 01\/01\/2027/);
 });

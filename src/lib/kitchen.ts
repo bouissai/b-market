@@ -1,4 +1,4 @@
-import { minimumQuantity, unitStep } from '@/lib/quantities';
+import { unitStep } from '@/lib/quantities';
 import type { RecipeCardDto, RecipeIngredientDto } from '@/types/recipe';
 import type { ArticleGetDto } from '@/types/article';
 
@@ -219,13 +219,8 @@ export function shoppingList(
 		pack.needs.push(a.name === line.name ? need : need + ' · ' + line.name);
 		found.set(a.id, pack);
 	}
-	return Array.from(found.values(), p => {
-		return {
-			...p,
-			quantity: Math.max(
-				minimumQuantity(p.article.unit, p.article.name),
-				roundForBasket(p.quantity, p.article.unit),
-			),
-		};
-	});
+	return Array.from(found.values(), p => ({
+		...p,
+		quantity: roundForBasket(p.quantity, p.article.unit),
+	}));
 }

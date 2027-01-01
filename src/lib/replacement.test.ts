@@ -5,7 +5,6 @@ import {
 	editOrderInput,
 	proposalInput,
 	replacementDecisionInput,
-	replacementName,
 } from './reservation';
 
 const expectedVersion = '2027-01-01T10:00:00.001Z';
@@ -66,14 +65,19 @@ test('Les trois décisions désignent la proposition et sa version, sans prix fo
 	}
 });
 
-test('Une proposition de volaille entière précise le nombre de pièces et un poids suffisant', () => {
-	const bird = { name: 'Poulet entier', unit: 'kg' };
-	const proposed = { ...proposal, name: bird.name, quantity: 2.5 };
-	assert.equal(replacementName(proposed, bird), null);
-	assert.equal(replacementName({ ...proposed, birdCount: 3 }, bird), null);
-	assert.equal(
-		replacementName({ ...proposed, birdCount: 2 }, bird),
-		'Poulet entier · 2 pièces',
-	);
-	assert.equal(replacementName({ ...proposed, birdCount: 1 }, proposal), null);
+test('Pour un remplacement à la pièce, seule une quantité entière est acceptée', () => {
+	const poultry = {
+		...proposal,
+		name: 'Pintade fermière Label Rouge',
+		unit: 'pièce',
+		quantity: 2,
+	};
+	const valid = (change: object) =>
+		proposalInput.safeParse({
+			expectedVersion,
+			proposal: { ...poultry, ...change },
+		}).success;
+	assert.ok(valid({}));
+	assert.ok(!valid({ quantity: 1.5 }));
+	assert.ok(!valid({ birdCount: 1 }));
 });

@@ -4,7 +4,6 @@ import {
 	displayQuantity,
 	isByWeight,
 	unitStep,
-	minimumQuantity,
 	validQuantity,
 } from '@/lib/quantities';
 import { toast } from '@/hooks/use-toast';
@@ -31,7 +30,7 @@ export function QuantityPicker({
 	allowRemove,
 }: PickerProps) {
 	const step = unitStep(unit);
-	const minimum = minimumQuantity(unit, name);
+	const minimum = step;
 	const byWeight = isByWeight(unit);
 	const factor = byWeight ? 1000 : 1;
 	const [editing, setEditing] = useState(false);
@@ -44,7 +43,7 @@ export function QuantityPicker({
 		setEditing(false);
 		const number = input.value.trim();
 		const next = Number(number) / factor;
-		if (!/^\d+$/.test(number) || !validQuantity(next, unit, name)) {
+		if (!/^\d+$/.test(number) || !validQuantity(next, unit)) {
 			toast({
 				title: byWeight
 					? 'Indiquez un poids de ' +

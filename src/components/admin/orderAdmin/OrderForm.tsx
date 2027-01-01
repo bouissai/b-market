@@ -5,6 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { useUserStore } from '@/store/useUserStore';
 import { usePromoCodeStore } from '@/store/usePromoCodeStore';
+import { pickupPrice } from '@/lib/shop-prices';
 import { normalizeWords } from '@/lib/kitchen';
 import { formatPrice, totals } from '@/lib/reservation';
 import type { OrderDetailsDTO, OrderSaveDTO } from '@/types/order';
@@ -167,9 +168,8 @@ export default function OrderForm({ onSubmit, onCancel }: OrderFormProps) {
 					{formatPrice(total)}
 				</p>
 				<p className="text-sm text-stone-600">
-					Poids demandé et tarifs indicatifs. Le montant sera calculé au
-					retrait selon la pesée et les prix du jour. Le client recevra un
-					e-mail quand vous confirmerez la préparation.
+					Prix indicatifs. {pickupPrice(items)} Le client recevra un e-mail
+					quand vous confirmerez la préparation.
 				</p>
 				<div className="flex flex-wrap justify-end gap-2">
 					<Button

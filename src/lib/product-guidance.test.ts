@@ -40,9 +40,10 @@ test('Pièces au kilo, consigne au retrait et vérification des allergènes', ()
 });
 
 test('Les volailles entières et l’épicerie ne demandent pas de nombre dans la consigne de découpe', () => {
-	const bird = guidance('Poulet entier', 'kg', 5.99, 'Volaille');
+	const bird = guidance('Poulet entier', 'pièce', 5.99, 'Volaille');
 	assert.doesNotMatch(bird, /Découpe ou emballage/);
-	assert.match(bird, /poids net/);
+	assert.doesNotMatch(bird, /poids net|prix au kilo/);
+	assert.match(bird, /à la pièce confirmé le 01\/01\/2027/);
 	const bulk = guidance('Semoule fine', 'kg', 3.9, 'Épices');
 	assert.doesNotMatch(bulk, /Découpe ou emballage/);
 	assert.ok(bulk.includes(ESTIMATED_PRICE));

@@ -81,8 +81,8 @@ export function ReplacementOffer({
 					</div>
 				</dl>
 				<p className="mt-3 text-sm text-muted-foreground">
-					Le prix définitif dépend du tarif du jour et du poids réel en
-					boutique.
+					Le tarif du jour s’applique au retrait. Le poids net compte
+					uniquement pour les articles au kilo.
 				</p>
 			</div>
 		</>

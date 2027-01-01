@@ -1,4 +1,5 @@
 import { mailHtml, type MailSection } from './mail-template';
+import { pickupPrice } from './shop-prices';
 import { linePrice } from '@/lib/quantities';
 import type { OrderDetailsDTO, ReplacementLine } from '@/types/order';
 import { BUSINESS_INFO, SITE_URL } from './site-seo';
@@ -177,9 +178,15 @@ export function orderMail(kind: MailEvent, order: OrderDetailsDTO) {
 				: 'Consulter ma réservation',
 		href: SITE_URL + '/order-history/' + order.id,
 	};
+	const pending = order.replacements?.find(r => r.status === 'PROPOSED');
+	const pricing = pickupPrice(
+		pending ? [...order.items, pending.replacement] : order.items,
+	);
 	const notes = active
 		? [
-				'Les prix TTC sont indicatifs et peuvent varier selon les saisons et les arrivages. Le poids demandé est approximatif. Vous décidez de l’achat après vérification du tarif du jour et de la pesée en boutique.',
+				'Les prix TTC sont indicatifs et peuvent varier selon les saisons et les arrivages. ' +
+					pricing +
+					' Vous décidez de l’achat en boutique.',
 				...(awaiting
 					? []
 					: [

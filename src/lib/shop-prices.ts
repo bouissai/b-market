@@ -73,11 +73,15 @@ export const shopPrices = {
 	'Aile de poulet': 5.99,
 	'Cuisse de poulet': 5.99,
 	'Foie de volaille': 8.99,
-	'Poulet entier': 5.99,
 	'Cuisse de dinde': 8.99,
-	'Pintade fermière Label Rouge': 12.99,
-	'Poulet fermier Label Rouge': 8.99,
 	'Cuisse de poulet fermier Label Rouge': 11.99,
+} as const;
+
+export const POULTRY_PRICE_DATE = '01/01/2027';
+export const wholePoultry = {
+	'Poulet entier': { unit: 'pièce', price: 5.99 },
+	'Poulet fermier Label Rouge': { unit: 'pièce', price: 8.99 },
+	'Pintade fermière Label Rouge': { unit: 'pièce', price: 12.99 },
 } as const;
 
 // Le prix s'applique à un conditionnement entier, jamais à une fraction.
@@ -91,6 +95,7 @@ export const packagedPrices = {
 	'Tortillas 30 cm': { unit: 'paquet', price: 4.5 },
 	'Tortillas 25 cm': { unit: 'paquet', price: 3.5 },
 	'Charbon de bois': { unit: 'sac', price: 6.99 },
+	...wholePoultry,
 	'Poulet rôti': { unit: 'pièce', price: 11 },
 } as const;
 
@@ -119,8 +124,37 @@ export const DATED_PRICE = `Prix TTC mis à jour le ${PRICE_DATE}.`;
 export const ESTIMATED_PRICE =
 	'Les prix TTC sont donnés à titre indicatif et ne sont pas à jour.';
 
+export function datedPrice(item: PricedItem) {
+	return item.name && Object.hasOwn(wholePoultry, item.name)
+		? 'Prix TTC à la pièce confirmé le ' + POULTRY_PRICE_DATE + '.'
+		: DATED_PRICE;
+}
+
 export function priceNotice(items: PricedItem[]) {
-	if (items.every(hasShopPrice)) return '* ' + DATED_PRICE;
-	if (!items.some(hasShopPrice)) return ESTIMATED_PRICE;
-	return `* ${DATED_PRICE} Les prix sans étoile sont indicatifs et ne sont pas à jour.`;
+	const confirmed = items.filter(hasShopPrice);
+	if (items.length && !confirmed.length) return ESTIMATED_PRICE;
+	const notices = new Set(confirmed.map(datedPrice));
+	const date =
+		notices.size > 1
+			? 'Tarifs TTC du ' +
+				PRICE_DATE +
+				', volailles entières à la pièce du ' +
+				POULTRY_PRICE_DATE +
+				'.'
+			: confirmed.length
+				? datedPrice(confirmed[0])
+				: DATED_PRICE;
+	return (
+		'* ' +
+		date +
+		(confirmed.length === items.length
+			? ''
+			: ' Les prix sans étoile sont indicatifs et ne sont pas à jour.')
+	);
+}
+
+export function pickupPrice(items: { unit?: string }[]) {
+	return items.some(item => isByWeight(item.unit))
+		? 'Le tarif du jour s’applique au retrait. Seuls les articles au kilo sont facturés selon le poids net.'
+		: 'Le tarif du jour s’applique au retrait, selon le nombre d’unités.';
 }

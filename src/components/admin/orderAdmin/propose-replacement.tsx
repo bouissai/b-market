@@ -16,13 +16,12 @@ import { toast } from '@/hooks/use-toast';
 import { parsePrice, priceText } from '@/lib/article-admin';
 import {
 	displayQuantity,
-	isWholeBird,
 	linePrice,
-	minimumQuantity,
+	unitStep,
 	unitChanged,
 	validQuantity,
 } from '@/lib/quantities';
-import { formatPrice, replacementName, totals } from '@/lib/reservation';
+import { formatPrice, totals } from '@/lib/reservation';
 import { useArticleStore } from '@/store/useArticleStore';
 import type { ArticleGetDto } from '@/types/article';
 import type {
@@ -113,13 +112,6 @@ export function ReplacementHistory({
 	);
 }
 
-function withoutBirdCount(name: string) {
-	return name
-		.trim()
-		.replace(/(?:\s*·\s*\d+\s+pièces?)+$/iu, '')
-		.trim();
-}
-
 function ProposalFields({
 	order,
 	item,
@@ -135,58 +127,42 @@ function ProposalFields({
 }) {
 	const same = article.id === item.articleId;
 	const { unit } = article;
-	const wholeBird = isWholeBird(article.name, unit);
-	const initialName = same ? item.name : article.name;
 	const [name, setName] = useState(
-		wholeBird ? withoutBirdCount(initialName) : initialName,
+		same && !unitChanged(item.unit, unit) ? item.name : article.name,
 	);
-	const [countInput, setCountInput] = useState('');
 	const [priceInput, setPriceInput] = useState(
 		priceText(
 			same && !unitChanged(item.unit, unit) ? item.price : article.price,
 		),
 	);
 	const [quantity, setQuantity] = useState(
-		!unitChanged(item.unit, unit) &&
-			validQuantity(item.quantity, unit, article.name)
+		!unitChanged(item.unit, unit) && validQuantity(item.quantity, unit)
 			? item.quantity
-			: minimumQuantity(unit, article.name),
+			: unitStep(unit),
 	);
 	const [message, setMessage] = useState('');
 	const price = parsePrice(priceInput);
 	const remaining = order.items.filter(line => line.id !== item.id);
 	const discount = order.promoDiscount ?? 0;
-	const validCount = !wholeBird || /^[1-9]\d?$/.test(countInput);
-	const baseName = wholeBird ? withoutBirdCount(name) : name.trim();
-	const proposal =
-		price && baseName && baseName.length <= 120 && validCount
+	const baseName = name.trim();
+	const replacement =
+		price && baseName && baseName.length <= 120
 			? {
 					itemId: item.id,
 					articleId: article.id,
 					name: baseName,
-					birdCount: wholeBird ? Number(countInput) : undefined,
 					price,
 					unit,
 					quantity,
 					message: message.trim(),
 				}
 			: null;
-	const previewName = proposal && replacementName(proposal, article);
-	const birdError = !validCount
-		? 'Indiquez un nombre entier de volailles de 1 à 99.'
-		: proposal && !previewName
-			? 'Prévoyez au moins 1 kg par volaille, soit ' +
-				displayQuantity(Number(countInput), unit) +
-				' au total.'
-			: '';
 	const unchanged =
 		same &&
-		previewName === item.name &&
+		replacement?.name === item.name &&
 		quantity === item.quantity &&
 		price === item.price &&
 		!unitChanged(item.unit, unit);
-	const replacement =
-		proposal && previewName ? { ...proposal, name: previewName } : null;
 	const { disconnected } = useLiveOrders();
 
 	return (
@@ -201,20 +177,6 @@ function ProposalFields({
 					onChange={event => setName(event.target.value)}
 				/>
 			</label>
-			{wholeBird && (
-				<label className="block font-semibold">
-					Nombre de volailles
-					<input
-						className={field}
-						inputMode="numeric"
-						required
-						pattern="[1-9][0-9]?"
-						value={countInput}
-						aria-invalid={!!countInput && !!birdError}
-						onChange={event => setCountInput(event.target.value)}
-					/>
-				</label>
-			)}
 			<div className="flex flex-wrap gap-3 items-end">
 				<div className="space-y-1">
 					<p className="font-semibold">Quantité</p>
@@ -255,10 +217,9 @@ function ProposalFields({
 				<p>Demandé · {describe(item)}</p>
 				{!replacement ? (
 					<p className="text-red-800">
-						{birdError ||
-							(price === null
-								? 'Indiquez un prix entre 0,01 et 99 999,99 € avec deux décimales au maximum.'
-								: 'Indiquez un nom de 1 à 120 caractères.')}
+						{price === null
+							? 'Indiquez un prix entre 0,01 et 99 999,99 € avec deux décimales au maximum.'
+							: 'Indiquez un nom de 1 à 120 caractères.'}
 					</p>
 				) : unchanged ? (
 					<p>
@@ -293,7 +254,7 @@ function ProposalFields({
 				type="button"
 				className="w-full min-h-11"
 				disabled={!replacement || unchanged || disconnected || busy}
-				onClick={() => proposal && replacement && onSend(proposal)}>
+				onClick={() => replacement && onSend(replacement)}>
 				{busy ? 'Envoi…' : 'Envoyer la proposition'}
 			</Button>
 		</>

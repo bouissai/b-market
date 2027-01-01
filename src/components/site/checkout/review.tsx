@@ -58,7 +58,7 @@ export function Review({
 					demande.
 				</p>
 				<p className="text-muted-foreground">
-					Vérifiez l’origine, les allergènes, le poids et le prix en
+					Vérifiez l’origine, les allergènes, les quantités et le prix en
 					boutique avant de régler en caisse. Vous pouvez refuser l’achat
 					sans frais.
 				</p>
