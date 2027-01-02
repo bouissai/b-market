@@ -7,6 +7,7 @@ import { priceNotice, ROAST_PRICE_CENTS } from '@/lib/shop-prices';
 import { parisClock } from '@/lib/opening-hours';
 import { formatPrice } from '@/lib/reservation';
 import { PriceMark } from '@/components/site/price-mark';
+import { RayonLabel } from '@/components/site/products/rayon-label';
 import { ProductCard } from '@/components/site/products/products';
 import {
 	catalogueParams,
@@ -23,7 +24,14 @@ import {
 	breadcrumbs,
 	SITE_URL,
 } from '@/lib/site-seo';
-import { Search } from 'lucide-react';
+import { ChevronRight, Drumstick, Info, Search } from 'lucide-react';
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogTitle,
+	DialogTrigger,
+} from '@/components/ui/dialog';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Prisma } from '@prisma/client';
@@ -159,8 +167,24 @@ export default async function ProductsPage({ searchParams }: Props) {
 			: originNotice(category);
 	const pages = Math.ceil(total / perPage);
 	if (page > 1 && page > pages) notFound();
+	const roastLink = roast && (
+		<Link
+			href="/rotisserie"
+			className="inline-flex min-h-11 items-center gap-2 text-sm text-accent hover:underline">
+			<Drumstick size={18} aria-hidden />
+			<span>
+				<strong className="block">Poulet rôti</strong>
+				<span className="text-foreground" data-nosnippet="">
+					{formatPrice(roast.price)}
+					<PriceMark article={roast} /> la pièce
+				</span>
+			</span>
+			<ChevronRight size={16} aria-hidden />
+			<span className="sr-only">Rôtisserie, réservation séparée</span>
+		</Link>
+	);
 	return (
-		<section className="shop-width pt-3 sm:pt-12 pb-20">
+		<section className="shop-width pt-3 sm:pt-10 pb-20">
 			{!q && (
 				<StructuredData
 					data={breadcrumbs([
@@ -191,14 +215,17 @@ export default async function ProductsPage({ searchParams }: Props) {
 					}}
 				/>
 			)}
-			<div className="flex flex-wrap items-center justify-between gap-3 sm:gap-5">
-				<h1 className="shop-heading">
-					{rayonName(category) || 'Nos produits'}
-				</h1>
+			<div className="grid items-center gap-2 md:grid-cols-[1fr_22rem] md:gap-6">
+				<div className="flex min-h-11 items-center justify-between gap-2 md:justify-start md:gap-6">
+					<h1 className="shop-heading break-words min-w-0">
+						{rayonName(category) || 'Nos produits'}
+					</h1>
+					{!q && roastLink}
+				</div>
 				<form
 					action="/products"
 					role="search"
-					className="flex border rounded-md w-full sm:max-w-sm focus-within:border-accent">
+					className="flex min-w-0 border rounded-md focus-within:border-accent">
 					{category && (
 						<input type="hidden" name="category" value={category} />
 					)}
@@ -209,8 +236,8 @@ export default async function ProductsPage({ searchParams }: Props) {
 						name="q"
 						maxLength={80}
 						defaultValue={q}
-						placeholder="Un produit, un rayon…"
-						className="bg-transparent px-4 py-2.5 sm:py-3 flex-1 min-w-0"
+						placeholder="Rechercher un produit…"
+						className="bg-transparent px-4 py-2.5 flex-1 min-w-0"
 					/>
 					<button
 						type="submit"
@@ -220,69 +247,78 @@ export default async function ProductsPage({ searchParams }: Props) {
 					</button>
 				</form>
 			</div>
-			{origin && (
-				<p className="mt-2 text-sm font-semibold text-accent sm:mt-5 sm:text-base">
-					{origin}
-				</p>
-			)}
-			{roast && (
-				<Link
-					href="/rotisserie"
-					className="mt-5 flex flex-wrap items-baseline gap-x-5 gap-y-1 border-y border-white/15 py-3 w-fit">
-					<strong data-nosnippet="">
-						Poulet rôti · {formatPrice(roast.price)}
-						<PriceMark article={roast} /> la pièce
-					</strong>
-					<span className="shop-link">
-						Rôtisserie · Réservation séparée →
-					</span>
-				</Link>
-			)}
-			{resultCount > 0 && (
-				<div className="mt-2 flex flex-wrap items-start gap-x-6 text-sm sm:mt-3">
-					<details className="max-w-2xl text-muted-foreground">
-						<summary className="cursor-pointer py-1 text-foreground">
-							Prix estimés · Tarif du jour au retrait
-						</summary>
-						<p className="pb-2">
-							{priceNotice(roast ? [...articles, roast] : articles)}{' '}
-							{articles.some(a => isByWeight(a.unit)) &&
-								'Les articles au kilo se réservent par tranches de 250 g.'}
-							{articles.some(a => a.unit === 'pièce') &&
-								' Pour les articles à la pièce, choisissez le nombre souhaité.'}
-						</p>
-					</details>
-					<Link
-						className="py-1 underline underline-offset-4"
-						href="/faq#retrait">
-						Réservation après activation au comptoir
-					</Link>
-				</div>
-			)}
 			<nav
 				aria-label="Rayons"
-				className="mt-2 mb-2 grid grid-cols-3 gap-2 sm:my-7 sm:flex sm:flex-wrap">
+				className="mt-3 grid grid-cols-3 gap-2 sm:mt-6 sm:grid-cols-6 lg:flex lg:flex-wrap">
 				{['', ...categories.map(c => c.name)].map(name => (
 					<Link
 						key={name}
 						href={categoryHref(name, 1, q)}
+						scroll={false}
 						aria-current={name === category ? 'page' : undefined}
 						className={
-							'flex min-h-11 items-center justify-center rounded-md px-1 py-2 text-center text-sm font-bold [overflow-wrap:anywhere] sm:px-4 sm:py-3 ' +
+							'relative flex min-h-11 items-center justify-center rounded-md px-1 py-2 text-center text-sm font-bold [overflow-wrap:anywhere] motion-safe:transition-colors lg:px-5 ' +
 							(name === category
 								? 'bg-accent text-accent-foreground'
-								: 'bg-secondary hover:text-accent')
+								: 'bg-secondary hover:text-accent active:bg-accent/20')
 						}>
-						{rayonName(name) || 'Tout voir'}
+						<RayonLabel name={rayonName(name) || 'Tout voir'} />
 					</Link>
 				))}
 			</nav>
+			<div className="flex flex-wrap items-center justify-between gap-x-3 py-1 text-sm sm:justify-start sm:gap-x-6 sm:py-3">
+				<Dialog>
+					<DialogTrigger className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-stone-300 hover:text-accent">
+						<Info size={16} aria-hidden />
+						Prix et retrait
+					</DialogTrigger>
+					<DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg text-sm leading-relaxed [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:p-3">
+						<DialogTitle>Prix et retrait</DialogTitle>
+						<DialogDescription className="text-foreground">
+							Les prix sont estimés. Le tarif du jour s’applique au
+							retrait.
+						</DialogDescription>
+						{resultCount > 0 && (
+							<p>
+								{priceNotice(roast ? [...articles, roast] : articles)}
+							</p>
+						)}
+						{articles.some(a => isByWeight(a.unit)) && (
+							<p>
+								Les articles au kilo se réservent par tranches de 250 g.
+							</p>
+						)}
+						{articles.some(a => a.unit === 'pièce') && (
+							<p>
+								Pour les articles à la pièce, choisissez le nombre
+								souhaité.
+							</p>
+						)}
+						{origin && (
+							<p className="font-semibold text-accent">{origin}</p>
+						)}
+						<Link
+							className="underline underline-offset-4"
+							href="/faq#retrait">
+							Réservation en ligne après activation au comptoir
+						</Link>
+					</DialogContent>
+				</Dialog>
+			</div>
 			{q && (
 				<div className="mb-6">
 					{resultCount} résultat{resultCount !== 1 ? 's' : ''} pour « {q} »{' '}
 					<Link className="shop-link ml-3" href={categoryHref(category)}>
 						Effacer la recherche
 					</Link>
+				</div>
+			)}
+			{q && roastLink && (
+				<div className="mb-4 flex items-center gap-4">
+					{roastLink}
+					<span className="text-sm text-muted-foreground">
+						Réservation séparée
+					</span>
 				</div>
 			)}
 			{!resultCount && (
